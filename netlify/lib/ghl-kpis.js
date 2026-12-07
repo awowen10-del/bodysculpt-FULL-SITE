@@ -59,7 +59,7 @@ const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 const nameOf = (c) => [c.firstName, c.lastName].filter(Boolean).join(" ").trim() || c.email || "Unnamed";
 
 /* ---------- GHL ---------- */
-function client(env, fetchImpl) {
+export function client(env, fetchImpl) {
   const key = env.GHL_API_KEY, loc = env.GHL_LOCATION_ID;
   if (!key || !loc) return null;
   const headers = {
@@ -82,7 +82,7 @@ function client(env, fetchImpl) {
   return { loc, call };
 }
 
-async function searchAll(ghl, filters) {
+export async function searchAll(ghl, filters) {
   const out = [];
   for (let page = 1; page <= 10; page++) {
     const r = await ghl.call("POST", "/contacts/search", {

@@ -10,6 +10,8 @@
 //
 // A day follows v252/v268: the step's week and day are written, and its due date moves only if
 // it already had one. An undated step is not handed a deadline.
+import { lastWeekEnding, numbersText } from "./weekly-numbers.js";
+
 export const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const UNDO_KEEP = 20;
 
@@ -54,6 +56,8 @@ export const TOOLS = [
   tool("tick_week_review_step", "Ticks a step of the Sunday review on Weekly, or unticks it with done:false.", obj({ week: P.week, step: { type: "string", enum: ["training", "food", "priorities", "reflect", "todo", "motivation", "copyai"], description: "training: sessions diarised and coach checked in. food: food intentions set. priorities: business and personal priorities planned. reflect: reflected on last week. todo: to-do list written. motivation: consumed something motivational. copyai: week run past AI." }, done: { type: "boolean" }, confirmed: P.confirmed }, ["step"])),
   tool("add_week_task", "Adds a one-off job to a week's Project list (business) or Buffer list (small things), and puts it on a day and time if given. A job that belongs to a project is a step instead: use add_step or set_step_day.", obj({ title: { type: "string" }, list: { type: "string", enum: ["project", "buffer"] }, day: P.day, slot: P.slot, week: P.week, confirmed: P.confirmed }, ["title"])),
   tool("add_training", "Puts a training session on Weekly's grid. every_week true: the session runs on those days and time every week, as the Training card's Add a session does (an existing session with that name has its days changed). Otherwise it is on the days given in that one week only.", obj({ title: { type: "string", description: "The session, e.g. Lower body, Swim, 5k run" }, days: { type: "array", items: { type: "string", enum: WEEK_DAYS }, description: "mon to sun" }, slot: P.slot, every_week: { type: "boolean" }, week: P.week, confirmed: P.confirmed }, ["title", "days", "slot"])),
+  // v315: last week's numbers, worked out by the Monday job, for Ledger's 9am message
+  tool("get_weekly_numbers", "Last week's gym and Facebook ads numbers against Ash's targets, with the week before, the last few weeks, names, and a list of things to check. Worked out by the site every Monday at 6am. If they aren't ready it starts the job: ask again in two minutes.", obj({}), true),
   tool("undo_last_change", "Puts back the last change made through Grok. Say what was undone.", obj({})),
 ];
 
@@ -766,6 +770,13 @@ export async function callTool(name, a, api, today) {
       ops.unshift({ k: "weekRef", week: wk, ref, keys: days.map((d) => a.slot + ":" + d) });
       await remember(api, name + " put on " + weekName(wk), ops);
       return "Saved. " + name + " is on " + dayWords + " for " + weekName(wk) + ".";
+    }
+    case "get_weekly_numbers": {
+      const want = lastWeekEnding(Date.parse(today + "T12:00:00Z"));
+      const saved = typeof api.weeklyNumbers === "function" ? await api.weeklyNumbers() : null;
+      if (saved && saved.week && saved.week.weekEnding === want) return numbersText(saved);
+      if (typeof api.refreshNumbers === "function") await api.refreshNumbers().catch(() => {});
+      return "Last week's numbers (week ending " + want + ") aren't worked out yet. I've started the job now: ask again in two minutes. Don't guess any numbers.";
     }
     case "undo_last_change": {
       const stack = (await api.undoLoad()) || [];

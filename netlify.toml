@@ -162,3 +162,9 @@
 
 [functions."welcome-card-sync"]
   schedule = "*/5 * * * *"
+
+# ===================== v315: last week's numbers for Ledger (Grok) =====================
+# Monday 06:00 UTC: weekly-numbers-background works out last week (Stripe, GHL, Meta, Slack),
+# fills it in on Weekly KPIs if it's empty, and keeps a summary the Grok connector serves.
+[functions."weekly-numbers-scheduled"]
+  schedule = "0 6 * * 1"

@@ -12,6 +12,7 @@ import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { internalHeaders } from "../lib/internal.js";
 import { handleRpc } from "../lib/grok-connector.js";
+import { readSummary } from "../lib/weekly-numbers.js";
 
 const UNDO_KEY = "grok-undo";
 function keyOk(given) {
@@ -72,6 +73,9 @@ function makeApi(base) {
     worked: async () => (await get("kpi-store?worked=1")).items || [],
     addWorked: (rec) => post("kpi-store", { worked: { add: rec } }),
     removeWorked: (id) => post("kpi-store", { worked: { remove: { id } } }),
+    // v315: last week's numbers (weekly-numbers-background keeps them; this starts it if they're missing)
+    weeklyNumbers: () => readSummary(),
+    refreshNumbers: () => fetch(fn("weekly-numbers-background"), { method: "POST", headers: { ...internalHeaders(), "Content-Type": "application/json" }, body: "{}" }),
     undoLoad: () => undo().get(UNDO_KEY, { type: "json" }),
     undoSave: (stack) => undo().setJSON(UNDO_KEY, stack),
   };
