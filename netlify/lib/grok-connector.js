@@ -11,7 +11,7 @@
 // A day follows v252/v268: the step's week and day are written, and its due date moves only if
 // it already had one. An undated step is not handed a deadline.
 import { lastWeekEnding, numbersText } from "./weekly-numbers.js";
-import { chatsText } from "./bot-chats.js";
+import { chatsText, bookText, withScore, withChange } from "./bot-chats.js";
 
 export const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const UNDO_KEEP = 20;
@@ -61,6 +61,25 @@ export const TOOLS = [
   tool("get_weekly_numbers", "Last week's gym and Facebook ads numbers against Ash's targets, with the week before, the last few weeks, names, and a list of things to check. Worked out by the site every Monday at 6am. If they aren't ready it starts the job: ask again in two minutes.", obj({}), true),
   // v316: last week's WhatsApp bot chats, read by the Monday job, for Rapport's /6wc-bot-review
   tool("get_bot_chats", "Last week's WhatsApp chats with 6 Week Challenge leads (Sunday to Saturday), every line marked LEAD, BOT, ASH or AUTO, for the weekly /6wc-bot-review grading. Read by the site every Monday at 6am. If they aren't ready it starts the job: ask again in two minutes.", obj({}), true),
+  // v316.1: Rapport keeps the bot review's scoreboard and change log here (its GitHub can only read)
+  tool("save_bot_score", "Saves this week's row on the WhatsApp bot scoreboard (the /6wc-bot-review). Rapport's own record: no yes needed. The newest week can be redone; older weeks can't be changed.", obj({
+    weekEnding: { type: "string", description: "YYYY-MM-DD, the Saturday the graded week ends on (get_bot_chats says it)" },
+    botChats: { type: "number", description: "Chats with at least one BOT message" },
+    voice: { type: "number", description: "Voice score out of 5 (Scorecard A average)" },
+    selling: { type: "number", description: "Selling score out of 5 (Scorecard B average)" },
+    mistakes: { type: "number", description: "Mistakes counted with the scoreboard's rules" },
+    paid: { type: "number", description: "Leads first contacted that week who have paid" },
+    biggestMiss: { type: "string", description: "The one moment that cost the most, a few words" },
+    notes: { type: "string", description: "Optional: the 3 worst and the best message, short" },
+  }, ["weekEnding", "botChats", "voice", "selling", "mistakes", "paid", "biggestMiss"])),
+  tool("log_bot_change", "Logs a change just made to the live WhatsApp bot in GHL, straight after it was saved and checked. Only changes Ash said yes to.", obj({
+    where: { type: "string", description: "Where in the bot: prompt, or which hand-over or stop" },
+    oldText: { type: "string", description: "The exact words before" },
+    newText: { type: "string", description: "The exact words now" },
+    why: { type: "string", description: "The mistake or chat it fixes" },
+    tested: { type: "string", description: "What the bot replied in Test your agent" },
+    ashSaidYes: { type: "boolean", description: "True only if Ash said yes to these exact words" },
+  }, ["where", "oldText", "newText", "why", "ashSaidYes"])),
   tool("undo_last_change", "Puts back the last change made through Grok. Say what was undone.", obj({})),
 ];
 
@@ -784,9 +803,24 @@ export async function callTool(name, a, api, today) {
     case "get_bot_chats": {
       const want = lastWeekEnding(Date.parse(today + "T12:00:00Z"));
       const saved = typeof api.botChats === "function" ? await api.botChats() : null;
-      if (saved && saved.weekEnding === want) return chatsText(saved);
+      if (saved && saved.weekEnding === want) {
+        const book = typeof api.botBook === "function" ? await api.botBook().catch(() => null) : null;
+        return chatsText(saved) + (book ? "\n\n" + bookText(book) : "");
+      }
       if (typeof api.refreshBotChats === "function") await api.refreshBotChats().catch(() => {});
       return "Last week's bot chats (week ending " + want + ") aren't read yet. I've started the job now: ask again in two minutes. Don't grade anything until they're here.";
+    }
+    case "save_bot_score": {
+      const book = await api.botBook();
+      let next; try { next = withScore(book, a); } catch (e) { throw new Say(String(e.message)); }
+      await api.saveBotBook(next);
+      return "Saved week ending " + a.weekEnding + " on the bot scoreboard" + (next.replaced ? " (it replaced the earlier row for that week)." : ".");
+    }
+    case "log_bot_change": {
+      const book = await api.botBook();
+      let next; try { next = withChange(book, a); } catch (e) { throw new Say(String(e.message)); }
+      await api.saveBotBook(next);
+      return "Logged the change to the bot (" + next.changes[0].where + ").";
     }
     case "undo_last_change": {
       const stack = (await api.undoLoad()) || [];

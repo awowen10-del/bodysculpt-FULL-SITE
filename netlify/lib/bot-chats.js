@@ -161,3 +161,79 @@ export async function saveChats(saved, s = store()) {
 export async function readChats(weekEnding, s = store()) {
   return s.get(weekEnding ? "week-" + weekEnding : "latest", { type: "json" });
 }
+
+/* ---------- v316.1: the review book (scoreboard + changes to the bot) ----------
+   Rapport's GitHub connection can only read, so the scoreboard and the log of changes made to the bot
+   live here, next to the chats. Rapport saves its row and logs each fix through the connector; Claude
+   reads them from bot-review-book (behind the dashboard login). One copy, nowhere else.
+   The first three rows were graded by Claude on 24 Nov 2026 and start the board off. */
+export const SEED_SCORES = [
+  { weekEnding: "2026-11-07", botChats: 6, voice: 4.1, selling: 4.0, mistakes: 1, paid: 2, biggestMiss: "none serious; Ash took over most chats early", by: "Claude" },
+  { weekEnding: "2026-11-14", botChats: 16, voice: 3.6, selling: 3.6, mistakes: 8, paid: 7, biggestMiss: "Smartin handed over for a call he never asked for", by: "Claude" },
+  { weekEnding: "2026-11-21", botChats: 4, voice: 3.6, selling: 3.9, mistakes: 3, paid: 1, biggestMiss: "\"That honestly makes sense then\" + \"Honestly as a dad\" back to back (Maisie)", by: "Claude" },
+];
+export const SEED_CHANGES = [
+  { date: "2026-11-24", where: "prompt (WhatsApp + Instagram)", oldText: "Say: \"That honestly makes so much sense then.\"",
+    newText: "Say: \"Yeah that honestly makes sense [first name]\" or \"Yeah, I get it [first name]\" or \"Ahh that makes sense\". Mix them up. (+ never \"honestly\" in two messages in a row)",
+    why: "the same stiff line in chat after chat (Maisie, Paige, Luke)", by: "Claude", ashSaidYes: true },
+  { date: "2026-11-24", where: "hand-over: Human Requested", oldText: "Of course 😊 I'll give you a ring.",
+    newText: "Of course 😊 Let me check my diary and I'll come straight back to you.", why: "didn't answer \"when's best for you?\"", by: "Claude", ashSaidYes: true },
+  { date: "2026-11-24", where: "new hand-over: Coming back later; Stop Bot trigger", oldText: "(none)",
+    newText: "\"later / new year\" hands over to Ash instead of the stop", why: "Hayley closed off as not interested", by: "Claude", ashSaidYes: true },
+  { date: "2026-11-24", where: "prompt (WhatsApp + Instagram)", oldText: "### BLACK FRIDAY OFFER section", newText: "(removed)", why: "offer closed 22 Nov", by: "Claude", ashSaidYes: true },
+];
+const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? Math.round(n * 10) / 10 : null; };
+
+export async function readBook(s = store()) {
+  const b = (await s.get("book", { type: "json" })) || {};
+  return { scores: Array.isArray(b.scores) ? b.scores : SEED_SCORES.slice(), changes: Array.isArray(b.changes) ? b.changes : SEED_CHANGES.slice() };
+}
+
+// Add a week's row. The newest week may be redone (a re-run); an older week is never changed.
+export function withScore(book, row) {
+  const we = String(row.weekEnding || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(we) || new Date(we + "T00:00:00Z").getUTCDay() !== 6) throw new Error("weekEnding must be the Saturday the week ends on, YYYY-MM-DD");
+  const clean = {
+    weekEnding: we,
+    botChats: num(row.botChats, 0, 500), voice: num(row.voice, 0, 5), selling: num(row.selling, 0, 5),
+    mistakes: num(row.mistakes, 0, 500), paid: num(row.paid, 0, 500),
+    biggestMiss: String(row.biggestMiss || "").trim().slice(0, 300), notes: String(row.notes || "").trim().slice(0, 1500) || undefined,
+    by: String(row.by || "Rapport").slice(0, 30), savedAt: new Date().toISOString(),
+  };
+  for (const k of ["botChats", "voice", "selling", "mistakes", "paid"]) if (clean[k] === null) throw new Error(k + " is missing or out of range");
+  const scores = book.scores.slice().sort((a, b) => (a.weekEnding < b.weekEnding ? -1 : 1));
+  const newest = scores[scores.length - 1];
+  const at = scores.findIndex((x) => x.weekEnding === we);
+  if (at >= 0 && (!newest || newest.weekEnding !== we)) throw new Error("week ending " + we + " is already on the board and isn't the newest week, so it can't be changed");
+  if (at >= 0) scores[at] = clean; else scores.push(clean);
+  scores.sort((a, b) => (a.weekEnding < b.weekEnding ? -1 : 1));
+  return { ...book, scores, replaced: at >= 0 };
+}
+
+// Log one change made to the live bot. Only changes Ash said yes to.
+export function withChange(book, entry) {
+  if (entry.ashSaidYes !== true) throw new Error("only log a change Ash said yes to");
+  const clean = {
+    date: new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }),
+    where: String(entry.where || "").trim().slice(0, 200), oldText: String(entry.oldText || "").trim().slice(0, 3000),
+    newText: String(entry.newText || "").trim().slice(0, 3000), why: String(entry.why || "").trim().slice(0, 500),
+    tested: String(entry.tested || "").trim().slice(0, 1000) || undefined, by: String(entry.by || "Rapport").slice(0, 30), ashSaidYes: true,
+  };
+  if (!clean.where || !clean.newText) throw new Error("say where the change was and the new words");
+  return { ...book, changes: [clean].concat(book.changes) };
+}
+
+export async function saveBook(book, s = store()) {
+  await s.setJSON("book", { scores: book.scores, changes: book.changes, savedAt: new Date().toISOString() });
+}
+
+export function bookText(book, changesShown = 8) {
+  const f = (v) => (v === undefined || v === null ? "" : String(v));
+  const lines = ["SCOREBOARD (one row per week, Sunday to Saturday; counting rules in skills/6wc-bot-review/current/scores.md)",
+    "| Week ending | Bot chats | Voice /5 | Selling /5 | Mistakes | Paid | Biggest miss | Graded by |", "|---|---|---|---|---|---|---|---|"];
+  for (const r of book.scores) lines.push("| " + [r.weekEnding, r.botChats, r.voice, r.selling, r.mistakes, r.paid, r.biggestMiss, r.by].map(f).join(" | ") + " |");
+  lines.push("", "RECENT CHANGES TO THE BOT (newest first)");
+  for (const c of book.changes.slice(0, changesShown)) lines.push("- " + c.date + ", " + c.where + ": \"" + c.oldText + "\" -> \"" + c.newText + "\". Why: " + c.why + " (" + c.by + ")");
+  if (!book.changes.length) lines.push("- none yet");
+  return lines.join("\n");
+}

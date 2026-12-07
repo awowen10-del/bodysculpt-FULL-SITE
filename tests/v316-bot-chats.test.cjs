@@ -68,5 +68,32 @@ const ROOT = path.join(__dirname, "..");
   assert.ok(JSON.stringify(old).includes("ask again in two minutes"));
   assert.strictEqual(started, 1, "an old week starts the job");
 
+  // 5. v316.1 THE REVIEW BOOK: Rapport saves its row and logs fixes through the connector
+  let book = { scores: B.SEED_SCORES.slice(), changes: B.SEED_CHANGES.slice() };
+  const row = { weekEnding: "2026-12-05", botChats: 4, voice: 3.9, selling: 4.1, mistakes: 2, paid: 0, biggestMiss: "group size to James" };
+  book = B.withScore(book, row);
+  assert.strictEqual(book.scores[book.scores.length - 1].weekEnding, "2026-12-05");
+  assert.strictEqual(B.withScore(book, { ...row, voice: 4 }).replaced, true, "the newest week can be redone");
+  assert.throws(() => B.withScore(book, { ...row, weekEnding: "2026-11-14" }), /can't be changed/, "an old week can't");
+  assert.throws(() => B.withScore(book, { ...row, weekEnding: "2026-12-04" }), /Saturday/);
+  assert.throws(() => B.withScore(book, { ...row, voice: 9 }), /voice/);
+  assert.throws(() => B.withChange(book, { where: "prompt", oldText: "a", newText: "b", why: "c", ashSaidYes: false }), /Ash said yes/);
+  book = B.withChange(book, { where: "prompt", oldText: "no more than 10 people", newText: "small groups, coached all session", why: "group size", ashSaidYes: true });
+  assert.strictEqual(book.changes[0].newText, "small groups, coached all session", "newest change first");
+  const bt = B.bookText(book);
+  assert.ok(bt.includes("| 2026-12-05 | 4 | 3.9 | 4.1 | 2 | 0 |") && bt.includes("small groups, coached all session"));
+
+  // the connector: get_bot_chats carries the book; save and log write it
+  let saved = null;
+  const api = { botChats: async () => ({ weekEnding: "2026-12-05", chats: [chat], check: [] }), refreshBotChats: async () => {},
+    botBook: async () => saved || { scores: B.SEED_SCORES.slice(), changes: B.SEED_CHANGES.slice() }, saveBotBook: async (b) => { saved = b; } };
+  const rpc = (name, args) => C.handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, api, "2026-12-07");
+  assert.ok(JSON.stringify(await rpc("get_bot_chats", {})).includes("SCOREBOARD"), "the scoreboard comes with the chats");
+  assert.ok(JSON.stringify(await rpc("save_bot_score", row)).includes("Saved week ending 2026-12-05"));
+  assert.strictEqual(saved.scores.length, 4);
+  assert.ok(JSON.stringify(await rpc("save_bot_score", { ...row, weekEnding: "2026-11-14" })).includes("can't be changed"), "the reason comes back to Rapport");
+  assert.ok(JSON.stringify(await rpc("log_bot_change", { where: "prompt", oldText: "a", newText: "b", why: "c", ashSaidYes: true })).includes("Logged"));
+  assert.strictEqual(saved.changes[0].newText, "b");
+
   console.log("v316 bot chats: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

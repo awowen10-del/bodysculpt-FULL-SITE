@@ -78,7 +78,9 @@ const writes = (log) => log.filter((l) => ["savePlan", "stepLink", "addStep", "c
       assert.ok(t.startsWith("NOT DONE YET"), name);
       assert.strictEqual(writes(log).length, 0, name + " wrote nothing");
     }
-    const writers = TOOLS.filter((t) => !t.annotations.readOnlyHint && !["ask_claude_for_plan", "undo_last_change"].includes(t.name));
+    const writers = TOOLS.filter((t) => !t.annotations.readOnlyHint && !["ask_claude_for_plan", "undo_last_change",
+      // v316.1: Rapport's own record of the bot review (scoreboard row, log of a change Ash already said yes to)
+      "save_bot_score", "log_bot_change"].includes(t.name));
     assert.ok(writers.every((t) => t.inputSchema.properties.confirmed), "every writer takes confirmed");
     assert.ok(/Never set confirmed true on your own say-so/.test(INSTRUCTIONS));
   }
