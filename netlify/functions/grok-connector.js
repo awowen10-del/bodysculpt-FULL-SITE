@@ -13,6 +13,7 @@ import { getStore } from "@netlify/blobs";
 import { internalHeaders } from "../lib/internal.js";
 import { handleRpc } from "../lib/grok-connector.js";
 import { readSummary } from "../lib/weekly-numbers.js";
+import { readChats } from "../lib/bot-chats.js";
 
 const UNDO_KEY = "grok-undo";
 function keyOk(given) {
@@ -76,6 +77,9 @@ function makeApi(base) {
     // v315: last week's numbers (weekly-numbers-background keeps them; this starts it if they're missing)
     weeklyNumbers: () => readSummary(),
     refreshNumbers: () => fetch(fn("weekly-numbers-background"), { method: "POST", headers: { ...internalHeaders(), "Content-Type": "application/json" }, body: "{}" }),
+    // v316: last week's bot chats (bot-chats-background keeps them; this starts it if they're missing)
+    botChats: () => readChats(),
+    refreshBotChats: () => fetch(fn("bot-chats-background"), { method: "POST", headers: { ...internalHeaders(), "Content-Type": "application/json" }, body: "{}" }),
     undoLoad: () => undo().get(UNDO_KEY, { type: "json" }),
     undoSave: (stack) => undo().setJSON(UNDO_KEY, stack),
   };

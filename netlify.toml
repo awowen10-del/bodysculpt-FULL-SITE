@@ -168,3 +168,7 @@
 # fills it in on Weekly KPIs if it's empty, and keeps a summary the Grok connector serves.
 [functions."weekly-numbers-scheduled"]
   schedule = "0 6 * * 1"
+
+# v316: Monday 06:10 UTC, last week's WhatsApp bot chats for Rapport's /6wc-bot-review at 9:00.
+[functions."bot-chats-scheduled"]
+  schedule = "10 6 * * 1"
