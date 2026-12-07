@@ -3,7 +3,7 @@
 // Monday morning: works out last week's numbers (netlify/lib/weekly-numbers.js), fills the week
 // in on the Weekly KPIs page if nobody has yet, and keeps a summary for Ash's Grok bot (Ledger)
 // to read at 9:00 through the connector's get_weekly_numbers. A week already on the dashboard is
-// never overwritten: then the summary reports the dashboard's numbers, with the job's names and
+// never overwritten (a week the job filled itself is redone): then the summary reports the dashboard's numbers, with the job's names and
 // check list alongside. Asked for by weekly-numbers-scheduled, or by the connector when Ledger
 // finds nothing for last week. Background, so it has 15 minutes.
 import { lastWeekEnding, previousWeekEnding, pullNumbers, kpiWeek, saveSummary } from "../lib/weekly-numbers.js";
@@ -20,7 +20,10 @@ export default async (req) => {
     const n = await pullNumbers(we, process.env);
     const prevWe = previousWeekEnding(we);
     const prev = weeks.find((w) => w.weekEnding === prevWe) || null;
-    const existing = weeks.find((w) => w.weekEnding === we) || null;
+    // A week filled in by hand is never touched. The job's own week is redone on a re-run
+    // (say a key was fixed), so it always holds the latest read.
+    const found = weeks.find((w) => w.weekEnding === we) || null;
+    const existing = found && found.filledBy !== "monday-job" ? found : null;
     const week = existing || kpiWeek(n, prev);
     if (!existing) {
       const r = await fetch(base + "/.netlify/functions/kpi-store", { method: "POST", headers: { ...internalHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ week }) });

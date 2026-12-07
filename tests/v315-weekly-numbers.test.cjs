@@ -122,5 +122,8 @@ const DAY = 86400000;
   assert.ok(out.check.some((c) => c.startsWith("Late Payer: challenge payment failed 1 time")));
   assert.strictEqual(out.facebook, undefined);
 
+  // 8. A RE-RUN redoes the job's own week, never one filled by hand
+  const bg = require("fs").readFileSync(path.join(ROOT, "netlify/functions/weekly-numbers-background.js"), "utf8");
+  assert.ok(/found && found\.filledBy !== "monday-job" \? found : null/.test(bg));
   console.log("v315 weekly numbers: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -58,7 +58,7 @@ for (const fn of ["kpi-store.js", "stripe-feed.js", "instagram-feed.js", "google
                   // v213: the Projects page's own store — it can reach nothing else
                   "projects.js", "../lib/projects.js",
                   // v315: last week's numbers for Ledger (Grok)
-                  "weekly-numbers-background.js", "weekly-numbers-scheduled.js", "../lib/weekly-numbers.js",
+                  "weekly-numbers-background.js", "weekly-numbers-scheduled.js", "weekly-numbers.js", "../lib/weekly-numbers.js",
                   // v225: the month's takings from Stripe, GoCardless and SumUp
                   "takings.js", "takings-background.js", "takings-scheduled.js", "../lib/takings.js",
                   // v244: replies and chases from Ash's own skill
