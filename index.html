@@ -2062,6 +2062,7 @@
   .wp-lists-h:hover{background:var(--card-2);}
   .wp-lists-h:focus-visible{outline:none;box-shadow:inset var(--focus);}
   .wp-lists-t{font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink-strong);white-space:nowrap;}
+  .wp-lists-t i{font-style:normal;font-weight:400;color:var(--line);margin:0 10px;}
   .wp-lists-sum{display:flex;flex-wrap:wrap;gap:6px;margin-left:8px;min-width:0;}
   .wp-lists-n{font-size:12px;font-weight:500;color:var(--ink-dim);background:var(--navy-2);border-radius:999px;padding:3px 10px;white-space:nowrap;}
   .wp-lists-n b{font-weight:700;color:var(--ink-strong);} .wp-lists-n i{font-style:normal;font-weight:600;color:var(--ink-faint);}
@@ -4938,14 +4939,11 @@ function wpRecurSwitchTab(tab){
 const WP_LISTS_OPEN_KEY = "bodysculpt:weeklyListsOpen";
 let wpListsOpen = (()=>{ try { return localStorage.getItem(WP_LISTS_OPEN_KEY) === "1"; } catch(e){ return false; } })();
 function wpListsFoldHtml(inner){
-  const st = wpWeekStats();
-  const nRec = (wpDefaults || []).length;
-  const part = (lbl, x)=>`<span class="wp-lists-n"><b>${x.d}<i>/${x.t}</i></b> ${lbl}</span>`;
+  // v319.1: the counts are already in the tiles above, so the bar just names what is inside
   return `<div class="wp-top wp-lists${wpListsOpen ? " open" : ""}">
     <button type="button" class="wp-lists-h" aria-expanded="${wpListsOpen}" onclick="wpToggleLists()">
       <span class="wp-hico t-slate"><svg class="ic"><use href="#ic-grid"/></svg></span>
-      <span class="wp-lists-t">Projects, recurring, buffer &amp; training</span>
-      <span class="wp-lists-sum">${part("projects", st.project)}<span class="wp-lists-n"><b>${nRec}</b> recurring</span>${part("buffer", st.buffer)}${part("training", st.training)}</span>
+      <span class="wp-lists-t">Projects<i>|</i>Recurring<i>|</i>Buffer<i>|</i>Training</span>
       <span class="wp-lists-cta"><span class="wp-lists-cta-t">${wpListsOpen ? "Hide" : "Show"}</span><svg class="ic" aria-hidden="true"><use href="#ic-chevron"/></svg></span>
     </button>
     <div class="wp-lists-body">${inner}</div>

@@ -85,8 +85,8 @@ async function main() {
       { title: "Done one", due: "2026-11-06", done: true }, { title: "Binned", due: "2026-11-06", del: true }] },
     { id: "b", name: "Old", archived: true, targetDate: "2026-11-07", steps: [] }];
   const titles = (cfg) => Array.from(cu.cuCollect({ items: P }, PR, "2026-11-05", cfg)).map((x) => x.title);
-  const wk = titles(cu.CU_PAGES["/index.html"]);
-  assert.ok(wk.includes("Launch deadline") === false, "the deadline is 15 days out, one past Weekly's two weeks");
+  // v319.1: the Weekly page has no strip at all (Ash found looking two weeks ahead stressful)
+  assert.ok(!("/index.html" in cu.CU_PAGES) && !("/" in cu.CU_PAGES), "the Weekly page draws no coming-up strip");
   const mo = titles(cu.CU_PAGES["/monthly.html"]);
   assert.ok(mo.includes("Black Friday") && mo.includes("Train for free"), "Monthly sees the big moments");
   assert.ok(mo.includes("Launch deadline"), "and project deadlines");

@@ -12,7 +12,8 @@
    ===================================================================== */
 const CU_PAGES = {
   "/daily.html":     { days: 7,   label: "Coming up this week", tasks: true, skipToday: true },
-  "/index.html":     { days: 14,  label: "Coming up in the next two weeks", tasks: true },
+  // v319.1: not on the Weekly page. Ash: "it's just clutter and makes me think about what's
+  // coming up before it's there, and that's quite stressful." The week is the grid itself.
   "/monthly.html":   { days: 62,  label: "Coming up. Build these into your month", tasks: true, gaps: true },
   "/quarterly.html": { days: 100, label: "Coming up this quarter", tasks: true, gaps: true },
   "/projects.html":  { days: 14,  label: "Coming up in the next two weeks", tasks: false },
