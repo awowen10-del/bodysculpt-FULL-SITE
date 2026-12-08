@@ -114,14 +114,18 @@ function world() {
     assert.deepStrictEqual(shownDays(ctx), ["mon", "tue", "wed"], "never slides before Monday");
     assert.strictEqual(ctx.__wpState.dayStart, 0);
     let html = ctx.document.getElementById("wpBody").innerHTML;
-    assert.ok(/wp-dv-arrow" title="Earlier in the week" disabled/.test(html), "the back arrow is disabled at Monday");
+    // v317: the window itself still never slides before Monday (above), but the back ARROW is
+    // no longer a dead end there — it opens last week (wpStepDays → setWeek), so it stays live
+    // while there is an earlier week to go to.
+    assert.ok(/wp-dv-prev" title="Back a day \(press ←\)" aria-label="Back a day"\s+onclick/.test(html), "at Monday the back arrow goes on into last week");
+    assert.strictEqual(ctx.wpCanStep(-1), true, "…because there is a week before this one");
 
     // clamp at the end
     for (let i = 0; i < 9; i++) ctx.wpSlideDays(1);
     assert.deepStrictEqual(shownDays(ctx), ["fri", "sat", "sun"], "never slides past Sunday");
     assert.strictEqual(ctx.__wpState.dayStart, 4, "window start clamped to 7 - count");
     html = ctx.document.getElementById("wpBody").innerHTML;
-    assert.ok(/wp-dv-arrow" title="Later in the week" disabled/.test(html), "the forward arrow is disabled at Sunday");
+    assert.ok(/wp-dv-next" title="On a day \(press →\)" aria-label="On a day"\s+onclick/.test(html), "at Sunday the forward arrow goes on into next week (v317)");
     // v229: with the dates of the week being viewed (WEEK starts Mon 16 Mar 2026)
     assert.ok(html.includes("Fri 20 – Sun 22"), "the visible range is labelled, with its dates");
 

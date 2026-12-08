@@ -2031,6 +2031,171 @@
     .wp-ring{width:66px;height:66px;} .wp-ring b{font-size:17px;}
     .wp-stat{padding:12px;} .wp-stat b{font-size:20px;} .wp-stat-ic{width:34px;height:34px;}
   }
+
+  /* ===================== v317: TIME BLOCKS — THE CALENDAR PASS =====================
+     Ash spends most of his day in this grid, in the 1-, 2- and 3-day views, and asked for it
+     to look like a paid calendar app. The language: a white sheet with hairlines instead of a
+     table of grey boxes; the date big and today's in a circle; real times down the side;
+     jobs as soft colour cards with a coloured edge (one-off indigo, recurring slate, training
+     green, a project in its own colour); round ticks; faint hour lines; a line for now.
+     Nothing here changes what a job does — every drag, tick, resize and button is the same
+     element with the same handler. Done jobs stay exactly as visible as before. */
+  .wp-sr,table.wp-grid .wp-dayname{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+
+  /* the toolbar: title · Today ‹ › dates · days … the rest on the right */
+  /* two rows on purpose: the card's title and its buttons, then the calendar's own bar —
+     Today ‹ › the dates on the left, how many days on the right */
+  .wp-grid-box .wp-box-h{padding:14px 20px 16px;gap:8px;flex-wrap:wrap;row-gap:14px;justify-content:flex-start;}
+  .wp-grid-box .wp-box-h .wp-sec-save{display:contents;}
+  .wp-grid-box .wp-box-h > span:first-child{margin-right:auto;}
+  .wp-grid-box .wp-box-h .wp-ssaved{order:1;}
+  .wp-grid-box .wp-box-h .wp-loc-btn,.wp-grid-box .wp-box-h .wp-calnote,.wp-grid-box .wp-box-h .wp-today-btn{order:2;}
+  .wp-dayview{order:3;flex:1 0 100%;gap:12px;}
+  .wp-dv-counts{margin-left:auto;}
+  .wp-dv-today{height:34px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);
+    color:var(--ink-strong);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);
+    transition:background var(--tap),border-color var(--tap),color var(--tap);}
+  .wp-dv-today:hover:not(:disabled){background:var(--card-2);border-color:rgba(var(--ink-faint-rgb),.55);}
+  .wp-dv-today:disabled{color:var(--ink-faint);box-shadow:none;cursor:default;}
+  .wp-dv-today:focus-visible,.wp-dv-arrow:focus-visible,.wp-dv-n:focus-visible{outline:none;box-shadow:var(--focus);}
+  .wp-dv-arrows{display:inline-flex;gap:2px;}
+  .wp-dv-arrow{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--ink-dim);
+    display:inline-grid;place-items:center;padding:0;font-size:0;transition:background var(--tap),color var(--tap);}
+  .wp-dv-arrow .ic{width:20px;height:20px;}
+  .wp-dv-prev .ic{transform:rotate(90deg);} .wp-dv-next .ic{transform:rotate(-90deg);}
+  .wp-dv-arrow:hover:not(:disabled){background:var(--navy-2);color:var(--ink-strong);border-color:transparent;}
+  .wp-dv-arrow:disabled{opacity:.28;}
+  .wp-dv-when{display:flex;flex-direction:column;line-height:1.15;min-width:0;}
+  .wp-dv-range{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--ink-strong);
+    text-align:left;min-width:0;}
+  .wp-dv-month{font-size:12px;font-weight:500;color:var(--ink-faint);letter-spacing:0;}
+  .wp-dv-counts{background:var(--navy-2);border:0;border-radius:var(--r-md);padding:3px;gap:2px;}
+  .wp-dv-lbl{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:none;color:var(--ink-faint);padding:0 6px 0 8px;}
+  .wp-dv-n{min-width:32px;height:28px;padding:0 6px;border-radius:7px;font-size:13px;font-weight:600;color:var(--ink-dim);
+    transition:background var(--tap),color var(--tap),box-shadow var(--tap);}
+  .wp-dv-n:hover{background:rgba(var(--shadow-rgb),.05);color:var(--ink-strong);}
+  .wp-dv-n.on{background:var(--card);color:var(--ink-strong);box-shadow:0 1px 2px rgba(var(--shadow-rgb),.14),0 0 0 1px rgba(var(--shadow-rgb),.04);}
+  .wp-grid-box .wp-loc-btn,.wp-grid-box .wp-today-btn{height:34px;padding:0 12px;border-radius:var(--r-md);font-size:13px;font-weight:500;
+    color:var(--ink-dim);background:var(--card);border:1px solid var(--line);box-shadow:none;display:inline-flex;align-items:center;gap:7px;text-decoration:none;}
+  .wp-grid-box .wp-loc-btn:hover,.wp-grid-box .wp-today-btn:hover{background:var(--card-2);color:var(--ink-strong);border-color:rgba(var(--ink-faint-rgb),.55);}
+  .wp-grid-box .wp-loc-btn .ic,.wp-grid-box .wp-today-btn .ic{width:15px;height:15px;}
+  .wp-grid-box .wp-calnote{font-size:12.5px;padding:0 4px;}
+
+  /* the sheet */
+  .wp-grid-box .wp-box-body{padding:0 8px 8px;}
+  table.wp-grid th,table.wp-grid td{border:0;}
+  table.wp-grid td{border-top:1px solid var(--line);}
+  table.wp-grid td.wp-daycell{border-left:1px solid var(--line);background:var(--card);}
+  table.wp-grid td.wp-daycell[data-today]{background:rgba(var(--info-rgb),.028);}
+  table.wp-grid td.wp-cell-dragover{outline:2px dashed var(--info);outline-offset:-3px;background:rgba(var(--info-rgb),.07);}
+
+  /* the day headings */
+  table.wp-grid th{background:var(--card);text-transform:none;letter-spacing:0;color:var(--ink);}
+  table.wp-grid th.wp-corner,table.wp-grid td.wp-rowlabel{width:78px;}
+  table.wp-grid th.wp-dayhead{padding:16px 14px 14px;text-align:left;vertical-align:bottom;transition:background var(--tap);}
+  table.wp-grid th.wp-dayhead:hover{background:var(--card-2);}
+  table.wp-grid th.wp-dayhead.wp-dayhead-today{background:rgba(var(--info-rgb),.028);box-shadow:none;}
+  table.wp-grid th.wp-dayhead.wp-dayhead-today:hover{background:rgba(var(--info-rgb),.06);}
+  .wp-dayhead-in,table.wp-grid.wp-cols-1 .wp-dayhead-in{justify-content:flex-start;align-items:center;gap:10px;padding-left:0;}
+  .wp-dh-num{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+    font-family:var(--font-display);font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1;
+    color:var(--ink-strong);font-variant-numeric:tabular-nums;}
+  .wp-dayhead-today .wp-dh-num{background:var(--info);color:var(--on-accent);box-shadow:0 2px 8px -2px rgba(var(--info-rgb),.55);}
+  .wp-dh-mid{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;}
+  .wp-dh-wd{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-faint);white-space:nowrap;}
+  .wp-dh-wd i{font-style:normal;color:var(--info);margin-left:7px;}
+  .wp-dayhead-today .wp-dh-wd{color:var(--info);}
+  table.wp-grid th .wp-loctext{border-left:0;padding-left:0;font-size:12.5px;font-weight:600;gap:4px;max-width:100%;}
+  table.wp-grid th .wp-locpin .ic{width:13px;height:13px;}
+  table.wp-grid th .wp-locset{font-size:12px;opacity:.6;}
+  .wp-dh-prog{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+    color:var(--ink-faint);font-variant-numeric:tabular-nums;}
+  .wp-dh-prog svg{width:20px;height:20px;transform:rotate(-90deg);}
+  .wp-dh-prog circle{fill:none;stroke-width:3;}
+  .wp-dh-prog circle.bg{stroke:var(--navy-2);}
+  .wp-dh-prog circle.fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dasharray .3s ease;}
+  .wp-dh-prog.all{color:var(--green);}
+  table.wp-grid .wp-loose{font-size:11px;margin-top:8px;}
+  /* seven narrow days: the number and the day stack, the ring loses its words */
+  table.wp-grid.wp-cols-7 th.wp-dayhead,table.wp-grid.wp-cols-5 th.wp-dayhead{padding:12px 8px 10px;}
+  table.wp-grid.wp-cols-7 .wp-dh-num{width:34px;height:34px;font-size:19px;}
+  table.wp-grid.wp-cols-7 .wp-dayhead-in{gap:6px;}
+  table.wp-grid.wp-cols-7 .wp-dh-prog span,table.wp-grid.wp-cols-7 .wp-dh-wd i{display:none;}
+  table.wp-grid.wp-cols-7 .wp-dh-prog svg{width:16px;height:16px;}
+  table.wp-grid.wp-cols-7 .wp-cellchips,table.wp-grid.wp-cols-5 .wp-cellchips{padding:5px 5px 4px;}
+  table.wp-grid.wp-cols-7 .wp-cellchip,table.wp-grid.wp-cols-7 .wp-pb-head{gap:5px;padding-left:5px;padding-right:5px;font-size:12px;}
+
+  /* the times down the side */
+  table.wp-grid td.wp-rowlabel{background:var(--card);vertical-align:top;text-align:right;padding:9px 12px 0 0;position:relative;white-space:nowrap;}
+  .wp-rl{display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.15;}
+  .wp-rl b{font-size:13px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .wp-rl span{font-size:11px;font-weight:500;color:var(--ink-faint);}
+  .wp-rl-plain{font-size:12px;font-weight:600;color:var(--ink-dim);}
+  table.wp-grid tr.wp-grid-notes td.wp-rowlabel,table.wp-grid tr.wp-grid-any td.wp-rowlabel{font-size:12px;}
+  .wp-rowwarn{display:flex;justify-content:flex-end;}
+
+  /* faint hour lines inside a timed block — every hour is two half hours of WP_HALF_PX (30px) */
+  .wp-cellwrap.wp-timed{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.7) 59px,rgba(var(--line-rgb),.7) 60px);
+    background-position:0 6px;background-repeat:no-repeat;background-size:100% calc(100% - 20px);}
+  table.wp-grid textarea{font-size:12.5px;padding:6px 10px;}
+  table.wp-grid textarea:focus{outline:2px solid rgba(var(--info-rgb),.5);background:var(--card);}
+
+  /* the jobs: soft colour, a coloured edge, round ticks */
+  .wp-cellchips{gap:4px;padding:6px 8px 4px;}
+  .wp-cellchip{background:rgba(var(--blue-rgb),.075);border:1px solid transparent;border-left:3px solid rgba(var(--blue-rgb),.75);
+    border-radius:4px 8px 8px 4px;box-shadow:none;font-size:12.5px;font-weight:600;color:var(--ink-strong);padding:6px 8px 6px 6px;gap:7px;
+    transition:background var(--tap),box-shadow var(--tap);}
+  .wp-cellchip.wp-recur{background:rgba(var(--teal-rgb),.09);border-left-color:var(--teal);}
+  .wp-cellchip.wp-train{background:rgba(var(--green-rgb),.09);border-left-color:var(--green);}
+  .wp-cellchip:hover{border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent;
+    box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06),0 6px 14px -6px rgba(var(--shadow-rgb),.22);}
+  .wp-cellchip.wp-sized:not(.wp-len-1){padding:6px 8px 6px 6px;}
+  .wp-cellchip.wp-sized.wp-big span.wp-chip-title,.wp-pblock.wp-big:not(.open) .wp-pb-name{font-size:14px;}
+  .wp-pblock{background:rgba(var(--orange-rgb),.075);border:1px solid transparent;border-left:3px solid var(--orange);border-radius:4px 8px 8px 4px;
+    font-size:12.5px;color:var(--ink-strong);transition:background var(--tap),box-shadow var(--tap);}
+  .wp-pblock.wp-pb-teal{background:rgba(var(--teal-rgb),.09);} .wp-pblock.wp-pb-blue{background:rgba(var(--blue-rgb),.075);}
+  .wp-pblock.wp-pb-green{background:rgba(var(--green-rgb),.085);} .wp-pblock.wp-pb-red{background:rgba(var(--red-rgb),.06);}
+  .wp-pblock.wp-pb-amber{background:rgba(var(--ink-faint-rgb),.08);}
+  .wp-pblock:hover{border-top-color:transparent;border-right-color:transparent;border-bottom-color:transparent;
+    box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06),0 6px 14px -6px rgba(var(--shadow-rgb),.22);}
+  .wp-pblock.open{background:var(--card);border-color:var(--line);box-shadow:var(--shadow-lift);}
+  .wp-pb-head{padding:6px 8px 6px 6px;gap:7px;}
+  .wp-pb-name{font-weight:600;color:var(--ink-strong);}
+  .wp-pb-steps{border-top-color:rgba(var(--line-rgb),.9);}
+  .wp-pb-row{padding:5px 8px 5px 29px;}
+  .wp-pb-add{padding-left:29px;}
+  .wp-pb-row .wp-pb-t{font-weight:500;}
+  .wp-pb-toggle{width:22px;height:22px;border-radius:6px;}
+  /* no grip dots: the whole card picks up (the hand cursor says so), and the name gets the room */
+  .wp-cellchip .wp-chip-grip,.wp-pblock .wp-pb-head .wp-chip-grip{display:none;}
+  .wp-cellchip[draggable="true"],.wp-pblock[draggable="true"]{cursor:grab;}
+  /* round ticks, green when done */
+  .wp-cellchip input[type=checkbox],.wp-pb-check{width:16px;height:16px;border-radius:50%;margin:0;
+    border:1.5px solid rgba(var(--ink-dim-rgb),.5);background:var(--card);}
+  .wp-pb-row input[type=checkbox]{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(var(--ink-dim-rgb),.5);background:var(--card);}
+  .wp-cellchip input[type=checkbox]:hover,.wp-pb-check:hover,.wp-pb-row input[type=checkbox]:hover{border-color:var(--green);}
+  .wp-cellchip input[type=checkbox]:checked,.wp-pb-check:checked,.wp-pb-row input[type=checkbox]:checked{background:var(--green);border-color:var(--green);}
+  .wp-pb-tick{border-radius:50%;width:16px;height:16px;}
+  .wp-cellchip .wp-chip-link{color:var(--ink-faint);font-size:12px;}
+  .wp-cellchip .wp-chip-link:hover{color:var(--info);}
+  .wp-chip-mins{background:var(--card);color:var(--ink-dim);}
+  /* what is already in Google Calendar: striped, because it is a wall, not a job */
+  .wp-appts{gap:4px;padding:6px 8px 0;}
+  .wp-appt{font-size:12px;padding:5px 8px;border-radius:4px 8px 8px 4px;border-left:3px solid var(--ink-dim);color:var(--ink);
+    background:repeating-linear-gradient(135deg,rgba(var(--ink-faint-rgb),.10) 0 6px,rgba(var(--ink-faint-rgb),.04) 6px 12px);}
+  /* the + to add a job here */
+  .wp-cell-add{width:28px;height:28px;right:8px;bottom:8px;border-radius:50%;border:1px solid var(--line);
+    background:var(--card);color:var(--ink-dim);box-shadow:var(--shadow);}
+  .wp-cell-add:hover{color:var(--on-accent);background:var(--info);border-color:var(--info);}
+  .wp-cell-add .ic{width:15px;height:15px;}
+  .wp-cell-new{border-color:var(--info);box-shadow:0 0 0 3px rgba(var(--info-rgb),.15);border-radius:8px;font-size:12.5px;width:calc(100% - 16px);margin:6px 8px 0;}
+
+  /* now */
+  .wp-nowline{position:absolute;left:0;right:0;height:2px;margin-top:-1px;background:var(--orange);z-index:4;pointer-events:none;}
+  .wp-nowline::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--orange);}
+  .wp-nowtag{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;font-weight:700;line-height:1;color:var(--on-accent);
+    background:var(--orange);border-radius:999px;padding:3px 6px;font-variant-numeric:tabular-nums;z-index:4;pointer-events:none;}
+  @media(prefers-reduced-motion:reduce){ .wp-cellchip,.wp-pblock,.wp-dv-n,.wp-dv-arrow,.wp-dv-today,.wp-dh-prog circle.fg{transition:none;} }
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
@@ -3859,7 +4024,7 @@ const WP_CELLORDER_MAX = 24;   // refs kept per cell (a cell never legitimately 
 // block has a length in half hours (1 = 30 min, the default, never stored). It is per week and
 // by job, like cellOrder: wpPlan.lengths = { ref: halfHours }. Moving the job keeps it; a new
 // week starts fresh. A block's size comes from WPCAL_BANDS, so the two can never disagree.
-const WP_HALF_PX = 26;   // the height of half an hour on the grid
+const WP_HALF_PX = 30;   // the height of half an hour on the grid (v317: 26 → 30, roomier cards; display only)
 const WP_LEN_MAX = 12;   // six hours — longer than any block
 function wpBlockHalves(slot){
   const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===slot);
@@ -5516,23 +5681,137 @@ function wpSlideDays(dir){
 // a week that crosses into a new month (Mon 26 … Sun 1) reads correctly without one.
 function wpDayDateNum(dk){ return wpWeekEnding ? Number(wpDateOfDay(wpWeekEnding, dk).slice(8, 10)) : ""; }
 function wpDayWithDate(d){ const n = wpDayDateNum(d[0]); return n ? d[1] + " " + n : d[1]; }
-// The header control: ‹ range › + the count buttons. The arrows/range only appear when
-// there's actually a window to move.
+// The header control: Today · ‹ › · the dates · the count buttons.
+// v317: THE CALENDAR PASS. Ash: "this is where I spend the most time … I want it to look like
+// something you'd get from a paid subscription calendar". The arrows no longer stop at the
+// edge of the week: at Monday ‹ opens last week on its last days, at Sunday › opens next week
+// on Monday, and in the 7-day view they step a whole week. wpSlideDays itself is unchanged
+// (still clamped inside the week) — the crossing is wpStepDays, which goes through setWeek,
+// the same door the week bar uses. "Today" brings today back on screen from anywhere.
+const WP_MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function wpMonthOfDay(dk){ return wpWeekEnding ? wpDateOfDay(wpWeekEnding, dk).slice(0, 7) : ""; }
+function wpMonthLabel(vis){
+  const a = wpMonthOfDay(vis[0][0]), b = wpMonthOfDay(vis[vis.length-1][0]);
+  if(!a) return "";
+  const name = (ym)=>WP_MONTHS[Number(ym.slice(5, 7)) - 1] || "";
+  if(a === b) return name(a) + " " + a.slice(0, 4);
+  return name(a).slice(0, 3) + " – " + name(b).slice(0, 3) + " " + b.slice(0, 4);
+}
+function wpCanStep(dir){
+  if(wpDayCount < WP_DAYS.length && (dir < 0 ? wpDayStart > 0 : wpDayStart < wpMaxDayStart())) return true;
+  const to = navIdx + (dir > 0 ? 1 : -1);
+  return to >= 0 && to < NAV_WEEKS.length;
+}
+function wpStepDays(dir){
+  if(wpDayCount < WP_DAYS.length && wpClampDayStart(wpDayStart + (dir > 0 ? 1 : -1)) !== wpDayStart){ wpSlideDays(dir); return; }
+  const to = navIdx + (dir > 0 ? 1 : -1);
+  if(to < 0 || to >= NAV_WEEKS.length) return;
+  wpSyncFromDom();
+  wpDayStart = dir > 0 ? 0 : wpMaxDayStart();   // into the new week on the side we came from
+  setWeek(to);
+}
+function wpTodayOnScreen(){
+  const ti = wpTodayColIdx();
+  return ti >= 0 && ti >= wpDayStart && ti < wpDayStart + wpDayCount;
+}
+function wpGoToday(){
+  const t = wpTodayInfo();
+  const ti = WP_DAYS.findIndex(d=>d[0]===t.dayKey);
+  const start = Math.min(Math.max(0, ti), Math.max(0, WP_DAYS.length - wpDayCount));
+  wpSyncFromDom();
+  if(t.weekMonday === wpWeekEnding){ wpDayStart = wpClampDayStart(start); renderWeeklyPlan(); return; }
+  const i = NAV_WEEKS.indexOf(t.weekMonday);
+  if(i < 0) return;
+  wpDayStart = start;
+  setWeek(i);
+}
 function wpDayViewControlHtml(){
   const vis = wpVisibleDays();
   const counts = WP_DAY_COUNTS.map(n=>
-    `<button type="button" class="wp-dv-n${n===wpDayCount?" on":""}" title="Show ${n} day${n===1?"":"s"}" onclick="wpSetDayCount(${n})">${n}</button>`).join("");
-  let slider = "";
-  if(wpDayCount < WP_DAYS.length){
-    const first = vis[0], last = vis[vis.length-1];
-    // v229: with the dates — "Mon 19 – Fri 23", or "Wed 21" for one day
-    const range = first === last ? wpDayWithDate(first) : (wpDayWithDate(first)+" – "+wpDayWithDate(last));
-    slider = `<button type="button" class="wp-dv-arrow" title="Earlier in the week" ${wpDayStart<=0?"disabled":""} onclick="wpSlideDays(-1)">‹</button>
-      <span class="wp-dv-range">${wpEsc(range)}</span>
-      <button type="button" class="wp-dv-arrow" title="Later in the week" ${wpDayStart>=wpMaxDayStart()?"disabled":""} onclick="wpSlideDays(1)">›</button>`;
-  }
-  return `<span class="wp-dayview">${slider}<span class="wp-dv-counts">${counts}<span class="wp-dv-lbl">days</span></span></span>`;
+    `<button type="button" class="wp-dv-n${n===wpDayCount?" on":""}" title="Show ${n} day${n===1?"":"s"} (press ${n})" onclick="wpSetDayCount(${n})">${n}</button>`).join("");
+  const first = vis[0], last = vis[vis.length-1];
+  // v229: with the dates — "Mon 19 – Fri 23", or "Wed 21" for one day
+  const range = first === last ? wpDayWithDate(first) : (wpDayWithDate(first)+" – "+wpDayWithDate(last));
+  const wk = wpDayCount >= WP_DAYS.length;
+  const chev = `<svg class="ic" aria-hidden="true"><use href="#ic-chevron"/></svg>`;
+  const back = wk ? "Last week" : "Back a day", fwd = wk ? "Next week" : "On a day";
+  const nav = `<button type="button" class="wp-dv-today" title="Jump to today (press T)" ${wpTodayOnScreen()?"disabled":""} onclick="wpGoToday()">Today</button>
+    <span class="wp-dv-arrows"><button type="button" class="wp-dv-arrow wp-dv-prev" title="${back} (press ←)" aria-label="${back}" ${wpCanStep(-1)?"":"disabled"} onclick="wpStepDays(-1)">${chev}</button
+    ><button type="button" class="wp-dv-arrow wp-dv-next" title="${fwd} (press →)" aria-label="${fwd}" ${wpCanStep(1)?"":"disabled"} onclick="wpStepDays(1)">${chev}</button></span>
+    <span class="wp-dv-when"><span class="wp-dv-range">${wpEsc(range)}</span><span class="wp-dv-month">${wpEsc(wpMonthLabel(vis))}</span></span>`;
+  return `<span class="wp-dayview">${nav}<span class="wp-dv-counts"><span class="wp-dv-lbl">Days</span>${counts}</span></span>`;
 }
+// v317: keys for the grid — ← → move, T is today, 1 2 3 5 7 pick how many days. Never while
+// typing, never with a modifier held, and only when the Time Blocks grid is on screen.
+function wpGridKey(e){
+  if(e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target || {};
+  const tag = String(t.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "textarea" || tag === "select" || t.isContentEditable) return;
+  const pv = document.getElementById("planView");
+  if(!pv || pv.hidden || !document.querySelector(".wp-grid") || !wpPlan) return;
+  if(document.querySelector(".wp-popup, .wp-today-overlay:not([hidden]), .wp-eow-overlay:not([hidden])")) return;
+  const k = e.key;
+  if(k === "ArrowLeft" || k === "ArrowRight"){ if(wpCanStep(k === "ArrowRight" ? 1 : -1)){ e.preventDefault(); wpStepDays(k === "ArrowRight" ? 1 : -1); } return; }
+  if(k === "t" || k === "T"){ e.preventDefault(); wpGoToday(); return; }
+  const n = Number(k);
+  if(WP_DAY_COUNTS.includes(n) && n !== wpDayCount){ e.preventDefault(); wpSetDayCount(n); }
+}
+if(typeof document !== "undefined" && typeof document.addEventListener === "function") document.addEventListener("keydown", wpGridKey);
+// v317: real times down the side — "6am" over "to 9am" — read from the same bands the grid uses
+function wpHourLabel(h){
+  const hr = Math.floor(h), m = h % 1 ? ":" + String(Math.round((h % 1) * 60)).padStart(2, "0") : "";
+  return (hr % 12 || 12) + m + (hr < 12 ? "am" : "pm");
+}
+function wpRowLabelHtml(rk, rlbl){
+  const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===rk);
+  if(!b) return `<span class="wp-rl wp-rl-plain">${wpEsc(rlbl)}</span>`;
+  return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpHourLabel(b[1])}</b><span>to ${wpHourLabel(b[2])}</span></span>`;
+}
+// v317: how much of a day is done — the jobs on its time blocks, the ones hidden left out
+function wpDayTally(placements, dk){
+  let n = 0, d = 0;
+  Object.keys(placements || {}).forEach(k=>{
+    const [rk, kd] = k.split(":");
+    if(kd !== dk || rk === "notes") return;
+    (placements[k] || []).forEach(r=>{
+      if(!wpResolveRef(r) || wpIsHiddenAt(k, r)) return;
+      n++; if(wpRefDoneOn(r, dk)) d++;
+    });
+  });
+  return { n, d };
+}
+function wpDayProgHtml(t){
+  if(!t.n) return "";
+  const C = 50.27, all = t.d === t.n;   // 2πr, r = 8
+  return `<span class="wp-dh-prog${all ? " all" : ""}" title="${t.d} of ${t.n} done"><svg viewBox="0 0 20 20" aria-hidden="true"><circle class="bg" cx="10" cy="10" r="8"/><circle class="fg" cx="10" cy="10" r="8" stroke-dasharray="${(t.d / t.n * C).toFixed(2)} ${C}"/></svg><span>${t.d}/${t.n}</span></span>`;
+}
+// v317: a line across today at the time it is now, inside the block it falls in. Display
+// only — drawn after each render and once a minute, never saved, never in the way of a drag.
+function wpNowLine(){
+  if(typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+  document.querySelectorAll(".wp-nowline,.wp-nowtag").forEach(e=>e.remove());
+  const tci = wpTodayColIdx();
+  if(tci < 0 || typeof WPCAL_BANDS === "undefined") return;
+  const dk = WP_DAYS[tci][0], now = new Date(), h = now.getHours() + now.getMinutes() / 60;
+  const band = WPCAL_BANDS.find(b=>h >= b[1] && h < b[2]);
+  if(!band) return;
+  const td = document.querySelector(`td.wp-daycell[data-cell="${band[0]}:${dk}"]`);
+  if(!td) return;
+  const wrap = td.querySelector(".wp-cellwrap");
+  const top = (wrap ? wrap.offsetTop : 0) + 6 + (h - band[1]) * 2 * WP_HALF_PX;
+  const line = document.createElement("div");
+  line.className = "wp-nowline"; line.style.top = Math.round(top) + "px"; line.setAttribute("aria-hidden", "true");
+  td.appendChild(line);
+  const lab = td.parentNode && td.parentNode.querySelector("td.wp-rowlabel");
+  if(lab){
+    const tag = document.createElement("span");
+    tag.className = "wp-nowtag"; tag.style.top = Math.round(top) + "px";
+    tag.textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    lab.appendChild(tag);
+  }
+}
+if(typeof setInterval === "function" && typeof document !== "undefined") setInterval(wpNowLine, 60000);
 
 /* =====================================================================
    WHAT IS ALREADY COMMITTED  (v148)
@@ -5828,15 +6107,17 @@ function renderWeeklyPlan(){
   const visDays = wpVisibleDays();
   // v229: each column says its date, and today's column is marked (the Daily page's "today")
   const tci = wpTodayColIdx(), todayKey = tci >= 0 ? WP_DAYS[tci][0] : "";
-  const gridHead = `<tr><th class="wp-corner">Time</th>${visDays.map(([dk,l])=>
-    `<th class="wp-dayhead${dk===todayKey?" wp-dayhead-today":""}" title="Set ${l}'s location" onclick="wpOpenLocPopup('${dk}',this)"
-      ><span class="wp-dayhead-in"><span class="wp-dayname">${wpEsc(wpDayWithDate([dk,l]))}</span>${wpLocPillHtml(dk)}</span>${wpCalLooseHtml(dk)}</th>`).join("")}</tr>`;
   // v82: the grid renders the EFFECTIVE placements — the schedule with this week's
   // move/skip exceptions applied on top. p.placements itself is untouched (it stays the
   // schedule, which is what saves and rolls over).
   const gridPlacements = wpEffectivePlacements();
   // v149: the daily page shows what this grid says. Written only when it has changed.
   wpPublishAgenda(gridPlacements);
+  // v317: a calendar's day heading — the day small, its date big (today's in a circle), where
+  // you are, and how much of the day is done. .wp-dayname keeps the plain "Tue 8" for readers.
+  const gridHead = `<tr><th class="wp-corner"><span class="wp-sr">Time</span></th>${visDays.map(([dk,l])=>
+    `<th class="wp-dayhead${dk===todayKey?" wp-dayhead-today":""}" title="Set ${l}'s location" onclick="wpOpenLocPopup('${dk}',this)"
+      ><span class="wp-dayhead-in"><span class="wp-dayname">${wpEsc(wpDayWithDate([dk,l]))}</span><span class="wp-dh-num" aria-hidden="true">${wpDayDateNum(dk)}</span><span class="wp-dh-mid"><span class="wp-dh-wd" aria-hidden="true">${wpEsc(l)}${dk===todayKey?`<i>Today</i>`:""}</span>${wpLocPillHtml(dk)}</span>${wpDayProgHtml(wpDayTally(gridPlacements, dk))}</span>${wpCalLooseHtml(dk)}</th>`).join("")}</tr>`;
   // v306: each day, top to bottom: what runs out of one block is already used in the next
   const flow = {};
   visDays.forEach(([dk])=>{
@@ -5898,9 +6179,9 @@ function renderWeeklyPlan(){
       const chipsStyle = fl.spill ? ` wp-spill" style="height:${halves * WP_HALF_PX}px` : "";
       // v307.1: a block its jobs fill exactly is covered to its bottom edge (see wpSpillLayout)
       const fullAttr = (halves && used >= halves && !fl.spill) ? ` data-full="1"` : "";
-      return `<td class="wp-daycell" data-cell="${key}"${fullAttr} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${appts}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}<textarea data-tb="${key}" onblur="wpSaveSection('timeBlocks')">${wpEsc(txt)}</textarea></div>${(fill || (twoProj && !fold)) ? `<div class="wp-cell-tags">${fill}${fold ? "" : twoProj}</div>` : ""}${quickAdd}</td>`;
+      return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${fullAttr} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${appts}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}<textarea data-tb="${key}" onblur="wpSaveSection('timeBlocks')">${wpEsc(txt)}</textarea></div>${(fill || (twoProj && !fold)) ? `<div class="wp-cell-tags">${fill}${fold ? "" : twoProj}</div>` : ""}${quickAdd}</td>`;
     }).join("");
-    return `<tr class="${notesRow}"><td class="wp-rowlabel">${rlbl}${rowWarn[rk] ? `<div class="wp-rowwarn">${rowWarn[rk]}</div>` : ""}</td>${cells}</tr>`;
+    return `<tr class="${notesRow}"><td class="wp-rowlabel">${wpRowLabelHtml(rk, rlbl)}${rowWarn[rk] ? `<div class="wp-rowwarn">${rowWarn[rk]}</div>` : ""}</td>${cells}</tr>`;
   });   // v306: kept as rows, so Anytime can go in under 5 – 8
   // v227: Anytime — a project step with a day and no time yet. Drawn only when one exists,
   // so a week without any looks exactly as it always has. Drag a chip down to give it a time.
@@ -5908,7 +6189,7 @@ function renderWeeklyPlan(){
   const anyRow = anyOn ? `<tr class="wp-grid-any"><td class="wp-rowlabel">Anytime</td>${visDays.map(([dk])=>{
       const key = WP_ANY+":"+dk;
       const chips = wpGridUnits(gridPlacements[key]||[], dk, key).map(u=>u.kind === "block" ? wpBlockHtml(u, dk, key) : wpChipHtml(u.ref, dk, "", key)).join("");
-      return `<td class="wp-daycell" data-cell="${key}" ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${WP_ANY}','${dk}')"><div class="wp-cellwrap">${chips?`<div class="wp-cellchips">${chips}</div>`:""}</div></td>`;
+      return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${WP_ANY}','${dk}')"><div class="wp-cellwrap">${chips?`<div class="wp-cellchips">${chips}</div>`:""}</div></td>`;
     }).join("")}</tr>` : "";
   const gridBox = `<div class="wp-box wp-grid-box">
     ${wpBoxHeader(wpIco("clock","blue")+"Time Blocks","timeBlocks",
@@ -5920,7 +6201,7 @@ function renderWeeklyPlan(){
       // v154: the Today button is gone. The day — the questions, the non-negotiables and the
       // focus timer — lives on the Daily Dashboard now, which is where a day belongs. This
       // page is for deciding what a WEEK looks like.
-      `<a class="wp-today-btn" href="/daily.html" title="The day itself lives on the Daily Dashboard">Today <svg class="ic"><use href="#ic-arrow-right"/></svg></a>`)}
+      `<a class="wp-today-btn" href="/daily.html" title="The day itself lives on the Daily Dashboard">Daily <svg class="ic"><use href="#ic-arrow-right"/></svg></a>`)}
     <div class="wp-box-body"><div class="wp-grid-wrap"><table class="wp-grid wp-cols-${wpDayCount}"><thead>${gridHead}</thead><tbody>${wpGridRowsWithAnytime(gridBody, anyRow)}</tbody></table></div></div>
   </div>`;
 
@@ -6007,7 +6288,7 @@ function renderWeeklyPlan(){
 
   // v119: the non-negotiables card sits between the calendar and the review
   document.getElementById("wpBody").innerHTML = wpHeroHtml(anchorBox) + topRow + gridBox + wpHabitCardHtml() + reviewBox;
-  if(typeof document.querySelectorAll === "function") wpSpillLayout();   // v306
+  if(typeof document.querySelectorAll === "function"){ wpSpillLayout(); wpNowLine(); }   // v306 · v317 the now line
 }
 
 /* v240: THE WEEK AT A GLANCE — the Health page's shape on the Weekly page. The week as a
