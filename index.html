@@ -2290,6 +2290,8 @@
     background:transparent;border-radius:var(--r-md);font-size:13px;font-weight:500;color:var(--ink-dim);box-shadow:none;gap:6px;display:inline-flex;align-items:center;}
   .wp-grid-box .wp-loc-btn:hover,.wp-grid-box .wp-today-btn:hover{background:var(--navy-2);border-color:transparent;color:var(--ink-strong);}
   .wp-grid-box .wp-box-h .wp-calnote .ic{width:15px;height:15px;}
+  .wp-grid-box .wp-box-h a.wp-calnote.off{color:var(--orange);text-decoration:none;}
+  .wp-grid-box .wp-box-h a.wp-calnote.off:hover{background:var(--navy-2);}
   .wp-grid-box .wp-eye-n{background:var(--navy-2);}
   /* the day headings */
   table.wp-grid th.wp-dayhead{padding:12px 14px;vertical-align:middle;}
@@ -5973,13 +5975,13 @@ function wpNowLine(){
   const band = WPCAL_BANDS.find(b=>h >= b[1] && h < b[2]);
   if(!band) return;
   const td = document.querySelector(`td.wp-daycell[data-cell="${band[0]}:${dk}"]`);
-  if(!td) return;
+  if(!td || typeof td.querySelector !== "function" || typeof document.createElement !== "function") return;
   const wrap = td.querySelector(".wp-cellwrap");
   const top = (wrap ? wrap.offsetTop : 0) + 6 + (h - band[1]) * 2 * WP_HALF_PX;
   const line = document.createElement("div");
   line.className = "wp-nowline"; line.style.top = Math.round(top) + "px"; line.setAttribute("aria-hidden", "true");
   td.appendChild(line);
-  const lab = td.parentNode && td.parentNode.querySelector("td.wp-rowlabel");
+  const lab = td.parentNode && typeof td.parentNode.querySelector === "function" && td.parentNode.querySelector("td.wp-rowlabel");
   if(lab){
     const tag = document.createElement("span");
     tag.className = "wp-nowtag"; tag.style.top = Math.round(top) + "px";
@@ -6380,7 +6382,7 @@ function renderWeeklyPlan(){
       `<button class="wp-loc-btn" title="Edit the default weekly location pattern" onclick="wpOpenLocDefaultsPopup(this)"><svg class="ic"><use href="#ic-pin"/></svg> Locations</button>` +
       wpGridHideBtnHtml(gridPlacements, visDays) +
       (wpCalEvents ? `<span class="wp-calnote" title="Read from Google Calendar. This page cannot change it."><svg class="ic"><use href="#ic-calendar"/></svg>${wpCalEvents.length} from Google</span>` :
-        wpCalNote === "connect" ? `<span class="wp-calnote off"><svg class="ic"><use href="#ic-calendar"/></svg>Calendar not connected — <a href="/daily.html">connect it on Today</a></span>` : "") +
+        wpCalNote === "connect" ? `<a class="wp-calnote off" href="/daily.html" title="Google Calendar isn't connected on this computer — connect it on Today (the Daily Dashboard)"><svg class="ic"><use href="#ic-calendar"/></svg>Connect Google</a>` : "") +
       // v154: the Today button is gone. The day — the questions, the non-negotiables and the
       // focus timer — lives on the Daily Dashboard now, which is where a day belongs. This
       // page is for deciding what a WEEK looks like.
