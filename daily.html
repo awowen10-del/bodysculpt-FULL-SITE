@@ -2970,11 +2970,14 @@ function agendaForDay(dayKey, agenda) {
       // live from the project list, never from the cache
       const f = agendaStepOf(row);
       const live = f ? { title: f.step.title, done: !!f.step.done } : {};
-      out.push({ ...row, ...live, slot, bandLabel: label, hour, cellKey, idx, row });
+      // v319: a job set to start part-way into its block says its own time ("2pm"), not the block's
+      const at = typeof row.at === "number" && row.at >= hour ? row.at : 0;
+      out.push({ ...row, ...live, slot, bandLabel: at ? agendaHourLabel(at) : label, hour: at || hour, cellKey, idx, row });
     });
   }
   return out;
 }
+function agendaHourLabel(h){ const hr = Math.floor(h); return (hr % 12 || 12) + (h % 1 ? ".30" : "") + (hr < 12 ? "am" : "pm"); }
 const agendaDayKey = (d) => WP_DAY_KEYS[(d.getDay() + 6) % 7];
 
 /* v151: a task can only be ticked from here if the weekly page told us WHERE its tick

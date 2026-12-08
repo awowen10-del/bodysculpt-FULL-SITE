@@ -2089,6 +2089,8 @@
     transition:box-shadow var(--tap);}
   .wp-qa-chip:hover{box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06),0 6px 14px -6px rgba(var(--shadow-rgb),.22);}
   .wp-qa-hint{font-size:12.5px;color:var(--ink-faint);}
+  /* v319: the room above a job that starts part-way down its block */
+  .wp-gapfill{flex:none;pointer-events:none;}
   /* the review: off the page, onto Sunday */
   .wp-review-card{display:none;}
   .wp-revjob{display:flex;flex-shrink:0;align-items:center;gap:7px;width:100%;height:26px;padding:0 8px 0 6px;font-family:inherit;font-size:12.5px;font-weight:600;
@@ -4170,6 +4172,69 @@ function wpCleanLengths(raw){
   });
   return out;
 }
+/* v319: A JOB CAN START PART-WAY INTO ITS BLOCK. Ash: "these lines clearly indicate 12-1, 1-2,
+   2-3 but I can't move 'post 1-2 instagram stories' to the 2-3". Drop a job on the half hour you
+   want and it starts there, with room left above it. wpPlan.starts = { "<slot>:<day>|<ref>":
+   halfHour } — per week, per cell (a job moved to another block starts afresh there), 1 .. the
+   block's last half hour; 0, the top, is the default and never stored. A project block is keyed
+   by "pblock:<id>". Jobs with no start stack from the top exactly as before, so a week saved
+   before this draws identically. Layout only: nothing about a job's day, block, order or tick. */
+const WP_STARTS_MAX = 300;
+function wpStartsMap(plan){
+  const p = plan || wpPlan;
+  if(!p) return {};
+  if(!p.starts || typeof p.starts !== "object" || Array.isArray(p.starts)) p.starts = {};
+  return p.starts;
+}
+function wpCleanStarts(raw){
+  const out = {};
+  if(!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  Object.keys(raw).slice(0, WP_STARTS_MAX).forEach(k=>{
+    const cut = k.indexOf("|"); if(cut < 0) return;
+    const cell = wpValidCellKey(k.slice(0, cut)), ref = wpValidLenKey(k.slice(cut + 1));
+    const n = Math.round(Number(raw[k]));
+    if(cell && ref && n >= 1 && n < WP_LEN_MAX) out[cell + "|" + ref] = n;
+  });
+  return out;
+}
+function wpUnitKey(u, cellKey){ return u.kind === "block" ? "pblock:" + u.pid : u.ref; }
+function wpStartOf(cellKey, key){ const n = wpStartsMap()[cellKey + "|" + key]; return n >= 1 ? n : 0; }
+function wpSetStart(cellKey, key, n){
+  const map = wpStartsMap(), k = cellKey + "|" + key;
+  const max = Math.max(0, wpBlockHalves(String(cellKey).split(":")[0]) - 1);
+  n = Math.max(0, Math.min(max, Math.round(n)));
+  if((map[k] || 0) === n) return false;
+  if(n) map[k] = n; else delete map[k];
+  return true;
+}
+// How a timed block's jobs sit: each starts at its own start, or straight after the one above,
+// whichever is later. `before` is the room taken at the top by a job running on from above.
+// Returns the gap (in half hours) to leave above each unit, and where the last one ends.
+function wpCellLayout(units, cellKey, before){
+  const slot = String(cellKey).split(":")[0];
+  let cur = before || 0;
+  const gaps = units.map(u=>{
+    const len = u.kind === "block" ? Math.min(wpLenOf(wpBlockLenKey(u.pid, cellKey)), wpSpanMax(slot))
+      : ((wpResolveRef(u.ref) || {}).source === "project-worked" ? 0 : wpShownLen(u.ref, slot));
+    if(!len) return 0;
+    const top = Math.max(cur, wpStartOf(cellKey, wpUnitKey(u, cellKey)));
+    const gap = top - cur;
+    cur = top + len;
+    return gap;
+  });
+  return { gaps, end: cur };
+}
+// Which half hour of a timed block a pointer is over (0 = the top), or -1 off a timed block.
+function wpHalfAt(ev, cellKey){
+  const slot = String(cellKey).split(":")[0];
+  const halves = wpBlockHalves(slot);
+  if(!halves || !ev || typeof ev.clientY !== "number" || typeof document.querySelector !== "function") return -1;
+  const td = document.querySelector(`td.wp-daycell[data-cell="${cellKey}"]`);
+  const wrap = td && td.querySelector(".wp-cellwrap");
+  if(!wrap) return -1;
+  const y = ev.clientY - wrap.getBoundingClientRect().top - 6;
+  return Math.max(0, Math.min(halves - 1, Math.floor(y / WP_HALF_PX)));
+}
 function wpLenOf(ref){ const n = wpLengthsMap()[ref]; return (n > 1 && n <= WP_LEN_MAX) ? n : 1; }
 function wpFmtHalves(n){
   const h = Math.floor(n/2), m = n%2 ? 30 : 0;
@@ -4503,6 +4568,8 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
     cellOrder: wpCleanCellOrder(plan.cellOrder),
     // v304: how long each job takes this week, in half hours. Per week, never seeded.
     lengths: wpCleanLengths(plan.lengths),
+    // v319: where a job starts inside its block, { "<cell>|<ref>": halfHour }. Per week, never seeded.
+    starts: wpCleanStarts(plan.starts),
     // v307: jobs hidden from the grid this week, { "<cell>|<ref>": 1 }. Per week, never seeded.
     hidden: wpCleanHidden(plan.hidden),
     // v308: a colour per job this week, { ref: "peach" | … | "" }
@@ -6201,10 +6268,30 @@ function wpDoneTarget(source, item, day) {
   return { m, k: wpMultiDay(item) && day ? item.id + ":" + day : String(item.id) };
 }
 
+// v319: the hour a job with its own start begins at (14 = 2pm, 13.5 = 1.30), by ref, for one
+// cell — so the Daily page can say "2pm" instead of "12 – 3". Jobs with no start get nothing.
+function wpCellStartHours(key, refs){
+  const out = {};
+  try{
+    const [slot, dk] = String(key).split(":");
+    const band = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(b=>b[0]===slot);
+    if(!band || !wpPlan || !Object.keys(wpStartsMap()).some(k=>k.startsWith(key + "|"))) return out;
+    const units = wpGridUnits(refs, dk, key);
+    const lay = wpCellLayout(units, key, 0);
+    let t = 0;
+    units.forEach((u, i)=>{
+      t += lay.gaps[i];
+      if(wpStartOf(key, wpUnitKey(u, key))) (u.kind === "block" ? u.steps.map(x=>x.ref) : [u.ref]).forEach(r=>{ out[r] = band[1] + t / 2; });
+      t += u.kind === "block" ? Math.min(wpLenOf(wpBlockLenKey(u.pid, key)), wpSpanMax(slot)) : wpShownLen(u.ref, slot);
+    });
+  }catch(e){}
+  return out;
+}
 function wpBuildAgenda(placements) {
   const cells = {};
   Object.keys(placements || {}).forEach((key) => {
     const day = key.split(":")[1];
+    const at = wpCellStartHours(key, placements[key] || []);
     const rows = (placements[key] || []).map((ref) => {
       const it = wpResolveRef(ref);
       if (!it || !it.title) return null;
@@ -6212,6 +6299,7 @@ function wpBuildAgenda(placements) {
       return {
         title: String(it.title),
         kind: source,
+        ...(at[ref] ? { at: at[ref] } : {}),
         done: !!wpIsDone(source, it, day),
         // v150: WHERE this task's tick lives, worked out here where the rules already are.
         // A project or buffer task carries `done` on the item itself; a recurring or
@@ -6307,8 +6395,8 @@ function renderWeeklyPlan(){
     let carry = 0;
     (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).forEach(([rk])=>{
       const key = rk + ":" + dk, halves = wpBlockHalves(rk);
-      const own = wpUnitsLen(wpGridUnits(gridPlacements[key]||[], dk, key).filter(u=>!u.hidden), key);
-      const used = carry + own, next = wpNextBand(rk);
+      // v319: a job can start part-way down, so what a block uses is where its last job ends
+      const used = wpCellLayout(wpGridUnits(gridPlacements[key]||[], dk, key).filter(u=>!u.hidden), key, carry).end, next = wpNextBand(rk);
       const out = used > halves && next ? Math.max(0, used - halves - next.gap) : 0;
       // spill: something hangs into the next block; ending in the gap before it is just "full"
       flow[key] = { carryIn: carry, used, halves, spill: out > 0, over: used > halves && !next };
@@ -6329,7 +6417,12 @@ function renderWeeklyPlan(){
       const fold = wpDayCount === 1 && rk !== "notes";   // the 1-day view: "2 projects" by the time
       // v318: the end-of-week review is a job on Sunday 6 – 9, first in the block — it opens the review
       const revJob = key === WP_REVIEW_CELL ? wpReviewJobHtml() : "";
-      const chips = revJob + units.map(unitHtml).join("");
+      // v319: the room left above a job that starts part-way down is a spacer, one half hour a step
+      const lay = wpBlockHalves(rk) ? wpCellLayout(units, key, (flow[key] || {}).carryIn || 0) : null;
+      const chips = revJob + units.map((u, i)=>{
+        const g = lay ? lay.gaps[i] : 0;
+        return (g ? `<div class="wp-gapfill" style="height:${g * WP_HALF_PX - 4}px" aria-hidden="true"></div>` : "") + unitHtml(u);
+      }).join("");
       // v310: "2 projects" is a warning about the slot, so it sits by the slot's time in the
       // 1-day view, and carries a warning sign everywhere
       const nBlocks = units.filter(u=>u.kind === "block" && !u.hidden && !wpUnitDone(u, dk)).length;   // a finished project is not a second one
@@ -6708,7 +6801,7 @@ const WP_SECTION_FIELDS = {
   // section that writes it — project/buffer/carry saves leave the stored field alone).
   // v84: this week's location overrides ride the same grid save (they live in the header of
   // that grid); the DEFAULT pattern has its own key and never travels on a week's plan.
-  timeBlocks: ["timeBlocks","placements","recurringDone","trainingDone","exceptions","locations","cellOrder","lengths","hidden","colors"],
+  timeBlocks: ["timeBlocks","placements","recurringDone","trainingDone","exceptions","locations","cellOrder","starts","lengths","hidden","colors"],
   review: ["review","reviewChecklist"],   // v78: the ritual checklist saves on the review path
   carry: ["carryItems","projectItems","bufferItems","placements"]
 };
@@ -9035,23 +9128,67 @@ async function wpCellDrop(ev, time, day){
   const from = wpDragFrom;
   wpDragRef = null; wpDragFrom = null;
   if(!ref) return;
+  const to = time + ":" + day;
+  // v319: the half hour it was let go on — read now, before anything redraws
+  const half = wpHalfAt(ev, to);
   // v305: a whole project block — every step in it moves
-  if(/^pblock:/.test(ref)){ if(from) await wpBlockMoveTo(ref.slice(7), from, time, day); return; }
+  if(/^pblock:/.test(ref)){
+    if(!from) return;
+    if(from === to){ if(half >= 0) await wpPinAt(to, ref, half); return; }
+    await wpBlockMoveTo(ref.slice(7), from, time, day);
+    if(half >= 0) await wpPinAt(to, ref, half);
+    return;
+  }
   // v227: only a project step goes in the Anytime row
   if(time === WP_ANY){ const it = wpResolveRef(ref); if(!it || !it.derived) return; }
-  const to = time + ":" + day;
   // v82: moving a SCHEDULED task's chip (recurring or training — the same shared path) asks
   // whether this is a one-week exception or a real schedule change. One-off chips, and drags
   // from a card row (no origin cell), keep the v64 behaviour untouched.
   if(from && wpIsScheduledRef(ref)){
-    if(from === to) return;                       // dropped back where it started
+    if(from === to){ if(half >= 0) await wpPinAt(to, ref, half); return; }   // v319: up or down its own block — no question needed
     const choice = await wpAskMove(ref, from, to);
-    if(choice === "week") return wpMoveThisWeek(ref, from, to);
-    if(choice === "all")  return wpMoveSchedule(ref, from, to);
+    if(choice === "week"){ await wpMoveThisWeek(ref, from, to); if(half >= 0) await wpPinAt(to, ref, half); return; }
+    if(choice === "all"){ await wpMoveSchedule(ref, from, to); if(half >= 0) await wpPinAt(to, ref, half); return; }
     return;                                        // cancelled — nothing changes
   }
-  if(from && from === to) return;
+  if(from && from === to){ if(half >= 0) await wpPinAt(to, ref, half); return; }   // v319: lower or higher in its own block
   await wpPlaceRefAt(ref, time, day);
+  if(half >= 0) await wpPinAt(to, ref, half);
+}
+// v319: a job let go on a half hour of a block starts there. It also takes its place in the
+// block's order among the others by where they start, so nothing it lands above is pushed
+// below it. One save, and only if something changed.
+async function wpPinAt(cellKey, ref, half){
+  if(!wpPlan || !wpValidCellKey(cellKey)) return;
+  const [slot, dk] = cellKey.split(":");
+  const units = wpGridUnits(wpEffectivePlacements()[cellKey] || [], dk, cellKey);
+  const me = units.find(u=>(u.kind === "block" ? "pblock:" + u.pid : u.ref) === ref
+    || (u.kind === "block" && !/^pblock:/.test(ref) && u.steps.some(x=>x.ref === ref)));
+  if(!me) return;
+  const key = wpUnitKey(me, cellKey);
+  let changed = wpSetStart(cellKey, key, half);
+  // where the others sit without this one, then put it before the first that starts at or after it
+  const others = units.filter(u=>u !== me);
+  const lay = wpCellLayout(others, cellKey, 0);
+  let t = 0, at = others.length;
+  for(let i = 0; i < others.length; i++){
+    t += lay.gaps[i];
+    if(t >= half){ at = i; break; }
+    const u = others[i];
+    t += u.kind === "block" ? Math.min(wpLenOf(wpBlockLenKey(u.pid, cellKey)), wpSpanMax(slot)) : wpShownLen(u.ref, slot);
+  }
+  const refsOf = (u)=>u.kind === "block" ? u.steps.map(x=>x.ref) : [u.ref];
+  const order = others.slice(0, at).concat([me], others.slice(at)).flatMap(refsOf);
+  const cur = (wpEffectivePlacements()[cellKey] || []).filter(r=>!order.includes(r));
+  const next = order.concat(cur);
+  if(next.join("|") !== (wpEffectivePlacements()[cellKey] || []).join("|")){
+    wpCellOrderMap()[cellKey] = next.slice(0, WP_CELLORDER_MAX);
+    changed = true;
+  }
+  if(!changed) return;
+  wpSyncFromDom();
+  renderWeeklyPlan();
+  await wpSaveSection("timeBlocks");
 }
 
 /* ---- v89: reorder within a cell ---- */
@@ -9094,7 +9231,11 @@ async function wpChipDrop(ev, cellKey, targetRef){
   wpDragRef = null; wpDragFrom = null;
   wpStopAutoScroll();
   if(ref === targetRef) return;                      // dropped on itself
-  await wpReorderInCell(cellKey, ref, targetRef, wpChipDropBefore(ev));
+  // v319: dropped onto another job = next to that job, so it follows the block's flow again
+  const before = wpChipDropBefore(ev);
+  const unpinned = wpSetStart(cellKey, ref, 0);
+  await wpReorderInCell(cellKey, ref, targetRef, before);
+  if(unpinned){ wpSyncFromDom(); renderWeeklyPlan(); await wpSaveSection("timeBlocks"); }
 }
 // Write the new order for one cell. The hint stores the cell's FULL visible order, so it is
 // self-healing: whatever the schedule/exceptions produce next render is simply sorted by it,

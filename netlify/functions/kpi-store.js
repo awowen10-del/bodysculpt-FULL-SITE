@@ -125,6 +125,8 @@ function cleanAgenda(raw) {
           kind: AGENDA_KINDS.includes(it.kind) ? it.kind : "project",
           done: it.done === true,
           tgt: cleanTickTarget(it.tgt) || cleanStepTarget(it.tgt),     // may be null; a row without one simply cannot be ticked
+          // v319: the hour a job set to start part-way into its block begins at (14 = 2pm)
+          ...(typeof it.at === "number" && it.at >= 0 && it.at < 24 && Math.round(it.at * 2) === it.at * 2 ? { at: it.at } : {}),
         };
       })
       .filter(Boolean)
@@ -1411,6 +1413,24 @@ export default async (req) => {
           }
         }
         incoming.lengths = clean;
+      }
+      // v319: where a job starts inside its block this week — { "<slot>:<day>|<ref>": halfHour },
+      // 1..11 (the top, 0, is the default and never stored). Same key shape as hidden.
+      if ("starts" in incoming) {
+        const REF_RE = /^(?:(?:project|buffer|recurring|training):[A-Za-z0-9_-]{1,40}|pblock:[A-Za-z0-9_-]{1,40})$/;
+        const raw = incoming.starts;
+        const clean = {};
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          for (const key of Object.keys(raw).slice(0, 300)) {
+            const cut = key.indexOf("|");
+            if (cut < 0) continue;
+            const parts = key.slice(0, cut).split(":");
+            if (parts.length !== 2 || !/^[A-Za-z0-9._-]{1,12}$/.test(parts[0]) || !VALID_DAY_KEYS.includes(parts[1])) continue;
+            const n = Math.round(Number(raw[key]));
+            if (REF_RE.test(key.slice(cut + 1)) && n >= 1 && n <= 11) clean[key] = n;
+          }
+        }
+        incoming.starts = clean;
       }
       // v307: jobs hidden from the grid this week — { "<slot>:<day>|<ref>": 1 }. Per week only.
       if ("hidden" in incoming) {
