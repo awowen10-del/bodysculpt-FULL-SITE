@@ -2052,6 +2052,80 @@
   .wp-grid-box .wp-box-h .wp-loc-btn,.wp-grid-box .wp-box-h .wp-calnote,.wp-grid-box .wp-box-h .wp-today-btn{order:2;}
   .wp-dayview{order:3;flex:1 0 100%;gap:12px;}
   .wp-dv-counts{margin-left:auto;}
+
+  /* ===================== v318: ONE PAGE, LESS SCROLL =====================
+     The four lists in one fold (shut by default, remembered on this computer), Notes full
+     width and short, then the quick add right above the calendar. */
+  .wp-lists{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;}
+  .wp-lists-h{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;background:var(--card);border:0;cursor:pointer;
+    font-family:inherit;text-align:left;color:var(--ink);transition:background var(--tap);}
+  .wp-lists-h:hover{background:var(--card-2);}
+  .wp-lists-h:focus-visible{outline:none;box-shadow:inset var(--focus);}
+  .wp-lists-t{font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:-.015em;color:var(--ink-strong);white-space:nowrap;}
+  .wp-lists-sum{display:flex;flex-wrap:wrap;gap:6px;margin-left:8px;min-width:0;}
+  .wp-lists-n{font-size:12px;font-weight:500;color:var(--ink-dim);background:var(--navy-2);border-radius:999px;padding:3px 10px;white-space:nowrap;}
+  .wp-lists-n b{font-weight:700;color:var(--ink-strong);} .wp-lists-n i{font-style:normal;font-weight:600;color:var(--ink-faint);}
+  .wp-lists-cta{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-dim);flex:none;}
+  .wp-lists-cta .ic{width:16px;height:16px;transform:rotate(-90deg);transition:transform .18s ease;}
+  .wp-lists.open .wp-lists-cta .ic{transform:none;}
+  .wp-lists-body{display:none;padding:4px 16px 16px;border-top:1px solid var(--line);background:var(--navy);}
+  .wp-lists.open .wp-lists-body{display:flex;flex-direction:column;gap:16px;padding-top:16px;}
+  .wp-lists-body > .wp-box{margin-bottom:0;}
+  .wp-notes-row{margin-bottom:16px;}
+  .wp-notes-row .wp-notes-panel{margin-bottom:0;}
+  .wp-notes-row .wp-notes-editor{min-height:110px;max-height:340px;overflow:auto;resize:vertical;}
+  .wp-qa{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:10px 12px;margin-bottom:16px;}
+  .wp-qa-in{flex:0 1 420px;min-width:260px;display:flex;align-items:center;gap:8px;background:var(--card-2);border:1px solid var(--line);
+    border-radius:var(--r-md);padding:0 12px;height:40px;transition:border-color var(--tap),box-shadow var(--tap);cursor:text;}
+  .wp-qa-in:focus-within{border-color:var(--info);box-shadow:0 0 0 3px rgba(var(--info-rgb),.15);background:var(--card);}
+  .wp-qa-in .ic{width:16px;height:16px;color:var(--ink-faint);flex:none;}
+  .wp-qa-in input{flex:1;min-width:0;border:0;background:transparent;font-family:inherit;font-size:14px;color:var(--ink);outline:none;height:100%;}
+  .wp-qa-in input::placeholder{color:var(--ink-faint);}
+  .wp-qa-tray{flex:1 1 300px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0;}
+  .wp-qa-lbl{font-size:12px;font-weight:600;color:var(--ink-faint);margin-right:2px;}
+  .wp-qa-chip{font-size:12.5px;font-weight:600;color:var(--ink-strong);background:rgba(var(--blue-rgb),.075);border-left:3px solid rgba(var(--blue-rgb),.75);
+    border-radius:4px 8px 8px 4px;padding:5px 10px;cursor:grab;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    transition:box-shadow var(--tap);}
+  .wp-qa-chip:hover{box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06),0 6px 14px -6px rgba(var(--shadow-rgb),.22);}
+  .wp-qa-hint{font-size:12.5px;color:var(--ink-faint);}
+  /* the review: off the page, onto Sunday */
+  .wp-review-card{display:none;}
+  .wp-revjob{display:flex;flex-shrink:0;align-items:center;gap:7px;width:100%;height:26px;padding:0 8px 0 6px;font-family:inherit;font-size:12.5px;font-weight:600;
+    color:var(--ink-strong);text-align:left;cursor:pointer;background:rgba(var(--orange-rgb),.075);border:1px solid transparent;
+    border-left:3px solid var(--orange);border-radius:4px 8px 8px 4px;transition:background var(--tap),box-shadow var(--tap);}
+  .wp-revjob:hover{box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06),0 6px 14px -6px rgba(var(--shadow-rgb),.22);background:rgba(var(--orange-rgb),.12);}
+  .wp-revjob:focus-visible{outline:none;box-shadow:var(--focus);}
+  .wp-revjob-tick{width:16px;height:16px;flex:none;border-radius:50%;border:1.5px solid rgba(var(--ink-dim-rgb),.5);background:var(--card);position:relative;}
+  .wp-revjob-tick.on{background:var(--green);border-color:var(--green);}
+  .wp-revjob-tick.on::after{content:"✓";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--on-accent);font-size:10px;font-weight:900;line-height:1;}
+  .wp-revjob-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .wp-revjob.wp-done{opacity:.6;} .wp-revjob.wp-done .wp-revjob-t{text-decoration:line-through;}
+  .wp-revjob-n{flex:none;font-size:11px;font-weight:700;color:var(--ink-dim);background:var(--card);border-radius:999px;padding:1px 7px;font-variant-numeric:tabular-nums;}
+  table.wp-grid.wp-cols-7 .wp-revjob-n{display:none;}
+  .wp-eow-hacts{display:flex;align-items:center;gap:8px;margin-left:auto;margin-right:10px;}
+  .wp-eow-hbtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r-md);border:1px solid var(--line);
+    background:var(--card);color:var(--ink-dim);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .wp-eow-hbtn:hover{background:var(--card-2);color:var(--ink-strong);border-color:rgba(var(--ink-faint-rgb),.55);}
+  .wp-eow-hbtn .ic{width:14px;height:14px;}
+  .wp-eow-carry{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+  .wp-eow-carry-i{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-strong);
+    background:rgba(var(--blue-rgb),.075);border-left:3px solid rgba(var(--blue-rgb),.75);border-radius:4px 8px 8px 4px;padding:4px 6px 4px 10px;}
+  .wp-eow-carry-i button{border:0;background:transparent;color:var(--ink-faint);cursor:pointer;padding:2px;line-height:0;}
+  .wp-eow-carry-i button:hover{color:var(--red);}
+  .wp-eow-carry-i .ic{width:12px;height:12px;}
+  .wp-past{display:flex;flex-direction:column;gap:14px;}
+  .wp-past-wk{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--card);}
+  .wp-past-h{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .wp-past-h b{font-family:var(--font-display);font-size:15px;color:var(--ink-strong);}
+  .wp-past-n{font-size:12px;font-weight:600;color:var(--ink-faint);background:var(--navy-2);border-radius:999px;padding:2px 9px;}
+  .wp-past-h .wp-ssaved{margin-left:auto;}
+  .wp-past-h .wp-eow-hbtn{height:28px;}
+  .wp-past-h .wp-ssaved:empty + .wp-eow-hbtn{margin-left:auto;}
+  .wp-past-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+  .wp-past-l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:4px;}
+  .wp-past-v{font-size:13px;line-height:1.55;color:var(--ink);white-space:pre-wrap;}
+  .wp-past-v.none{color:var(--ink-faint);font-style:italic;}
   .wp-dv-today{height:34px;padding:0 14px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--card);
     color:var(--ink-strong);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);
     transition:background var(--tap),border-color var(--tap),color var(--tap);}
@@ -2196,6 +2270,45 @@
   .wp-nowtag{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;font-weight:700;line-height:1;color:var(--on-accent);
     background:var(--orange);border-radius:999px;padding:3px 6px;font-variant-numeric:tabular-nums;z-index:4;pointer-events:none;}
   @media(prefers-reduced-motion:reduce){ .wp-cellchip,.wp-pblock,.wp-dv-n,.wp-dv-arrow,.wp-dv-today,.wp-dh-prog circle.fg{transition:none;} }
+  /* ===================== v318: THE HEADER, TIGHTENED =====================
+     Ash: "still think this could look better". One toolbar row — the card's name, Today ‹ ›
+     and the dates, the day switcher, then the quieter buttons behind a hairline, all the same
+     shape. Every day heading is the same two lines (day + how much is done, then where), so
+     the days line up whether or not they have a place set. */
+  .wp-grid-box .wp-box-h{padding:12px 16px;gap:8px;row-gap:10px;align-items:center;}
+  .wp-grid-box .wp-box-h > span:first-child{margin-right:6px;font-size:14px;}
+  .wp-grid-box .wp-box-h > span:first-child .wp-hico{width:30px;height:30px;}
+  .wp-dayview{order:1;flex:1 1 auto;gap:10px;min-width:0;}
+  .wp-dayview::after{content:"";flex:none;width:1px;height:22px;background:var(--line);margin-left:4px;}
+  .wp-dv-range{font-size:18px;}
+  .wp-dv-when{white-space:nowrap;}
+  .wp-dv-lbl{display:none;}
+  .wp-dv-today{height:32px;padding:0 12px;}
+  .wp-dv-arrow{width:32px;height:32px;}
+  .wp-dv-n{height:26px;min-width:30px;}
+  .wp-grid-box .wp-loc-btn,.wp-grid-box .wp-today-btn,.wp-grid-box .wp-box-h .wp-calnote{height:32px;padding:0 10px;border:1px solid transparent;
+    background:transparent;border-radius:var(--r-md);font-size:13px;font-weight:500;color:var(--ink-dim);box-shadow:none;gap:6px;display:inline-flex;align-items:center;}
+  .wp-grid-box .wp-loc-btn:hover,.wp-grid-box .wp-today-btn:hover{background:var(--navy-2);border-color:transparent;color:var(--ink-strong);}
+  .wp-grid-box .wp-box-h .wp-calnote .ic{width:15px;height:15px;}
+  .wp-grid-box .wp-eye-n{background:var(--navy-2);}
+  /* the day headings */
+  table.wp-grid th.wp-dayhead{padding:12px 14px;vertical-align:middle;}
+  .wp-dayhead-in,table.wp-grid.wp-cols-1 .wp-dayhead-in{align-items:center;gap:12px;}
+  .wp-dh-mid{gap:4px;justify-content:center;min-height:38px;}
+  .wp-dh-wd{display:flex;align-items:center;gap:0;line-height:1;}
+  .wp-dh-wd i{margin-left:8px;}
+  .wp-dh-prog{margin-left:10px;gap:4px;font-size:11.5px;letter-spacing:0;text-transform:none;font-weight:600;}
+  .wp-dh-prog svg{width:14px;height:14px;}
+  .wp-dh-prog circle{stroke-width:3.5;}
+  table.wp-grid th .wp-loctext{font-size:12.5px;line-height:1;}
+  /* no place set: an empty line that says "Add place" only when you point at the day */
+  table.wp-grid th .wp-locset{font-size:0;line-height:1;opacity:1;}
+  table.wp-grid th .wp-locset::after{content:"Add place";font-size:12px;font-weight:500;color:var(--ink-faint);opacity:0;transition:opacity var(--tap);}
+  table.wp-grid th.wp-dayhead:hover .wp-locset::after{opacity:1;}
+  table.wp-grid.wp-cols-7 .wp-dh-prog span{display:none;}
+  table.wp-grid.wp-cols-7 .wp-dh-prog{margin-left:6px;}
+  table.wp-grid.wp-cols-7 th.wp-dayhead{padding:10px 8px;}
+
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
@@ -2683,6 +2796,11 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       <div>
         <div class="wp-today-title">End-of-Week Review</div>
         <div class="wp-today-date" id="wpEowTitle"></div>
+      </div>
+      <div class="wp-eow-hacts">
+        <span class="wp-ssaved" id="wpEowAnsMsg"></span>
+        <button type="button" class="wp-eow-hbtn" title="Copy this week's review answers, to paste into Grok" onclick="wpEowCopyAnswers()"><svg class="ic"><use href="#ic-note"/></svg>Copy answers</button>
+        <button type="button" class="wp-eow-hbtn" id="wpEowPastBtn" title="Every review you've done, week by week" onclick="wpEowPastToggle()"><svg class="ic"><use href="#ic-calendar"/></svg>Past reviews</button>
       </div>
       <button class="wp-today-close" title="Close (Esc)" onclick="wpEowClose()"><svg class="ic"><use href="#ic-close"/></svg></button>
     </div>
@@ -4746,6 +4864,64 @@ function wpRecurSwitchTab(tab){
   renderWeeklyPlan();
 }
 
+/* v318: THE LISTS FOLD and THE QUICK ADD (see renderWeeklyPlan). The fold's open/shut is
+   remembered on this computer only, like Hide done — a way of looking, not plan data. */
+const WP_LISTS_OPEN_KEY = "bodysculpt:weeklyListsOpen";
+let wpListsOpen = (()=>{ try { return localStorage.getItem(WP_LISTS_OPEN_KEY) === "1"; } catch(e){ return false; } })();
+function wpListsFoldHtml(inner){
+  const st = wpWeekStats();
+  const nRec = (wpDefaults || []).length;
+  const part = (lbl, x)=>`<span class="wp-lists-n"><b>${x.d}<i>/${x.t}</i></b> ${lbl}</span>`;
+  return `<div class="wp-top wp-lists${wpListsOpen ? " open" : ""}">
+    <button type="button" class="wp-lists-h" aria-expanded="${wpListsOpen}" onclick="wpToggleLists()">
+      <span class="wp-hico t-slate"><svg class="ic"><use href="#ic-grid"/></svg></span>
+      <span class="wp-lists-t">Projects, recurring, buffer &amp; training</span>
+      <span class="wp-lists-sum">${part("projects", st.project)}<span class="wp-lists-n"><b>${nRec}</b> recurring</span>${part("buffer", st.buffer)}${part("training", st.training)}</span>
+      <span class="wp-lists-cta"><span class="wp-lists-cta-t">${wpListsOpen ? "Hide" : "Show"}</span><svg class="ic" aria-hidden="true"><use href="#ic-chevron"/></svg></span>
+    </button>
+    <div class="wp-lists-body">${inner}</div>
+  </div>`;
+}
+// Open/shut without a re-render: nothing is rebuilt, so nothing being typed can be lost.
+function wpToggleLists(){
+  wpListsOpen = !wpListsOpen;
+  try { localStorage.setItem(WP_LISTS_OPEN_KEY, wpListsOpen ? "1" : "0"); } catch(e){}
+  const el = document.querySelector(".wp-lists");
+  if(!el) return;
+  el.classList.toggle("open", wpListsOpen);
+  const h = el.querySelector(".wp-lists-h"), t = el.querySelector(".wp-lists-cta-t");
+  if(h) h.setAttribute("aria-expanded", String(wpListsOpen));
+  if(t) t.textContent = wpListsOpen ? "Hide" : "Show";
+}
+// The quick add: type a one-off job, Enter, and it is a Buffer job — the same record the
+// Buffer box's "+ Add buffer task" makes. Buffer jobs not on the calendar yet sit beside it as
+// chips to drag into a block (the same drag a Buffer row starts), so a new job is never lost
+// inside a shut fold.
+function wpQuickAddHtml(){
+  const loose = (wpPlan.bufferItems || []).filter(it=>it && String(it.title||"").trim() && !it.done && !wpPlacementOf(wpItemRef("buffer", it.id)));
+  const chips = loose.map(it=>`<span class="wp-qa-chip" draggable="true" title="Drag onto the calendar: ${wpEsc(it.title)}"
+      ondragstart="wpDragStart(event,'buffer','${wpEsc(it.id)}')" ondragend="wpDragEnd(event)">${wpEsc(it.title)}</span>`).join("");
+  return `<div class="wp-qa">
+    <label class="wp-qa-in"><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg>
+      <input type="text" id="wpQaInput" maxlength="200" placeholder="Add a one-off job, then press Enter" aria-label="Add a one-off job to Buffer" onkeydown="wpQuickAddKey(event)"></label>
+    ${loose.length ? `<div class="wp-qa-tray"><span class="wp-qa-lbl">Not on the calendar yet · drag in</span>${chips}</div>` : `<span class="wp-qa-hint">It goes into Buffer. Drag it onto the calendar when you know when.</span>`}
+  </div>`;
+}
+async function wpQuickAddKey(ev){
+  if(ev.key === "Escape"){ ev.target.value = ""; ev.target.blur(); return; }
+  if(ev.key !== "Enter") return;
+  ev.preventDefault();
+  const title = String(ev.target.value || "").trim();
+  if(!title) return;
+  wpSyncFromDom();
+  wpPlan.bufferItems = Array.isArray(wpPlan.bufferItems) ? wpPlan.bufferItems : [];
+  wpPlan.bufferItems.push({ id:wpUid(), title:title.slice(0,200), done:false });
+  renderWeeklyPlan();
+  await wpSaveSection("buffer");
+  const inp = document.getElementById("wpQaInput");
+  if(inp) inp.focus();   // ready for the next one
+}
+
 /* v302: HIDE DONE. Ash, on a Sunday: "a little toggle that hides all the completed jobs ...
    useful to see what's outstanding, and what needs to be moved over to the next week."
    One switch shared by Project, Buffer and Training (flip it on any of the three and all
@@ -6093,10 +6269,15 @@ function renderWeeklyPlan(){
   // v72: Buffer + Training sit side by side on one row (each ~half width, stacking on
   // narrow screens) so adding Training no longer pushes the calendar down the page.
   const bufferTrainRow = `<div class="wp-side-row">${bufferBox}${trainingBox}</div>`;
-  const topRow = `<div class="wp-top">
-    <div class="wp-left-col">${overdueBox}${projectBox}${recurringBox}${bufferTrainRow}</div>
-    <div class="wp-right-col">${notesPanel}</div>
-  </div>`;
+  // v318: ONE PAGE, LESS SCROLL. Ash: "projects as one big column, recurring underneath,
+  // buffer and training underneath that — all under one toggle, so the page isn't so long."
+  // The four lists stack full width inside one fold. The fold only HIDES them with CSS — every
+  // row stays in the page, so wpSyncFromDom and every save find each list exactly as before
+  // (the v302 Hide-done rule). Late and waiting jobs stay outside it: nothing that needs him
+  // is ever folded away. Then Notes, full width, then the quick add, then the calendar.
+  const topRow = `${overdueBox}${wpListsFoldHtml(projectBox + recurringBox + bufferTrainRow)}
+  <div class="wp-notes-row">${notesPanel}</div>
+  ${wpQuickAddHtml()}`;
 
   // TIME GRID: each cell = placed-task checkbox rows + a free-text area
   // v84: each day header carries its location pill (default pattern, or this week's
@@ -6117,7 +6298,7 @@ function renderWeeklyPlan(){
   // you are, and how much of the day is done. .wp-dayname keeps the plain "Tue 8" for readers.
   const gridHead = `<tr><th class="wp-corner"><span class="wp-sr">Time</span></th>${visDays.map(([dk,l])=>
     `<th class="wp-dayhead${dk===todayKey?" wp-dayhead-today":""}" title="Set ${l}'s location" onclick="wpOpenLocPopup('${dk}',this)"
-      ><span class="wp-dayhead-in"><span class="wp-dayname">${wpEsc(wpDayWithDate([dk,l]))}</span><span class="wp-dh-num" aria-hidden="true">${wpDayDateNum(dk)}</span><span class="wp-dh-mid"><span class="wp-dh-wd" aria-hidden="true">${wpEsc(l)}${dk===todayKey?`<i>Today</i>`:""}</span>${wpLocPillHtml(dk)}</span>${wpDayProgHtml(wpDayTally(gridPlacements, dk))}</span>${wpCalLooseHtml(dk)}</th>`).join("")}</tr>`;
+      ><span class="wp-dayhead-in"><span class="wp-dayname">${wpEsc(wpDayWithDate([dk,l]))}</span><span class="wp-dh-num" aria-hidden="true">${wpDayDateNum(dk)}</span><span class="wp-dh-mid"><span class="wp-dh-wd"><span aria-hidden="true">${wpEsc(l)}</span>${dk===todayKey?`<i>Today</i>`:""}${wpDayProgHtml(wpDayTallyWithReview(gridPlacements, dk))}</span>${wpLocPillHtml(dk)}</span></span>${wpCalLooseHtml(dk)}</th>`).join("")}</tr>`;
   // v306: each day, top to bottom: what runs out of one block is already used in the next
   const flow = {};
   visDays.forEach(([dk])=>{
@@ -6144,7 +6325,9 @@ function renderWeeklyPlan(){
       // v310.1: done stays where it is, ticked, in every view. Ash: "I like to see what I've
       // achieved in a day" — a Done fold hid exactly that, so it is gone.
       const fold = wpDayCount === 1 && rk !== "notes";   // the 1-day view: "2 projects" by the time
-      const chips = units.map(unitHtml).join("");
+      // v318: the end-of-week review is a job on Sunday 6 – 9, first in the block — it opens the review
+      const revJob = key === WP_REVIEW_CELL ? wpReviewJobHtml() : "";
+      const chips = revJob + units.map(unitHtml).join("");
       // v310: "2 projects" is a warning about the slot, so it sits by the slot's time in the
       // 1-day view, and carries a warning sign everywhere
       const nBlocks = units.filter(u=>u.kind === "block" && !u.hidden && !wpUnitDone(u, dk)).length;   // a finished project is not a second one
@@ -6171,7 +6354,7 @@ function renderWeeklyPlan(){
       void fillCls; void fillTip;
       const fill = "";
       // v310: in the 1-day view an empty slot shrinks to one line instead of holding its hours
-      const emptySlot = wpDayCount === 1 && !units.length && !appts && !txt.trim() && !fl.carryIn;
+      const emptySlot = wpDayCount === 1 && !units.length && !revJob && !appts && !txt.trim() && !fl.carryIn;
       const timed = emptySlot ? ` wp-slot-empty` : halves ? ` wp-timed" style="min-height:${halves * WP_HALF_PX + 14}px` : "";
       // v306: the room at the top taken by a job running on from the block above, and a block
       // whose jobs run on lets them hang down into the next one rather than growing its row
@@ -6196,7 +6379,7 @@ function renderWeeklyPlan(){
       wpDayViewControlHtml() +
       `<button class="wp-loc-btn" title="Edit the default weekly location pattern" onclick="wpOpenLocDefaultsPopup(this)"><svg class="ic"><use href="#ic-pin"/></svg> Locations</button>` +
       wpGridHideBtnHtml(gridPlacements, visDays) +
-      (wpCalEvents ? `<span class="wp-calnote" title="Read from Google Calendar. This page cannot change it."><svg class="ic"><use href="#ic-calendar"/></svg>${wpCalEvents.length} in your calendar</span>` :
+      (wpCalEvents ? `<span class="wp-calnote" title="Read from Google Calendar. This page cannot change it."><svg class="ic"><use href="#ic-calendar"/></svg>${wpCalEvents.length} from Google</span>` :
         wpCalNote === "connect" ? `<span class="wp-calnote off"><svg class="ic"><use href="#ic-calendar"/></svg>Calendar not connected — <a href="/daily.html">connect it on Today</a></span>` : "") +
       // v154: the Today button is gone. The day — the questions, the non-negotiables and the
       // focus timer — lives on the Daily Dashboard now, which is where a day belongs. This
@@ -6247,7 +6430,10 @@ function renderWeeklyPlan(){
     <button type="button" class="wp-eow-start" onclick="wpEowOpen()">${rcDone?(rcAll?"Run it again \u2192":"Continue review \u2192"):"Start review \u2192"}</button>
   </div>`;
 
-  const reviewBox = `<div class="wp-box">
+  // v318: the card is no longer shown on the weekly page — the review is the popup, opened
+  // from Sunday on the calendar. It stays IN the page, hidden by CSS: the popup writes through
+  // its fields (the v119 trap), wpSyncFromDom reads them, and Finish week runs from it.
+  const reviewBox = `<div class="wp-box wp-review-card">
     ${wpBoxHeader(wpIco("flag","orange")+"End-of-Week Review","review",`<span class="wp-ssaved" id="wpmsg-copyweek"></span><button type="button" class="wp-copyweek-btn" title="Copy the whole week as plain text (paste into an AI chat for feedback)" onclick="wpCopyWeek()">Copy week</button>`)}
     <div class="wp-box-body">
       ${launchBox}
@@ -6724,6 +6910,7 @@ function wpEowOpen(){
   wpEowStep = first === -1 ? WP_REVIEW_CHECKLIST.length : first;
   if(wpEowCloseTimer){ clearTimeout(wpEowCloseTimer); wpEowCloseTimer = null; }
   wpEowTrainForm = null; wpEowTrainMsg = "";
+  wpEowPast = false;
   wpEowIsOpen = true;
   ov.hidden = false;
   document.body.style.overflow = "hidden";   // the page behind must not scroll
@@ -6744,6 +6931,7 @@ function wpEowClose(){
   if(wpPlan) renderWeeklyPlan();   // the card underneath picks up whatever the flow changed
 }
 function wpEowSet(n){
+  wpEowPast = false;
   const steps = wpEowSteps();
   if(n !== wpEowStep){ wpEowTrainForm = null; wpEowTrainMsg = ""; }
   wpEowStep = Math.max(0, Math.min(steps.length - 1, n));
@@ -6990,8 +7178,111 @@ function wpEowFinishBodyHtml(){
           return `<li class="wp-eow-li wp-eow-jump" onclick="wpEowGo(${i})">${wpEsc(it.label)}</li>`;
         }).join("")}</ul>`
     : `<div class="wp-eow-allgood">Every step done. The week is closed out.</div>`;
-  return `<div class="wp-eow-score">${done} of ${WP_REVIEW_CHECKLIST.length} steps done</div>${body}
-    <div class="wp-eow-hint"><b>Finish week</b> moves anything in the carry-forward tray into next week, then jumps you forward.</div>`;
+  // v318: the carry-forward tray lives on the hidden card now, so what it holds is listed here
+  const carry = (wpPlan && wpPlan.carryItems) || [];
+  const carryHtml = carry.length
+    ? `<div class="wp-eow-col-h">Carrying into next week</div><div class="wp-eow-carry">${carry.map(ci=>
+        `<span class="wp-eow-carry-i">${wpEsc(ci.title)}<button type="button" title="Keep it in this week" aria-label="Keep ${wpEsc(ci.title)} in this week" onclick="wpCarryReturn('${wpEsc(ci.id)}').then(wpEowRender)"><svg class="ic"><use href="#ic-close"/></svg></button></span>`).join("")}</div>`
+    : `<div class="wp-eow-hint">Nothing is carrying into next week. To carry a job, press <b>Next week</b> beside it in your lists.</div>`;
+  return `<div class="wp-eow-score">${done} of ${WP_REVIEW_CHECKLIST.length} steps done</div>${body}${carryHtml}
+    <div class="wp-eow-hint"><b>Finish week</b> moves anything carrying into next week, then jumps you forward.</div>`;
+}
+
+/* ---- v318: the Sunday button, copying the answers, and every past review ----
+   Each week's review already lives in that week's own plan record, so nothing new is stored:
+   Past reviews READS earlier weeks (GET only, never a write) and lays their answers out. */
+// v318: Ash — "add it as an actual job between 6-9". It is drawn as a job card in Sunday's
+// 6 – 9 block, but it is the REVIEW, not a stored task: nothing goes into placements, so it
+// cannot be dragged, deleted or carried, and its tick is the review's own — green once every
+// step of the close-out is done. Clicking it opens the review popup.
+const WP_REVIEW_CELL = "6-9:sun";
+function wpReviewDone(){
+  const rc = (wpPlan && wpPlan.reviewChecklist) || {};
+  return WP_REVIEW_CHECKLIST.filter(it=>rc[it.id]).length;
+}
+function wpReviewJobHtml(){
+  const done = wpReviewDone(), n = WP_REVIEW_CHECKLIST.length, all = done === n;
+  return `<button type="button" class="wp-revjob${all ? " wp-done" : ""}" title="Open the end-of-week review"
+    onclick="wpEowOpen()"><span class="wp-revjob-tick${all ? " on" : ""}" aria-hidden="true"></span><span class="wp-revjob-t">End-of-week review</span><span class="wp-revjob-n">${done}/${n}</span></button>`;
+}
+function wpDayTallyWithReview(placements, dk){
+  const t = wpDayTally(placements, dk);
+  if(dk === WP_REVIEW_CELL.split(":")[1]){ t.n++; if(wpReviewDone() === WP_REVIEW_CHECKLIST.length) t.d++; }
+  return t;
+}
+// The review on its own, as plain text — the same words Copy week uses for this part.
+function wpReviewText(p, label){
+  const rv = (p && p.review) || {}, rc = (p && p.reviewChecklist) || {};
+  const out = ["END-OF-WEEK REVIEW" + (label ? " — " + label : "")];
+  out.push("Close-out ritual:\n" + WP_REVIEW_CHECKLIST.map(it=>"  " + (rc[it.id] ? "[x]" : "[ ]") + " " + it.label).join("\n"));
+  WP_EOW_REVIEW_FIELDS.forEach(f=>{ const t = wpWkPlain(rv[f.key]); out.push(f.label + ":\n" + (t || "(nothing written)")); });
+  return out.join("\n\n") + "\n";
+}
+function wpWeekLabel(wk){
+  try{ return "week of " + new Date(wk + "T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"}); }catch(e){ return wk; }
+}
+async function wpEowCopyAnswers(){
+  if(!wpPlan) return;
+  wpEowCommit();
+  wpSyncFromDom();
+  const ok = await copyText(wpReviewText(wpPlan, wpWeekLabel(wpWeekEnding)));
+  const msg = document.getElementById("wpEowAnsMsg");
+  if(msg){ msg.textContent = ok ? "Copied ✓" : "Copy failed"; msg.className = "wp-ssaved ok";
+    setTimeout(()=>{ if(msg.textContent === "Copied ✓" || msg.textContent === "Copy failed") msg.textContent = ""; }, 2000); }
+}
+let wpEowPast = false;          // the popup is showing past reviews instead of this week's steps
+let wpEowPastList = null;       // [{ wk, plan }] — read once per opening of the list
+function wpEowPastToggle(){
+  wpEowCommit();
+  wpEowPast = !wpEowPast;
+  if(wpEowPast){ wpEowPastList = null; wpEowPastLoad(); }
+  wpEowRender();
+}
+async function wpEowPastLoad(){
+  const weeks = NAV_WEEKS.slice(Math.max(0, navIdx - 26), navIdx).reverse();   // up to half a year back, newest first
+  const got = await Promise.all(weeks.map(async wk=>{
+    try{
+      const r = await fetch(WP_STORE + "?weeklyplan=" + encodeURIComponent(wk)).then(x=>x.json());
+      return { wk, plan: (r && r.plan) || null };
+    }catch(e){ return { wk, plan: null }; }
+  }));
+  wpEowPastList = got.filter(x=>{
+    const p = x.plan; if(!p) return false;
+    const rv = p.review || {}, rc = p.reviewChecklist || {};
+    return WP_REVIEW_CHECKLIST.some(it=>rc[it.id]) || WP_EOW_REVIEW_FIELDS.some(f=>String(rv[f.key]||"").trim());
+  });
+  if(wpEowIsOpen && wpEowPast) wpEowRender();
+}
+function wpEowPastRender(){
+  const t = document.getElementById("wpEowTitle");
+  if(t) t.textContent = "Past reviews";
+  const bar = document.getElementById("wpEowBarFill");
+  if(bar) bar.style.width = "0%";
+  const body = document.getElementById("wpEowBody");
+  const foot = document.getElementById("wpEowFoot");
+  if(foot) foot.innerHTML = `<button type="button" class="wp-eow-back" onclick="wpEowPastToggle()">← This week's review</button><span class="wp-eow-foot-r"><button type="button" class="wp-eow-skip" onclick="wpEowClose()">Close</button></span>`;
+  if(!body) return;
+  if(!wpEowPastList){ body.innerHTML = `<div class="wp-eow-hint">Fetching your past reviews…</div>`; return; }
+  if(!wpEowPastList.length){ body.innerHTML = `<div class="wp-eow-hint">No past reviews yet. Each one you do is kept with its week, and shows here.</div>`; return; }
+  body.innerHTML = `<div class="wp-past">${wpEowPastList.map((x, i)=>{
+    const p = x.plan, rv = p.review || {}, rc = p.reviewChecklist || {};
+    const done = WP_REVIEW_CHECKLIST.filter(it=>rc[it.id]).length;
+    const fields = WP_EOW_REVIEW_FIELDS.map(f=>{
+      const v = wpWkPlain(rv[f.key]);
+      return `<div class="wp-past-f"><div class="wp-past-l">${f.label}</div><div class="wp-past-v${v?"":" none"}">${v ? wpEsc(v) : "Nothing written"}</div></div>`;
+    }).join("");
+    return `<section class="wp-past-wk">
+      <div class="wp-past-h"><b>${wpEsc(wpWeekLabel(x.wk))}</b><span class="wp-past-n">${done} of ${WP_REVIEW_CHECKLIST.length} steps</span>
+        <span class="wp-ssaved" id="wpPastMsg${i}"></span><button type="button" class="wp-eow-hbtn" onclick="wpEowPastCopy(${i})"><svg class="ic"><use href="#ic-note"/></svg>Copy</button></div>
+      <div class="wp-past-grid">${fields}</div></section>`;
+  }).join("")}</div>`;
+}
+async function wpEowPastCopy(i){
+  const x = wpEowPastList && wpEowPastList[i];
+  if(!x) return;
+  const ok = await copyText(wpReviewText(x.plan, wpWeekLabel(x.wk)));
+  const msg = document.getElementById("wpPastMsg" + i);
+  if(msg){ msg.textContent = ok ? "Copied ✓" : "Copy failed"; msg.className = "wp-ssaved ok"; }
 }
 
 /* ---- render ---- */
@@ -7022,6 +7313,9 @@ function wpEowFootHtml(){
 }
 function wpEowRender(){
   if(!wpEowIsOpen || !wpPlan) return;
+  const pb = document.getElementById("wpEowPastBtn");
+  if(pb) pb.innerHTML = wpEowPast ? `<svg class="ic"><use href="#ic-arrow-left"/></svg>This week's review` : `<svg class="ic"><use href="#ic-calendar"/></svg>Past reviews`;
+  if(wpEowPast) return wpEowPastRender();
   const steps = wpEowSteps(), s = steps[wpEowStep];
   const t = document.getElementById("wpEowTitle");
   if(t) t.textContent = s.label;
