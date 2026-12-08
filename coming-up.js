@@ -11,7 +11,7 @@
    Hiding it lasts until tomorrow and lives in this browser only.
    ===================================================================== */
 const CU_PAGES = {
-  "/daily.html":     { days: 7,   label: "Coming up this week", tasks: true, skipToday: true },
+  // v319.2: not on the Daily Dashboard either — Ash asked for it off there too.
   // v319.1: not on the Weekly page. Ash: "it's just clutter and makes me think about what's
   // coming up before it's there, and that's quite stressful." The week is the grid itself.
   "/monthly.html":   { days: 62,  label: "Coming up. Build these into your month", tasks: true, gaps: true },
