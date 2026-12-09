@@ -2265,6 +2265,8 @@
     background:var(--card);color:var(--ink-dim);box-shadow:var(--shadow);}
   .wp-cell-add:hover{color:var(--on-accent);background:var(--info);border-color:var(--info);}
   .wp-cell-add .ic{width:15px;height:15px;}
+  /* v319.3: while the pointer is on a job, the + steps aside so it never covers the job's arrow, tick or bin */
+  table.wp-grid td.wp-daycell:has(.wp-pblock:hover, .wp-cellchip:hover) .wp-cell-add{opacity:0;pointer-events:none;}
   .wp-cell-new{border-color:var(--info);box-shadow:0 0 0 3px rgba(var(--info-rgb),.15);border-radius:8px;font-size:12.5px;width:calc(100% - 16px);margin:6px 8px 0;}
 
   /* now */
