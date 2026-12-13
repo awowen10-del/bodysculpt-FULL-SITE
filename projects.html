@@ -1615,7 +1615,7 @@ function stepHtml(s) {
   if ((s.files || []).length) meta.push('<span class="mini"><svg class="ic"><use href="#ic-paperclip"/></svg>' + s.files.length + '</span>');
   // v214: what you have already committed to this week, said on the card, so the board
   // answers "what am I actually doing" without opening anything
-  if (s.week && s.day) {
+  if (s.week) {
     meta.push('<span class="mini wk"><svg class="ic"><use href="#ic-calendar"/></svg>' +
       esc(planLabel(s)) + '</span>');
   }
@@ -2004,6 +2004,10 @@ function renderStep() {
   const ck = s.checklist || [];
   const ckDone = ck.filter((c) => c.done).length;
   const inWeek = s.week && s.week === weekKeyNow();
+  // v321: "next week" with no day — Ash: "if I'm undecided what day I want to do it on yet …
+  // it'll still show on my weekly planner, I'll just move it on there"
+  const nextWk = weekKeyNow(Date.now() + 7 * 86400000);
+  const isNext = s.week === nextWk;
   $("drBody").innerHTML =
     '<textarea class="dr-title" id="stTitle" rows="1" maxlength="240">' + esc(s.title) + '</textarea>' +
     '<div class="fld"><label>Which stage</label><div class="urg" id="stCols">' +
@@ -2011,14 +2015,19 @@ function renderStep() {
     '</div></div>' +
     '<div class="fld"><label>' + (s.week && s.week !== weekKeyNow() ? "On the plan" : "This week") + '</label><div class="urg" id="stWeek">' +
       WEEK_DAYS.map(([k, w]) => '<button type="button" data-w="' + k + '"' + (inWeek && s.day === k ? ' class="on"' : "") + '>' + w + '</button>').join("") +
-      '<button type="button" data-w=""' + (inWeek ? "" : ' class="on"') + '>Not this week</button>' +
+      '<button type="button" data-w="next"' + (isNext ? ' class="on"' : "") + '>Next week</button>' +
+      '<button type="button" data-w=""' + (inWeek || isNext ? "" : ' class="on"') + '>Not on the plan</button>' +
     '</div>' +
     (inWeek ? '<div class="urg" id="stSlot" style="margin-top:7px">' +
       WEEK_SLOTS.map(([k, w]) => '<button type="button" data-s="' + k + '"' + ((s.slot || "6-9") === k ? ' class="on"' : "") + '>' + w + '</button>').join("") +
     '</div>' : "") +
     '<div class="hint">' + (inWeek
       ? 'It is on the weekly plan. Ticking it off there marks it done here — and moves the card to ' + esc(doneStageName(p)) + '.'
-      : 'Put it on a day and it appears on the weekly plan, already placed.') + '</div>' +
+      : isNext
+        ? (s.day ? 'It is on ' + esc(planLabel(s)) + ' on the weekly plan.'
+                 : 'It is in next week\'s list on the weekly plan. Drag it onto a day there when you know.') +
+          (s.due ? ' Its due date still decides the day it shows on.' : '')
+        : 'Put it on a day and it appears on the weekly plan, already placed.') + '</div>' +
     '</div>' +
     '<div class="fld"><label>How urgent</label><div class="urg" id="stUrg">' +
       URGENCIES.map(([k, w]) => '<button type="button" data-u="' + k + '"' + (k === (s.urgency || "normal") ? ' class="on"' : "") + '><span class="dotc"></span>' + w + '</button>').join("") +
@@ -2091,7 +2100,11 @@ function wireStep() {
   [...$("stWeek").querySelectorAll("[data-w]")].forEach((b) => {
     // the day row is always about THIS week; a step planned into a later week says so
     // above it, and picking a day here brings it back to this one
-    b.onclick = () => setStepWeek(s, b.dataset.w, s.slot || "6-9", weekKeyNow());
+    b.onclick = () => {
+      const w = b.dataset.w;
+      if (w === "next") return setStepWeek(s, "", "", weekKeyNow(Date.now() + 7 * 86400000));
+      setStepWeek(s, w, s.slot || "6-9", w ? weekKeyNow() : "");
+    };
   });
   const slotRow = $("stSlot");
   if (slotRow) [...slotRow.querySelectorAll("[data-s]")].forEach((b) => {
@@ -2251,11 +2264,18 @@ function dayKeyOf(ymdStr) {
 }
 // how a plan reads on a card: "Thu this week", "Thu next week", "Thu 9 Oct"
 function planLabel(step) {
-  if (!step || !step.week || !step.day) return "";
-  const i = WEEK_DAYS.findIndex((d) => d[0] === step.day);
-  if (i < 0) return "";
+  if (!step || !step.week) return "";
   const now = weekKeyNow();
   const nextWeek = weekKeyOf(new Date(Date.parse(now + "T00:00:00Z") + 7 * 86400000).toISOString().slice(0, 10));
+  // v321: in a week's list but no day picked yet
+  if (!step.day) {
+    if (step.week === now) return "This week";
+    if (step.week === nextWeek) return "Next week";
+    const w = new Date(step.week + "T00:00:00Z");
+    return "Week of " + w.getUTCDate() + " " + MONTHS[w.getUTCMonth()];
+  }
+  const i = WEEK_DAYS.findIndex((d) => d[0] === step.day);
+  if (i < 0) return "";
   if (step.week === now) return WEEK_DAYS[i][1] + " this week";
   if (step.week === nextWeek) return WEEK_DAYS[i][1] + " next week";
   const d = new Date(step.week + "T00:00:00Z");
@@ -2269,9 +2289,10 @@ function planLabel(step) {
 function setStepWeek(step, day, slot, week) {
   const p = proj();
   if (!p || !step) return;
-  const target = day ? (week || weekKeyNow()) : "";
+  // v321: no day but a week = in that week's list, a day still to pick
+  const target = day ? (week || weekKeyNow()) : (week || "");
   const before = { week: step.week || "", day: step.day || "", slot: step.slot || "" };
-  step.week = target; step.day = target ? day : ""; step.slot = target ? (slot || "6-9") : "";
+  step.week = target; step.day = target ? day : ""; step.slot = target && day ? (slot || "6-9") : "";
   step.updatedAt = new Date().toISOString();
   pCommit();
   renderStep(); renderBoard();

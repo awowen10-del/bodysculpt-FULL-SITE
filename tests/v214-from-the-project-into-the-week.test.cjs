@@ -260,8 +260,11 @@ function boardProject(extra) {
     // the drawer offers the days, and the card says what was chosen
     assert.ok(/"This week" \) \+ '<\/label>/.test(PJS) || /\? "On the plan" : "This week"/.test(PJS),
       "the step drawer has a row of days for this week");
-    assert.ok(/data-w=""' \+ \(inWeek \? "" : ' class="on"'\) \+ '>Not this week</.test(PJS),
+    // v321: "Not this week" became "Not on the plan" when "Next week" joined the row
+    assert.ok(/data-w=""' \+ \(inWeek \|\| isNext \? "" : ' class="on"'\) \+ '>Not on the plan</.test(PJS),
       "…including the way out of it");
+    assert.ok(/data-w="next"/.test(PJS) && /setStepWeek\(s, "", "", weekKeyNow\(Date\.now\(\) \+ 7 \* 86400000\)\)/.test(PJS),
+      "v321: Next week puts it in next week's list with no day yet");
     assert.ok(/mini wk/.test(PJS) && /planLabel\(s\)/.test(PJS), "a card that is on the plan says which day");
 
     // ticking here means what it means there: one implementation, server-side
