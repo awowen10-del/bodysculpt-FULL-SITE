@@ -6329,19 +6329,21 @@ const wpHm = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMi
 const wpCalJobs = (dayKey) => (wpCalEvents || []).filter((e) => e.dayKey === dayKey && e.band && !e.allDay);
 /* v325: where a meeting sits in its block, in half hours from the top, and how many it fills
    there. One that runs past the block's end into the gap before the next block stops at the
-   edge (the edge IS that time: 11:30 – 12 is not drawn); one that runs into the next block
-   hangs down into it, the way a long job does. Ash: "It should be showing on the 3rd row in
+   edge of the grid, and one that runs past its block hangs down into the next one, the way a
+   long job does (v325.1: the gap between blocks is not drawn, so it is not counted either). Ash: "It should be showing on the 3rd row in
    that block and going into the next block". */
 function wpCalUnits(dayKey, band){
   const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===band);
   const halves = wpBlockHalves(band);
   if(!b || !halves) return [];
-  const next = wpNextBand(band), gap = next ? next.gap : 0;
+  const next = wpNextBand(band);
   return wpCalIn(dayKey, band).filter(e=>!e.allDay).map(e=>{
     const from = e.at.getHours() + e.at.getMinutes() / 60;
     const start = Math.max(0, Math.min(halves - 1, Math.floor((from - b[1]) * 2 + 1e-9)));
     let end = start + wpCalHalves(e);
-    if(end > halves) end = (next && end - halves - gap > 0) ? end - gap : halves;
+    // past the block's end: with a block after it, the rest hangs on into the top of that block,
+    // so an hour looks like an hour (the 11:30 – 12 gap is not drawn, so it is not skipped)
+    if(end > halves && !next) end = halves;
     return { e, start, len: Math.max(1, end - start) };
   }).sort((x, y)=>x.start - y.start);
 }
@@ -6551,7 +6553,9 @@ function renderWeeklyPlan(){
       const key = rk + ":" + dk, halves = wpBlockHalves(rk);
       // v319: a job can start part-way down, so what a block uses is where its last job ends
       const used = wpCellLayout(wpGridUnits(gridPlacements[key]||[], dk, key).filter(u=>!u.hidden), key, carry, wpCalBusy(dk, rk)).end, next = wpNextBand(rk);
-      const out = used > halves && next ? Math.max(0, used - halves - next.gap) : 0;
+      // v325.1: a meeting running past the block hangs into the next one, gap or no gap
+      const calEnd = wpCalBusy(dk, rk).reduce((m, b)=>Math.max(m, b[1]), 0);
+      const out = next ? Math.max(used > halves ? used - halves - next.gap : 0, calEnd - halves, 0) : 0;
       // spill: something hangs into the next block; ending in the gap before it is just "full"
       flow[key] = { carryIn: carry, used, halves, spill: out > 0, over: used > halves && !next };
       carry = out;
