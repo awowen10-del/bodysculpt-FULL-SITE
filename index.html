@@ -869,6 +869,15 @@
     color:var(--ink);cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .wp-rec-summary{font-size:12px;font-weight:400;letter-spacing:0;color:var(--ink-faint);margin-left:8px;}
   .wp-rec-collapsed .wp-box-h{border-bottom:0;}
+  /* v322: Project / Buffer / Training fold on their own */
+  .wp-fold-btn{display:inline-flex;align-items:center;justify-content:center;margin-left:8px;}
+  .wp-fold-btn .ic{width:14px;height:14px;transition:transform .18s ease;}
+  .wp-folded .wp-fold-btn .ic{transform:rotate(-90deg);}
+  .wp-folded > .wp-box-body{display:none;}
+  .wp-folded > .wp-box-h{border-bottom:0;}
+  .wp-folded .wp-hidedone{display:none;}
+  .wp-fold-sum{display:none;font-size:12px;font-weight:400;letter-spacing:0;color:var(--ink-faint);margin-left:10px;}
+  .wp-folded .wp-fold-sum{display:inline;}
   .wp-tab-hidden{display:none!important;}
   .wp-nt-copy{width:auto;padding:0 8px;margin-left:auto;font-size:11px;}
   /* v75: Recurring card tabs — same quiet navy/orange family as the Notes tabs, tuned a
@@ -5030,6 +5039,18 @@ function wpHideDoneBtnHtml(doneN){
     onclick="wpToggleHideDone()"><span class="wp-hidedone-sw" aria-hidden="true"></span>Hide done${doneN?` <span class="wp-hidedone-n">${doneN}</span>`:""}</button>`;
 }
 
+/* v322: Project, Buffer and Training each fold on their own, with the same › button Recurring
+   has. Remembered on this computer, like Hide done. Shut, the header says how many are left. */
+const WP_BOX_FOLD_KEY = "bodysculpt:weeklyBoxFolds";
+let wpBoxFolds = {};
+try { wpBoxFolds = JSON.parse(localStorage.getItem(WP_BOX_FOLD_KEY) || "{}") || {}; } catch(e){ wpBoxFolds = {}; }
+function wpToggleBoxFold(key, btn){
+  wpBoxFolds[key] = !wpBoxFolds[key];
+  try { localStorage.setItem(WP_BOX_FOLD_KEY, JSON.stringify(wpBoxFolds)); } catch(e){}
+  const box = btn && btn.closest(".wp-box");
+  if(box) box.classList.toggle("wp-folded", !!wpBoxFolds[key]);
+  if(btn){ btn.setAttribute("aria-expanded", String(!wpBoxFolds[key])); btn.title = (wpBoxFolds[key] ? "Show " : "Hide ") + key; }
+}
 function wpListBox(title, sectionKey, source, items, addFn, addLabel){
   const rows = items.length ? (source==="project" ? wpProjGroupedRows(items) : items.map((it,i)=>wpItemRow(source,it,i)).join(""))
     : `<div class="wp-empty">Nothing here yet.</div>`;
@@ -5038,7 +5059,12 @@ function wpListBox(title, sectionKey, source, items, addFn, addLabel){
   const doneN = canHide ? wpDoneCount(source, items) : 0;
   const hiding = canHide && wpHideDone;
   const allHidden = hiding && items.length > 0 && doneN === items.length;
-  const hideBtn = canHide ? wpHideDoneBtnHtml(doneN) : "";
+  const folded = canHide && !!wpBoxFolds[sectionKey];
+  const left = canHide ? items.filter(it=>it && it.source!=="project-worked" && !wpIsDone(source, it)).length : 0;
+  const foldBtn = canHide ? `<button type="button" class="wp-rec-collapse wp-fold-btn" aria-expanded="${!folded}"
+    title="${folded?"Show":"Hide"} ${sectionKey}" onclick="wpToggleBoxFold('${sectionKey}', this)"><svg class="ic"><use href="#ic-chevron"/></svg></button>` : "";
+  if(canHide) title += `<span class="wp-fold-sum">${left ? left + " to do" : "All done"}</span>`;
+  const hideBtn = canHide ? wpHideDoneBtnHtml(doneN) + foldBtn : "";
   // recurring/training save through their own defaults path — no per-section saved-msg span
   const header = (sectionKey==="recurring")
     ? `<div class="wp-box-h"><span>${title}</span></div>`
@@ -5048,7 +5074,7 @@ function wpListBox(title, sectionKey, source, items, addFn, addLabel){
   // v61: the Projects box also offers a "Pull from Monthly" dropdown next to its add button.
   // v61: a "Pull from Monthly" dropdown. v214: and a "Pull from a project" panel.
   const extraControl = (source==="project") ? (wpMonthlyPickerHtml() + wpProjectPickerHtml()) : "";
-  return `<div class="wp-box${hiding?" wp-hide-done":""}">
+  return `<div class="wp-box${hiding?" wp-hide-done":""}${folded?" wp-folded":""}">
     ${header}
     <div class="wp-box-body">
       <div>${rows}${allHidden?`<div class="wp-empty wp-alldone">All ${doneN} done — nothing outstanding here.</div>`:""}</div>
