@@ -1155,6 +1155,16 @@
   .wp-wt-main small{display:block;font-size:12px;color:var(--ink-faint);margin-top:1px;}
   .wp-wt-row.due .wp-wt-main small{color:var(--amber-2);font-weight:700;}
   .wp-wt-hint{font-size:12.5px;color:var(--ink-faint);margin:0 0 6px;}
+  /* v322: the Waiting on box folds like the lists bar; the whole header is the switch */
+  .wp-wt-box .wp-box-h{width:100%;font-family:inherit;text-align:left;cursor:pointer;border:0;justify-content:flex-start;}
+  .wp-wt-box.open .wp-box-h{border-bottom:1px solid var(--line);}
+  .wp-wt-box .wp-box-h:hover{background:var(--navy-2);}
+  .wp-wt-box .wp-box-h:focus-visible{outline:none;box-shadow:inset var(--focus);}
+  .wp-wt-cta{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-dim);flex:none;}
+  .wp-wt-cta .ic{width:16px;height:16px;transform:rotate(-90deg);transition:transform .18s ease;}
+  .wp-wt-box.open .wp-wt-cta .ic{transform:none;}
+  .wp-wt-box:not(.open) .wp-box-body{display:none;}
+  .wp-wt-chase{font-size:12px;font-weight:600;color:var(--amber);margin-left:10px;}
   .wp-wt-a{flex:0 0 auto;font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:var(--r-pill);
     background:transparent;border:1px solid transparent;color:var(--ink-faint);padding:3px 8px;}
   .wp-wt-a:hover{color:var(--ink);border-color:var(--line);}
@@ -9670,6 +9680,19 @@ function wpWaitSays(r){
   if(r.check && r.check > today) bits.push("check back "+wpWaitShort(r.check));
   return bits.join(" · ");
 }
+const WP_WAIT_OPEN_KEY = "bodysculpt:weeklyWaitOpen";
+let wpWaitBoxOpen = true;
+try { wpWaitBoxOpen = localStorage.getItem(WP_WAIT_OPEN_KEY) !== "0"; } catch(e){}
+function wpToggleWaitBox(){
+  wpWaitBoxOpen = !wpWaitBoxOpen;
+  try { localStorage.setItem(WP_WAIT_OPEN_KEY, wpWaitBoxOpen ? "1" : "0"); } catch(e){}
+  document.querySelectorAll(".wp-wt-box").forEach(el=>{
+    el.classList.toggle("open", wpWaitBoxOpen);
+    const h = el.querySelector(".wp-box-h"), tx = el.querySelector(".wp-wt-cta-t");
+    if(h) h.setAttribute("aria-expanded", String(wpWaitBoxOpen));
+    if(tx) tx.textContent = wpWaitBoxOpen ? "Hide" : "Show";
+  });
+}
 function wpWaitBoxHtml(){
   const list = wpWaitOpen();
   if(!list.length) return "";
@@ -9680,7 +9703,11 @@ function wpWaitBoxHtml(){
       <button type="button" class="wp-wt-a" title="The answer is in. Put it back on my list" onclick="wpWaitGotIt(${i})">got it</button>
       <button type="button" class="wp-wt-a" onclick="wpWaitEdit(${i})">${r.check && r.check<=today?"still waiting":"change"}</button>
     </div>`).join("");
-  return `<div class="wp-box"><div class="wp-box-h"><span>${wpIco("hourglass","slate")}Waiting on (${list.length})</span></div>
+  // v322: folds shut like the lists bar. Shut, the header still says how many are due a chase
+  const chase = list.filter(r=>r.check && r.check<=today).length;
+  return `<div class="wp-box wp-wt-box${wpWaitBoxOpen ? " open" : ""}"><button type="button" class="wp-box-h" aria-expanded="${wpWaitBoxOpen}" onclick="wpToggleWaitBox()">
+      <span>${wpIco("hourglass","slate")}Waiting on (${list.length})</span>${chase ? `<span class="wp-wt-chase">${chase} to check back on</span>` : ""}
+      <span class="wp-wt-cta"><span class="wp-wt-cta-t">${wpWaitBoxOpen ? "Hide" : "Show"}</span><svg class="ic" aria-hidden="true"><use href="#ic-chevron"/></svg></span></button>
     <div class="wp-box-body"><div class="wp-wt-hint">Your part is done. These stay here until the answer comes.</div>${rows}</div></div>`;
 }
 function wpWaitShow(rec, held){
