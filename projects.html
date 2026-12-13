@@ -2296,7 +2296,8 @@ function setStepWeek(step, day, slot, week) {
   step.updatedAt = new Date().toISOString();
   pCommit();
   renderStep(); renderBoard();
-  toastUndo(target ? "On your plan for " + planLabel({ week: target, day }) : "Taken off the plan", "Undo", () => {
+  toastUndo(!target ? "Taken off the plan" : day ? "On your plan for " + planLabel({ week: target, day })
+    : planLabel({ week: target }) + ", no day yet. It is waiting on the weekly plan to drag in", "Undo", () => {
     Object.assign(step, before);
     step.updatedAt = new Date().toISOString();
     pCommit(); renderStep(); renderBoard();

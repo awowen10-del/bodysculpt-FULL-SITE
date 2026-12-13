@@ -4968,8 +4968,13 @@ function wpToggleLists(){
 // inside a shut fold.
 function wpQuickAddHtml(){
   const loose = (wpPlan.bufferItems || []).filter(it=>it && String(it.title||"").trim() && !it.done && !wpPlacementOf(wpItemRef("buffer", it.id)));
-  const chips = loose.map(it=>`<span class="wp-qa-chip" draggable="true" title="Drag onto the calendar: ${wpEsc(it.title)}"
-      ondragstart="wpDragStart(event,'buffer','${wpEsc(it.id)}')" ondragend="wpDragEnd(event)">${wpEsc(it.title)}</span>`).join("");
+  // v321: a project job sent to this week from its board with no day ("Next week") waits here
+  // too, so it is in plain sight to drag onto a day rather than shut inside the lists fold
+  const looseProj = (wpPlan.projectItems || []).filter(it=>it && it.derived && String(it.title||"").trim() && !it.done && !wpPlacementOf(wpItemRef("project", it.id)));
+  const chip = (src, it)=>`<span class="wp-qa-chip" draggable="true" title="Drag onto the calendar: ${wpEsc(it.title)}${it.sourceProjectName ? " (" + wpEsc(it.sourceProjectName) + ")" : ""}"
+      ondragstart="wpDragStart(event,'${src}','${wpEsc(it.id)}')" ondragend="wpDragEnd(event)">${wpEsc(it.title)}</span>`;
+  const chips = looseProj.map(it=>chip("project", it)).join("") + loose.map(it=>chip("buffer", it)).join("");
+  loose.push(...looseProj);   // the tray shows when either has something in it
   return `<div class="wp-qa">
     <label class="wp-qa-in"><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg>
       <input type="text" id="wpQaInput" maxlength="200" placeholder="Add a one-off job, then press Enter" aria-label="Add a one-off job to Buffer" onkeydown="wpQuickAddKey(event)"></label>
