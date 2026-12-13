@@ -6253,7 +6253,7 @@ function wpHourLabel(h){
 function wpRowLabelHtml(rk, rlbl){
   const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===rk);
   if(!b) return `<span class="wp-rl wp-rl-plain">${wpEsc(rlbl)}</span>`;
-  if(rk === WP_BREAK_ROW) return `<span class="wp-rl" title="Lunch + Neli walk"><b>Lunch</b><span>${wpHourLabel(b[1])} – ${wpHourLabel(b[2])}</span></span>`;
+  if(rk === WP_BREAK_ROW) return `<span class="wp-rl" title="Lunch + Neli walk, ${wpHourLabel(b[1])} to ${wpHourLabel(b[2])}"><b>Lunch</b><span>11.30 – 12.30</span></span>`;
   return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpHourLabel(b[1])}</b><span>to ${wpHourLabel(b[2])}</span></span>`;
 }
 // v317: how much of a day is done — the jobs on its time blocks, the ones hidden left out
@@ -6769,7 +6769,8 @@ function renderWeeklyPlan(){
       // v306: the room at the top taken by a job running on from the block above, and a block
       // whose jobs run on lets them hang down into the next one rather than growing its row
       const pad = halves ? `<div class="wp-spillpad" data-carry="${fl.carryIn}"></div>` : "";
-      const chipsStyle = fl.spill ? ` wp-spill" style="height:${halves * WP_HALF_PX}px` : "";
+      // v327.1: what hangs in from the block above already takes the top of the cell (the spill pad)
+      const chipsStyle = fl.spill ? ` wp-spill" style="height:${Math.max(1, halves - (fl.carryIn || 0)) * WP_HALF_PX}px` : "";
       // v307.1: a block its jobs fill exactly is covered to its bottom edge (see wpSpillLayout)
       const fullAttr = (halves && used >= halves && !fl.spill) ? ` data-full="1"` : "";
       // v327: the lunch row takes no jobs and has no notes: it is the break, and whatever clashes with it
