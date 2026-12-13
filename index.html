@@ -2336,6 +2336,7 @@
   .wp-brk-main:focus-visible{outline:none;box-shadow:var(--focus);border-radius:4px;}
   .wp-brk-ic{width:13px;height:13px;flex:none;color:var(--amber);}
   .wp-brk-main{container-type:inline-size;}
+  .wp-appt.wp-break{cursor:grab;}
   /* v328.1: Ash — "fill the whole 11.30-12.30": no gap round the card, it is the hour */
   table.wp-grid tr.wp-grid-brk td.wp-daycell{padding:0;}
   /* v328.5: "just needs to look like absolutely every other one" — the same gaps and corners as
@@ -5312,7 +5313,9 @@ function wpCalToggleDone(ev, id){
    it is shown as a clash, never moved for him. It is drawn like a calendar event, so it sits
    at its time and anything that runs into it shows; it ticks off, and counts, like one. */
 const WP_BREAK_MIN = 60;
-const WP_BREAK_TIMES = ["11:00","11:30","12:00","12:30","13:00"];
+const WP_BREAK_PICKS = ["11:00","11:30","12:00","12:30","13:00"];   // the quick choices in its menu
+// v328.9: any half hour from 9 to 2.30 — where it can be dragged to (the store allows 09:00–14:30)
+const WP_BREAK_TIMES = (()=>{ const o = []; for(let h = 9; h <= 14; h++){ o.push(String(h).padStart(2,"0") + ":00", String(h).padStart(2,"0") + ":30"); } return o; })();
 function wpBreaksMap(plan){
   const p = plan || wpPlan;
   if(!p) return {};
@@ -5358,7 +5361,7 @@ function wpBreakChipHtml(e, h){
   // v327.3: the name comes first and is never cut; the warning is one short word (the meeting
   // it clashes with is in the hover), and the time sits under the name when there is room
   const note = clash.length ? `<span class="wp-brk-clash" title="Clashes with ${wpEsc(clash[0].title)}. Move it or skip it today"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg><span class="wp-brk-clash-w">Clash</span></span>` : "";
-  return `<span class="wp-appt wp-break${done ? " wp-appt-done" : ""}${clash.length ? " wp-brk-clashing" : ""}${h > 1 ? " wp-appt-tall" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
+  return `<span draggable="true" ondragstart="wpBreakDragStart(event,'${e.dayKey}')" ondragend="wpDragEnd(event)" class="wp-appt wp-break${done ? " wp-appt-done" : ""}${clash.length ? " wp-brk-clashing" : ""}${h > 1 ? " wp-appt-tall" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
     title="Lunch + Neli walk, ${wpEsc(span)}. Click the words to move it or skip it today">
     <button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not taken after all" : "Taken"}" aria-label="${done ? "Untick" : "Tick off"} lunch and Neli walk" onclick="wpCalToggleDone(event,'${e.id}')"><svg class="ic"><use href="#ic-check"/></svg></button>
     <button type="button" class="wp-brk-main" onclick="wpOpenBreakPopup('${e.dayKey}', this)"><span class="wp-brk-top"><svg class="ic wp-brk-ic" aria-hidden="true"><use href="#ic-walk"/></svg><span class="wp-brk-name">Lunch + Neli walk</span>${note}</span>${h > 1 ? `<span class="wp-brk-time">${wpEsc(span)}</span>` : ""}</button>
@@ -5368,7 +5371,7 @@ const wpHm12 = (tm) => { const [h, m] = tm.split(":").map(Number); return ((h % 
 function wpOpenBreakPopup(dk, anchor){
   if(!wpPlan) return;
   const cur = wpBreakTimeOf(dk), usual = wpBreakUsual(dk);
-  const opts = WP_BREAK_TIMES.map(tm=>`<button type="button" class="wp-loc-opt${cur===tm?" on":""}" onclick="wpSetBreak('${dk}','${tm}')">${wpHm12(tm)}</button>`).join("")
+  const opts = WP_BREAK_PICKS.map(tm=>`<button type="button" class="wp-loc-opt${cur===tm?" on":""}" onclick="wpSetBreak('${dk}','${tm}')">${wpHm12(tm)}</button>`).join("")
     + `<button type="button" class="wp-loc-opt wp-loc-none${cur==="skip"||!cur?" on":""}" onclick="wpSetBreak('${dk}','skip')">Skip today</button>`;
   const html = `<div class="wp-popup-h">${wpEsc(wpDayLabel(dk))} — lunch + Neli walk</div>
     <div class="wp-loc-opts">${opts}</div>
@@ -5376,6 +5379,25 @@ function wpOpenBreakPopup(dk, anchor){
       <span class="wp-loc-foot-btns">${wpBreaksMap()[dk] ? `<button type="button" class="wp-loc-reset" onclick="wpSetBreak('${dk}','')">Back to usual</button>` : ""}</span></div>`;
   wpLocPopupShell(anchor, html);
   wpLocPopupDay = null;
+}
+// v328.9: Ash — "it won't let me move the lunch & dog walk down". It drags like any job, up or
+// down its own day; where it is let go is the half hour it starts at.
+function wpBreakDragStart(ev, dk){
+  ev.stopPropagation();
+  wpDragRef = "brk:" + dk; wpDragFrom = null;
+  try{ ev.dataTransfer.setData("text/plain", wpDragRef); ev.dataTransfer.effectAllowed = "move"; }catch(e){}
+  wpStartAutoScroll();
+}
+function wpBreakDrop(ev, slot, day, ref){
+  const dk = ref.slice(4);
+  if(day !== dk){ wpToast("Lunch moves up or down its own day. To swap days, skip it here from its menu."); return; }
+  const band = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(b=>b[0]===slot);
+  if(!band) return;
+  const half = wpHalfAt(ev, slot + ":" + day);
+  let at = band[1] + Math.max(0, half) * 0.5;
+  at = Math.max(9, Math.min(14.5, at));
+  const tm = String(Math.floor(at)).padStart(2,"0") + ":" + (at % 1 ? "30" : "00");
+  wpSetBreak(dk, tm);
 }
 function wpSetBreak(dk, v){
   if(!wpPlan || !WP_DAYS.some(d=>d[0]===dk)) return;
@@ -6826,7 +6848,7 @@ function renderWeeklyPlan(){
       const fullAttr = (halves && used >= halves && !fl.spill) ? ` data-full="1"` : "";
       // v327: the lunch row takes no jobs and has no notes: it is the break, and whatever clashes with it
       if(rk === WP_BREAK_ROW)
-        return `<td class="wp-daycell wp-brkcell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}><div class="wp-cellwrap${timed}">${pad}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}</div></td>`;
+        return `<td class="wp-daycell wp-brkcell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}</div></td>`;
       // v328: the 3 – 5 block says what it is for, faintly, while nothing is in it on a Home weekday
       const hint = (rk === "3-5" && !chips && !txt && typeof wpBreakUsual === "function" && wpBreakUsual(dk)) ? `<span class="wp-catchup" aria-hidden="true">Catch-up</span>` : "";
       return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${fullAttr} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${hint}${pad}${appts}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}<textarea data-tb="${key}" onblur="wpSaveSection('timeBlocks')">${wpEsc(txt)}</textarea></div>${(fill || (twoProj && !fold)) ? `<div class="wp-cell-tags">${fill}${fold ? "" : twoProj}</div>` : ""}${quickAdd}</td>`;
@@ -9502,6 +9524,9 @@ async function wpCellDrop(ev, time, day){
   const from = wpDragFrom;
   wpDragRef = null; wpDragFrom = null;
   if(!ref) return;
+  // v328.9: the lunch break moves to the time it is dropped on; nothing else can go in the lunch row
+  if(/^brk:/.test(ref)) return wpBreakDrop(ev, time, day, ref);
+  if(time === WP_BREAK_ROW) return;
   const to = time + ":" + day;
   // v319: the half hour it was let go on — read now, before anything redraws
   const half = wpHalfAt(ev, to);
