@@ -475,7 +475,11 @@
     transition:border-color var(--tap),background var(--tap);}
   /* where a dragged card would land */
   .pb-col.over{border-color:var(--pa);background:rgba(var(--pa-rgb),.05);}
-  .pb-colh{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;border-bottom:1px solid var(--line);}
+  .pb-colh{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;border-bottom:1px solid var(--line);cursor:grab;}
+  /* v320: a stage can be dragged by its header. The one in the air fades; a bar shows where it lands. */
+  .pb-col.coldrag{opacity:.45;}
+  .pb-col.ins-before{box-shadow:-8px 0 0 -5px var(--pa);}
+  .pb-col.ins-after{box-shadow:8px 0 0 -5px var(--pa);}
   .pb-coln{font-size:12.5px;font-weight:700;color:var(--ink-strong);letter-spacing:-.1px;flex:1;
     min-width:0;background:transparent;border:1px solid transparent;border-radius:var(--r-sm);
     padding:3px 5px;margin:-3px -5px;font-family:inherit;}
@@ -1582,7 +1586,7 @@ function colHtml(p, c) {
   const steps = liveSteps(p).filter((s) => s.col === c.id)
     .sort((a, b) => (a.order || 0) - (b.order || 0));
   return '<section class="pb-col" data-col="' + esc(c.id) + '">' +
-    '<div class="pb-colh">' +
+    '<div class="pb-colh" data-colgrab="' + esc(c.id) + '" title="Drag to move this stage">' +
       '<input class="pb-coln" value="' + esc(c.name) + '" data-rename="' + esc(c.id) + '" maxlength="60" aria-label="Stage name">' +
       '<span class="pb-cnt">' + steps.length + '</span>' +
       // v215: a step can be added at the TOP as well as the bottom. Ash, with eleven cards
@@ -1703,9 +1707,10 @@ function wireBoard(p) {
   // from inside the drawer, which is the path that works on a phone.
   [...board.querySelectorAll("[data-drop]")].forEach((zone) => {
     const col = zone.closest(".pb-col");
-    zone.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("over"); });
+    zone.addEventListener("dragover", (e) => { if (S.colDrag) return; e.preventDefault(); col.classList.add("over"); });
     zone.addEventListener("dragleave", (e) => { if (!zone.contains(e.relatedTarget)) col.classList.remove("over"); });
     zone.addEventListener("drop", (e) => {
+      if (S.colDrag) return; // a whole stage is moving; the board handles it
       e.preventDefault();
       dragScrollStop();
       col.classList.remove("over");
@@ -1737,6 +1742,67 @@ function wireBoard(p) {
   });
   const ac = $("addColBtn");
   if (ac) ac.onclick = () => addColumn();
+  wireColumnDrag(board);
+}
+
+/* v320: MOVE A STAGE. Grab its header (anywhere but the name box and the buttons) and drop
+   it between two others. The header only turns draggable when the press starts on bare
+   header, so clicking into the name to rename it still selects text as normal. Board-level
+   handlers are set as properties, not added, because the board element outlives every
+   redraw and added listeners would stack up. */
+function wireColumnDrag(board) {
+  [...board.querySelectorAll("[data-colgrab]")].forEach((h) => {
+    const col = h.closest(".pb-col");
+    h.onpointerdown = (e) => { h.draggable = !e.target.closest("input,button"); };
+    h.ondragstart = (e) => {
+      if (!h.draggable) return;
+      S.colDrag = h.dataset.colgrab;
+      col.classList.add("coldrag");
+      dragScroll.x = e.clientX; dragScroll.y = e.clientY;
+      dragScrollStart();
+      try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "stage"); e.dataTransfer.setDragImage(col, 40, 20); } catch (err) {}
+    };
+    h.ondragend = () => { col.classList.remove("coldrag"); colDragClear(board); S.colDrag = null; dragScrollStop(); };
+  });
+  board.ondragover = (e) => {
+    if (!S.colDrag) return;
+    e.preventDefault();
+    const { index, cols } = colDropIndex(board, e.clientX);
+    colDragClear(board);
+    if (index < cols.length) cols[index].classList.add("ins-before");
+    else if (cols.length) cols[cols.length - 1].classList.add("ins-after");
+  };
+  board.ondrop = (e) => {
+    if (!S.colDrag) return;
+    e.preventDefault();
+    const id = S.colDrag;
+    const { index } = colDropIndex(board, e.clientX);
+    colDragClear(board);
+    moveColumn(id, index);
+  };
+}
+function colDragClear(board) {
+  board.querySelectorAll(".ins-before,.ins-after").forEach((c) => c.classList.remove("ins-before", "ins-after"));
+}
+// which gap the pointer is nearest: before the first stage whose middle is right of it
+function colDropIndex(board, x) {
+  const cols = [...board.querySelectorAll(".pb-col[data-col]")];
+  for (let i = 0; i < cols.length; i++) {
+    const r = cols[i].getBoundingClientRect();
+    if (x < r.left + r.width / 2) return { index: i, cols };
+  }
+  return { index: cols.length, cols };
+}
+function moveColumn(id, index) {
+  const p = proj(); if (!p) return;
+  const from = p.columns.findIndex((c) => c.id === id);
+  if (from < 0) return;
+  let to = index > from ? index - 1 : index;   // the gap is counted with it still in place
+  if (to === from) return;
+  const [c] = p.columns.splice(from, 1);
+  p.columns.splice(to, 0, c);
+  pCommit();
+  renderBoard();
 }
 /* where in the column a dropped card lands: above the first card whose middle is below
    the pointer, or at the end. */
@@ -1853,6 +1919,7 @@ function removeColumn(colId) {
   const moved = liveSteps(p).filter((s) => s.col === colId);
   const fallback = p.columns.find((c) => c.id !== colId).id;
   const before = moved.map((s) => s.id);
+  const at = p.columns.indexOf(col);
   p.columns = p.columns.filter((c) => c.id !== colId);
   moved.forEach((s) => { s.col = fallback; });
   pCommit();
@@ -1861,7 +1928,8 @@ function removeColumn(colId) {
   toastUndo(moved.length
     ? '"' + col.name + '" removed — ' + moved.length + " step" + (moved.length === 1 ? "" : "s") + " moved across"
     : '"' + col.name + '" removed', "Undo", () => {
-    p.columns.push(col);
+    // v320: back where it was, not tacked on the end (Ash: undo threw To do to the far right)
+    p.columns.splice(Math.min(at, p.columns.length), 0, col);
     before.forEach((id) => { const s = stepById(p, id); if (s) s.col = colId; });
     pCommit();
     renderBoard();
