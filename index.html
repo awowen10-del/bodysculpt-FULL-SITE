@@ -4263,7 +4263,14 @@ function wpCleanStarts(raw){
   return out;
 }
 function wpUnitKey(u, cellKey){ return u.kind === "block" ? "pblock:" + u.pid : u.ref; }
-function wpStartOf(cellKey, key){ const n = wpStartsMap()[cellKey + "|" + key]; return n >= 1 ? n : 0; }
+function wpStartOf(cellKey, key){
+  const n = wpStartsMap()[cellKey + "|" + key];
+  if(!(n >= 1)) return 0;
+  // v327.2: 12 – 3 became 12.30 – 3, one half hour shorter; a job set to start at 2.30 there
+  // stays in its block, at its last half hour, and never slips under 3 – 5
+  const h = wpBlockHalves(String(cellKey).split(":")[0]);
+  return h ? Math.min(n, h - 1) : n;
+}
 function wpSetStart(cellKey, key, n){
   const map = wpStartsMap(), k = cellKey + "|" + key;
   const max = Math.max(0, wpBlockHalves(String(cellKey).split(":")[0]) - 1);
@@ -5315,7 +5322,7 @@ function wpBreakChipHtml(e, h){
   const done = wpCalIsDone(e), clash = wpBreakClash(e);
   const span = wpCalTime(e) + "–" + wpHm(e.to);
   const note = clash.length ? `<span class="wp-brk-clash" title="Move it or skip it today"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>Clashes with ${wpEsc(clash[0].title)}</span>`
-    : e.moved ? `<span class="wp-brk-note">moved today</span>` : "";
+    : "";   // v327.2: a moved break says so by its time; a label only squeezed its name
   return `<span class="wp-appt wp-break${done ? " wp-appt-done" : ""}${clash.length ? " wp-brk-clashing" : ""}${h > 1 ? " wp-appt-tall" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
     title="Lunch + Neli walk, ${wpEsc(span)}. Click the words to move it or skip it today">
     <button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not taken after all" : "Taken"}" aria-label="${done ? "Untick" : "Tick off"} lunch and Neli walk" onclick="wpCalToggleDone(event,'${e.id}')"><svg class="ic"><use href="#ic-check"/></svg></button>
