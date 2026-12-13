@@ -6278,15 +6278,14 @@ const wpCalTime = (e) => (e.allDay ? "All day"
 /* Drawn as something you cannot pick up: no drag handle, its own striped colour.
    v323: Ash: "it should reflect how long they're on for … I still need to be able to tick it
    off and it should count as one thing to do that day." So it is as tall as it lasts (up to
-   the end of its block), says its end time, has a tick, and counts in the day's n/n. The tick
+   six hours), says its end time, has a tick, and counts in the day's n/n. The tick
    is a note on the week — wpPlan.calDone = { "<Google event id>": 1 } — Google is never written. */
-// how many half hours it fills, from its start to its end or the end of its block, whichever is first
+// how many half hours it fills, start to end, even when it runs past the end of its block
+// (an 11:00–12:00 meeting in a block that stops at 11:30 is still an hour). Six hours at most.
 function wpCalHalves(e){
   if(!e || e.allDay || !e.band) return 1;
-  const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===e.band);
-  let end = e.to instanceof Date && !isNaN(e.to) ? e.to.getTime() : e.at.getTime() + 1800000;
-  if(b){ const be = new Date(e.at); be.setHours(Math.floor(b[2]), Math.round((b[2] % 1) * 60), 0, 0); end = Math.min(end, be.getTime()); }
-  return Math.max(1, Math.round((end - e.at.getTime()) / 1800000));
+  const end = e.to instanceof Date && !isNaN(e.to) ? e.to.getTime() : e.at.getTime() + 1800000;
+  return Math.min(12, Math.max(1, Math.round((end - e.at.getTime()) / 1800000)));
 }
 const wpHm = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 // the timed events of a day that count as a job to do: in a block, not all day
