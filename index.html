@@ -1531,7 +1531,7 @@
   /* v306: a job that runs on into the next block hangs down over it */
   .wp-cellchips.wp-spill{overflow:visible;}
   .wp-cellchips > .wp-cellchip,.wp-cellchips > .wp-pblock{flex-shrink:0;}   /* a long job keeps its length */
-  .wp-cellchips.wp-spill > .wp-cellchip,.wp-cellchips.wp-spill > .wp-pblock{position:relative;z-index:3;}
+  .wp-cellchips.wp-spill > .wp-cellchip,.wp-cellchips.wp-spill > .wp-pblock,.wp-cellchips.wp-spill > .wp-appt{position:relative;z-index:3;}
   .wp-spillpad{height:0;flex:none;}
   .wp-eye-btn.on{color:var(--ink);border-color:var(--ink-faint);}
   .wp-eye-n{font-size:10.5px;font-weight:700;color:var(--ink-faint);background:var(--card-2);border-radius:999px;padding:0 6px;margin-left:2px;}
@@ -2292,6 +2292,7 @@
   /* v325: time and name on one line at the top, however tall; it sits among the jobs like one */
   .wp-appt-tall{align-items:flex-start;}
   .wp-cellchips > .wp-appt{flex-shrink:0;box-sizing:border-box;min-height:26px;}
+  .wp-cellchips > .wp-appt{background-color:var(--card);}   /* solid under the stripes, so a meeting hanging into the next block hides the line it crosses */
   .wp-appt-tick{flex:none;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--ink-faint);background:var(--card);
     display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:transparent;}
   .wp-appt-tick .ic{width:11px;height:11px;color:inherit;}
