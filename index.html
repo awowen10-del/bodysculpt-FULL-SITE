@@ -1520,6 +1520,14 @@
     display:flex;align-items:center;gap:7px;padding:10px 2px 4px;}
   .wp-proj-group:first-child{padding-top:2px;}
   .wp-proj-group .wp-pp-dot{width:8px;height:8px;border-radius:50%;flex:none;}
+  /* v324: the project name is the switch for its jobs */
+  .wp-pg-btn{width:100%;background:transparent;border:0;border-radius:8px;font-family:inherit;text-align:left;cursor:pointer;padding:9px 6px;}
+  .wp-pg-btn:hover{background:var(--card-2);color:var(--ink-strong);}
+  .wp-pg-btn:focus-visible{outline:none;box-shadow:var(--focus);}
+  .wp-pg-chev{width:14px;height:14px;flex:none;transform:rotate(-90deg);transition:transform .18s ease;color:var(--ink-faint);}
+  .wp-pg-btn.open .wp-pg-chev{transform:none;}
+  .wp-pg-n{margin-left:auto;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink-faint);}
+  .wp-pg-rows[hidden]{display:none;}
   /* v306: a job that runs on into the next block hangs down over it */
   .wp-cellchips.wp-spill{overflow:visible;}
   .wp-cellchips > .wp-cellchip,.wp-cellchips > .wp-pblock{flex-shrink:0;}   /* a long job keeps its length */
@@ -5111,10 +5119,30 @@ function wpProjGroupedRows(items){
   order.forEach(pid=>{
     const p = (wpProjects.list||[]).find(x=>x.id===pid);
     const name = (p && p.name) || items[byP[pid][0]].sourceProjectName || "Project";
-    h += `<div class="wp-proj-group wp-pp-${p ? wpProjAccent(p) : "orange"}"><span class="wp-pp-dot"></span>${wpEsc(name)}</div>` +
-      byP[pid].map(i=>wpItemRow("project", items[i], i)).join("");
+    // v324: each project folds. Shut by default, so the box reads as a list of projects;
+    // open one and its jobs are underneath. Ash: "simplifying and cleaning up this page".
+    const open = !!wpProjGroupOpen[pid];
+    const left = byP[pid].filter(i=>!wpIsDone("project", items[i])).length;
+    h += `<button type="button" class="wp-proj-group wp-pg-btn wp-pp-${p ? wpProjAccent(p) : "orange"}${open ? " open" : ""}" aria-expanded="${open}" onclick="wpToggleProjGroup('${wpEsc(pid)}', this)">` +
+      `<svg class="ic wp-pg-chev" aria-hidden="true"><use href="#ic-chevron"/></svg><span class="wp-pp-dot"></span>${wpEsc(name)}` +
+      `<span class="wp-pg-n">${left ? left + " to do" : "all done"}</span></button>` +
+      `<div class="wp-pg-rows"${open ? "" : " hidden"}>` + byP[pid].map(i=>wpItemRow("project", items[i], i)).join("") + `</div>`;
   });
   return h;
+}
+const WP_PG_OPEN_KEY = "bodysculpt:weeklyProjGroupsOpen";
+let wpProjGroupOpen = {};
+try { wpProjGroupOpen = JSON.parse(localStorage.getItem(WP_PG_OPEN_KEY) || "{}") || {}; } catch(e){ wpProjGroupOpen = {}; }
+function wpToggleProjGroup(pid, btn){
+  if(wpProjGroupOpen[pid]) delete wpProjGroupOpen[pid]; else wpProjGroupOpen[pid] = 1;
+  try { localStorage.setItem(WP_PG_OPEN_KEY, JSON.stringify(wpProjGroupOpen)); } catch(e){}
+  const open = !!wpProjGroupOpen[pid];
+  if(btn){
+    btn.classList.toggle("open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    const rows = btn.nextElementSibling;
+    if(rows && rows.classList.contains("wp-pg-rows")) rows.hidden = !open;
+  }
 }
 
 // v67: shared placed-chip renderer — the weekly grid and the Today modal render the
