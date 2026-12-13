@@ -2329,6 +2329,10 @@
   .wp-brk-main:focus-visible{outline:none;box-shadow:var(--focus);border-radius:4px;}
   .wp-brk-ic{width:13px;height:13px;flex:none;color:var(--amber);}
   .wp-brk-main{container-type:inline-size;}
+  /* v328.1: Ash — "fill the whole 11.30-12.30": no gap round the card, it is the hour */
+  tr.wp-grid-brk .wp-cellchips{padding:0;gap:0;}
+  tr.wp-grid-brk .wp-cellwrap.wp-timed{background-image:none;}
+  tr.wp-grid-brk .wp-appt.wp-break{border-radius:0;padding:8px 10px;box-sizing:border-box;}
   @container (max-width: 190px){ .wp-brk-clash-w{display:none;} }
   .wp-brk-note{font-size:11px;font-weight:600;color:var(--ink-faint);margin-left:4px;white-space:nowrap;}
   .wp-brk-clash{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--orange);margin-left:auto;white-space:nowrap;flex:none;}
@@ -5346,7 +5350,7 @@ function wpBreakChipHtml(e, h){
   // v327.3: the name comes first and is never cut; the warning is one short word (the meeting
   // it clashes with is in the hover), and the time sits under the name when there is room
   const note = clash.length ? `<span class="wp-brk-clash" title="Clashes with ${wpEsc(clash[0].title)}. Move it or skip it today"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg><span class="wp-brk-clash-w">Clash</span></span>` : "";
-  return `<span class="wp-appt wp-break${done ? " wp-appt-done" : ""}${clash.length ? " wp-brk-clashing" : ""}${h > 1 ? " wp-appt-tall" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
+  return `<span class="wp-appt wp-break${done ? " wp-appt-done" : ""}${clash.length ? " wp-brk-clashing" : ""}${h > 1 ? " wp-appt-tall" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX}px"
     title="Lunch + Neli walk, ${wpEsc(span)}. Click the words to move it or skip it today">
     <button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not taken after all" : "Taken"}" aria-label="${done ? "Untick" : "Tick off"} lunch and Neli walk" onclick="wpCalToggleDone(event,'${e.id}')"><svg class="ic"><use href="#ic-check"/></svg></button>
     <button type="button" class="wp-brk-main" onclick="wpOpenBreakPopup('${e.dayKey}', this)"><span class="wp-brk-top"><svg class="ic wp-brk-ic" aria-hidden="true"><use href="#ic-walk"/></svg><span class="wp-brk-name">Lunch + Neli walk</span>${note}</span>${h > 1 ? `<span class="wp-brk-time">${wpEsc(span)}</span>` : ""}</button>
@@ -6802,7 +6806,8 @@ function renderWeeklyPlan(){
       const fill = "";
       // v310: in the 1-day view an empty slot shrinks to one line instead of holding its hours
       const emptySlot = wpDayCount === 1 && !units.length && !revJob && !hasAppts && !txt.trim() && !fl.carryIn;
-      const timed = emptySlot ? ` wp-slot-empty` : halves ? ` wp-timed" style="min-height:${halves * WP_HALF_PX + 14}px` : "";
+      // v328.1: the lunch row is exactly its hour; the break fills it edge to edge
+      const timed = emptySlot ? ` wp-slot-empty` : halves ? ` wp-timed" style="min-height:${halves * WP_HALF_PX + (rk === WP_BREAK_ROW ? 0 : 14)}px` : "";
       // v306: the room at the top taken by a job running on from the block above, and a block
       // whose jobs run on lets them hang down into the next one rather than growing its row
       const pad = halves ? `<div class="wp-spillpad" data-carry="${fl.carryIn}"></div>` : "";
