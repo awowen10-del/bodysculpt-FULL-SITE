@@ -1183,7 +1183,7 @@ const WEEK_DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"
 /* the weekly grid's four time bands, named exactly as index.html names them — these strings
    are half of a placement key ("<slot>:<day>") and a typo here would put a task in a cell
    that does not exist */
-const WEEK_SLOTS = [["6-9", "6 – 9"], ["10-12", "9 – 11.30"], ["1-3", "12 – 3"], ["5-8", "5 – 8"]];
+const WEEK_SLOTS = [["6-9", "6 – 9"], ["10-12", "9 – 11.30"], ["1-3", "12.30 – 3"], ["3-5", "3 – 5"], ["5-8", "5 – 8"]];   // v327
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ACCENTS = ["orange", "teal", "blue", "green", "amber", "red"];

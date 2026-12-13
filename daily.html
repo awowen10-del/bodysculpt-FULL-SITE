@@ -2876,7 +2876,8 @@ const WP_BANDS = [
   ["any",   "Anytime", 0],
   ["6-9",   "6–9",     6],
   ["10-12", "9–11.30", 9],
-  ["1-3",   "12–3",   12],
+  ["1-3",   "12.30–3", 12.5],   // v327: lunch + Neli is 11.30 – 12.30
+  ["3-5",   "3–5",    15],      // v327: the catch-up block
   ["5-8",   "5–8",    17],
 ];
 const WP_DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -4080,7 +4081,7 @@ function renderToday() {
    and forgotten. Email and money stay where they are; they are not jobs of this kind.
    ===================================================================== */
 const PROJECTS = "/.netlify/functions/projects";
-const FM_BANDS = [["6-9", "6 – 9"], ["10-12", "9 – 11.30"], ["1-3", "12 – 3"], ["5-8", "5 – 8"]];
+const FM_BANDS = [["6-9", "6 – 9"], ["10-12", "9 – 11.30"], ["1-3", "12.30 – 3"], ["3-5", "3 – 5"], ["5-8", "5 – 8"]];
 let fmProjects = [];          // the project list, read once (a READ — jget, no options)
 let fmOpen = false;
 let fmStage = "morning";      // morning | evening (v230: the jobs are on the page now)
@@ -4957,7 +4958,7 @@ const tlDayShort = (s) => tlDateOf(s).toLocaleDateString("en-GB", { weekday: "sh
      • a recurring/training block or a one-off planner task: the rest of THIS week, because a
        one-occurrence move never leaves its week (next week it is back where it always is).
    An undated step stays undated: a move says when you will do it, not a new deadline. */
-const WP_BAND_END = { "6-9": 9, "10-12": 11.5, "1-3": 15, "5-8": 20 };
+const WP_BAND_END = { "6-9": 9, "10-12": 11.5, "1-3": 15, "3-5": 17, "5-8": 20 };
 const tlToday = () => ymd(new Date());
 // the time it sits in now, so "later today" never offers the slot it is already in
 function tlNowSlot(j) {

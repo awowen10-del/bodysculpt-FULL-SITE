@@ -93,12 +93,14 @@ const js = WEEKLY.slice(WEEKLY.indexOf("<script>", WEEKLY.indexOf("</style>")) +
   /* ============ 3. an appointment lands where it actually falls ============ */
   const bands = /const WPCAL_BANDS = \[([\s\S]*?)\];/.exec(js);
   assert.ok(bands, "the bands' real hours are written down");
-  const parsed = [...bands[1].matchAll(/\["([0-9-]+)",\s*([\d.]+),\s*([\d.]+)\]/g)]
+  const parsed = [...bands[1].matchAll(/\["([a-z0-9-]+)",\s*([\d.]+),\s*([\d.]+)\]/g)]
     .map((m) => [m[1], Number(m[2]), Number(m[3])]);
   const rows = /const WP_TIME_ROWS = \[([\s\S]*?)\];/.exec(WEEKLY);
   const rowIds = [...rows[1].matchAll(/\["([a-z0-9-]+)","/g)].map((m) => m[1]);
-  assert.deepStrictEqual(parsed.map((b) => b[0]), rowIds.filter((r) => r !== "notes"),
+  // v327: the lunch row has hours too, but is not a row jobs can be planned into
+  assert.deepStrictEqual(parsed.map((b) => b[0]).filter((r) => r !== "brk"), rowIds.filter((r) => r !== "notes"),
     "every band in the grid has hours, and no band exists that the grid does not have");
+  assert.ok(parsed.some((b) => b[0] === "brk" && b[1] === 11.5 && b[2] === 12.5), "…plus lunch, 11.30 to 12.30");
 
   // the mapping itself, exercised
   const band = new Function("WPCAL_BANDS", "d", `
@@ -111,8 +113,11 @@ const js = WEEKLY.slice(WEEKLY.indexOf("<script>", WEEKLY.indexOf("</style>")) +
   assert.strictEqual(band(parsed, at(14, 0)), "1-3", "a 2pm consultation is in 12–3");
   assert.strictEqual(band(parsed, at(18, 30)), "5-8", "a 6.30pm class is in 5–8");
   // THE GAPS, which are the point: these must come back empty and be shown elsewhere
-  assert.strictEqual(band(parsed, at(15, 30)), "", "3.30pm falls in no block at all");
-  assert.strictEqual(band(parsed, at(11, 45)), "", "11.45 falls between the second and third");
+  // v327: the day was reshaped round lunch — 3.30 is in the 3 – 5 catch-up block, 11.45 in the
+  // lunch row; the gap that is left is the early evening, 5 – 5 being the only one
+  assert.strictEqual(band(parsed, at(15, 30)), "3-5", "3.30pm is in the catch-up block");
+  assert.strictEqual(band(parsed, at(11, 45)), "brk", "11.45 is in the lunch row");
+  assert.strictEqual(band(parsed, at(5, 30)), "", "5.30am is before every block");
   assert.strictEqual(band(parsed, at(21, 0)), "", "9pm is after every block");
   assert.strictEqual(band(parsed, at(5, 0)), "", "5am is before every block");
   // …and nothing that falls in a gap may be dropped

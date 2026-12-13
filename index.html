@@ -2303,6 +2303,18 @@
   .wp-appt-done .wp-appt-tick{background:var(--green);border-color:var(--green);color:var(--on-accent);}
   .wp-appt-done{opacity:.6;}
   .wp-appt-done .wp-appt-n{text-decoration:line-through;}
+  /* v327: the lunch row — a calm sage band; the break card sits in it at its time */
+  tr.wp-grid-brk td.wp-daycell{background:rgba(var(--green-rgb),.035);}
+  tr.wp-grid-brk .wp-rl b{color:var(--green);}
+  .wp-appt.wp-break{background:rgba(var(--green-rgb),.10);background-image:none;border-left-color:var(--green);color:var(--ink);}
+  .wp-brk-main{display:flex;align-items:center;gap:6px;min-width:0;flex:1;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+  .wp-brk-main:hover .wp-appt-n{text-decoration:underline;text-underline-offset:2px;}
+  .wp-brk-main:focus-visible{outline:none;box-shadow:var(--focus);border-radius:4px;}
+  .wp-brk-ic{width:13px;height:13px;flex:none;color:var(--green);}
+  .wp-brk-note{font-size:11px;font-weight:600;color:var(--ink-faint);margin-left:4px;white-space:nowrap;}
+  .wp-brk-clash{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--amber);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .wp-brk-clash .ic{width:12px;height:12px;flex:none;}
+  .wp-appt.wp-break.wp-brk-clashing{border-left-color:var(--amber);box-shadow:inset 0 0 0 1px rgba(var(--amber-rgb),.45);}
   /* the + to add a job here */
   .wp-cell-add{width:28px;height:28px;right:8px;bottom:8px;border-radius:50%;border:1px solid var(--line);
     background:var(--card);color:var(--ink-dim);box-shadow:var(--shadow);}
@@ -3387,12 +3399,19 @@ const WP_STORE = "/.netlify/functions/kpi-store";
 // note of which week it was pulled into). It never sends a whole project, so nothing here
 // can overwrite a board.
 const WP_PROJECTS = "/.netlify/functions/projects";
-const WP_TIME_ROWS = [["6-9","6 – 9"],["10-12","9 – 11.30"],["1-3","12 – 3"],["5-8","5 – 8"],["notes","Notes"]];
+// v327: Ash's day reshaped round lunch. "Between 11.30-12.30 I take Neli for a walk and eat
+// lunch. Meaning my actual work day is 5 hours with the 3-5pm block making up for any missed
+// work." So 12 – 3 starts at 12.30, and 3 – 5 is a block of its own. The break itself is NOT a
+// row here: nothing can be planned into it (see WP_GRID_ROWS and wpBreakEvents).
+const WP_TIME_ROWS = [["6-9","6 – 9"],["10-12","9 – 11.30"],["1-3","12.30 – 3"],["3-5","3 – 5"],["5-8","5 – 8"],["notes","Notes"]];
+const WP_BREAK_ROW = "brk";
+// the rows the grid draws: the job rows, with the break between the morning and 12.30
+const WP_GRID_ROWS = (()=>{ const r = WP_TIME_ROWS.slice(); r.splice(r.findIndex(x=>x[0]==="1-3"), 0, [WP_BREAK_ROW, "Lunch"]); return r; })();
 // v227: the row above them for a project step that has a day but no time yet. It is NOT one
 // of WP_TIME_ROWS — it holds no free text, no recurring or training task, and is never
 // stored in a week's placements; only a project step read live from its board lands in it.
 const WP_ANY = "any";
-const WP_STEP_SLOTS = ["6-9","10-12","1-3","5-8"];
+const WP_STEP_SLOTS = ["6-9","10-12","1-3","3-5","5-8"];
 // v64: Sunday restored as a grid column — recurrence day-checkboxes cover the full week,
 // so a task ticked for Sun must have a real cell to land in.
 const WP_DAYS = [["mon","Mon"],["tue","Tue"],["wed","Wed"],["thu","Thu"],["fri","Fri"],["sat","Sat"],["sun","Sun"]];
@@ -4627,6 +4646,8 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
     hidden: wpCleanHidden(plan.hidden),
     // v323: calendar events ticked off this week, { "<event id>": 1 }. Per week, never seeded.
     calDone: wpCleanCalDone(plan.calDone),
+    // v327: the lunch break moved or skipped for a day this week, { day: "HH:MM" | "skip" | "on" }
+    breaks: wpCleanBreaks(plan.breaks),
     // v308: a colour per job this week, { ref: "peach" | … | "" }
     colors: wpCleanColors(plan.colors),
     carryItems: Array.isArray(plan.carryItems) ? plan.carryItems.filter(x=>x&&x.title&&(x.source==="project"||x.source==="buffer")).map(x=>({id:x.id||wpUid(),title:String(x.title),source:x.source})) : [],
@@ -5242,6 +5263,90 @@ function wpCalToggleDone(ev, id){
   renderWeeklyPlan();
   wpSaveSection("timeBlocks");
 }
+/* v327: LUNCH + NELI. Ash: "Ideally between 11.30-12.30 I take Neli for a walk and eat lunch …
+   it's sometimes too easy to get stuck into things and miss that little workbreak … I almost
+   need it as a non-negotiable in my calendar. Obviously it needs to have a bit of flexibility."
+   On a Home weekday it is there at 11:30 for an hour without being asked. For one day of one
+   week it can be moved (12:00 when a meeting runs to 12) or skipped, by hand — a meeting over
+   it is shown as a clash, never moved for him. It is drawn like a calendar event, so it sits
+   at its time and anything that runs into it shows; it ticks off, and counts, like one. */
+const WP_BREAK_MIN = 60;
+const WP_BREAK_TIMES = ["11:00","11:30","12:00","12:30","13:00"];
+function wpBreaksMap(plan){
+  const p = plan || wpPlan;
+  if(!p) return {};
+  if(!p.breaks || typeof p.breaks !== "object" || Array.isArray(p.breaks)) p.breaks = {};
+  return p.breaks;
+}
+function wpCleanBreaks(raw){
+  const out = {};
+  if(raw && typeof raw === "object" && !Array.isArray(raw))
+    Object.keys(raw).forEach(d=>{ const v = raw[d]; if(WP_DAYS.some(x=>x[0]===d) && (v === "skip" || v === "on" || WP_BREAK_TIMES.includes(v))) out[d] = v; });
+  return out;
+}
+const wpBreakUsual = (dk) => ["mon","tue","wed","thu","fri"].includes(dk) && wpLocationOf(dk) === "home";
+// "11:30", "skip", or "" (no break that day)
+function wpBreakTimeOf(dk){
+  const v = wpBreaksMap()[dk];
+  if(v === "skip") return "skip";
+  if(WP_BREAK_TIMES.includes(v)) return v;
+  if(v === "on") return "11:30";
+  return wpBreakUsual(dk) ? "11:30" : "";
+}
+function wpBreakEvents(){
+  if(!wpPlan || !wpWeekEnding) return [];
+  const out = [];
+  WP_DAYS.forEach(([dk])=>{
+    const tm = wpBreakTimeOf(dk);
+    if(!tm || tm === "skip") return;
+    const at = new Date(wpDateOfDay(wpWeekEnding, dk) + "T" + tm + ":00");
+    if(isNaN(at)) return;
+    const to = new Date(at.getTime() + WP_BREAK_MIN * 60000);
+    out.push({ id: "brk-" + dk, isBreak: true, title: "Lunch + Neli walk", allDay: false, at, to,
+      dayKey: dk, band: wpCalBandOf(at), moved: tm !== "11:30" });
+  });
+  return out;
+}
+// what on the calendar overlaps a day's break
+function wpBreakClash(e){
+  return (wpCalEvents || []).filter(x=>x.dayKey === e.dayKey && !x.allDay && x.at < e.to && x.to > e.at);
+}
+function wpBreakChipHtml(e, h){
+  const done = wpCalIsDone(e), clash = wpBreakClash(e);
+  const span = wpCalTime(e) + "–" + wpHm(e.to);
+  const note = clash.length ? `<span class="wp-brk-clash" title="Move it or skip it today"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>Clashes with ${wpEsc(clash[0].title)}</span>`
+    : e.moved ? `<span class="wp-brk-note">moved today</span>` : "";
+  return `<span class="wp-appt wp-break${done ? " wp-appt-done" : ""}${clash.length ? " wp-brk-clashing" : ""}${h > 1 ? " wp-appt-tall" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
+    title="Lunch + Neli walk, ${wpEsc(span)}. Click the words to move it or skip it today">
+    <button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not taken after all" : "Taken"}" aria-label="${done ? "Untick" : "Tick off"} lunch and Neli walk" onclick="wpCalToggleDone(event,'${e.id}')"><svg class="ic"><use href="#ic-check"/></svg></button>
+    <button type="button" class="wp-brk-main" onclick="wpOpenBreakPopup('${e.dayKey}', this)"><svg class="ic wp-brk-ic" aria-hidden="true"><use href="#ic-walk"/></svg><span class="wp-appt-t">${wpEsc(span)}</span><span class="wp-appt-n">Lunch + Neli walk</span>${note}</button>
+  </span>`;
+}
+const wpHm12 = (tm) => { const [h, m] = tm.split(":").map(Number); return ((h % 12) || 12) + (m ? "." + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); };
+function wpOpenBreakPopup(dk, anchor){
+  if(!wpPlan) return;
+  const cur = wpBreakTimeOf(dk), usual = wpBreakUsual(dk);
+  const opts = WP_BREAK_TIMES.map(tm=>`<button type="button" class="wp-loc-opt${cur===tm?" on":""}" onclick="wpSetBreak('${dk}','${tm}')">${wpHm12(tm)}</button>`).join("")
+    + `<button type="button" class="wp-loc-opt wp-loc-none${cur==="skip"||!cur?" on":""}" onclick="wpSetBreak('${dk}','skip')">Skip today</button>`;
+  const html = `<div class="wp-popup-h">${wpEsc(wpDayLabel(dk))} — lunch + Neli walk</div>
+    <div class="wp-loc-opts">${opts}</div>
+    <div class="wp-loc-foot"><span>An hour, from the time you pick. This day only${usual ? "; every Home weekday it is back at 11.30" : ""}.</span>
+      <span class="wp-loc-foot-btns">${wpBreaksMap()[dk] ? `<button type="button" class="wp-loc-reset" onclick="wpSetBreak('${dk}','')">Back to usual</button>` : ""}</span></div>`;
+  wpLocPopupShell(anchor, html);
+  wpLocPopupDay = null;
+}
+function wpSetBreak(dk, v){
+  if(!wpPlan || !WP_DAYS.some(d=>d[0]===dk)) return;
+  const map = wpBreaksMap();
+  const was = map[dk];
+  // the usual needs no note; a day without a usual break needs "on" to have one at 11:30
+  if(!v || (v === "11:30" && wpBreakUsual(dk))) delete map[dk];
+  else map[dk] = (v === "11:30") ? "on" : v;
+  if(typeof wpCloseLocPopup === "function") wpCloseLocPopup();
+  if(map[dk] === was) return;
+  renderWeeklyPlan();
+  wpSaveSection("timeBlocks");
+}
 function wpToggleShowHidden(){ wpShowHidden = !wpShowHidden; renderWeeklyPlan(); }
 function wpHideBtnHtml(cellKey, ref, hidden, name){
   return `<button type="button" class="wp-chip-hide" title="${hidden ? "Show this on the grid again" : "Hide this from the grid (it is not deleted)"}"
@@ -5372,7 +5477,7 @@ function wpGridHideDoneBtnHtml(placements, visDays){
 // v306: Anytime sits under 5 – 8 (above Notes), so the day opens on 6 – 9
 function wpGridRowsWithAnytime(rows, anyRow){
   const out = rows.slice();
-  const at = WP_TIME_ROWS.findIndex(t=>t[0]==="notes");
+  const at = WP_GRID_ROWS.findIndex(t=>t[0]==="notes");   // v327: the rows as drawn, lunch row included
   out.splice(at < 0 ? out.length : at, 0, anyRow || "");
   return out.join("");
 }
@@ -5385,7 +5490,7 @@ function wpSolidJobs(){
     const card = (getComputedStyle(document.documentElement).getPropertyValue("--card") || "#ffffff").trim();
     const hex = /^#([0-9a-f]{6})$/i.exec(card);
     const base = hex ? [0,2,4].map(i=>parseInt(hex[1].slice(i, i+2), 16)) : [255,255,255];
-    document.querySelectorAll(".wp-cellchips > .wp-cellchip, .wp-cellchips > .wp-pblock").forEach(el=>{
+    document.querySelectorAll(".wp-cellchips > .wp-cellchip, .wp-cellchips > .wp-pblock, .wp-cellchips > .wp-break").forEach(el=>{
       el.style.backgroundColor = "";
       const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor || "");
       if(!m) return;
@@ -6148,6 +6253,7 @@ function wpHourLabel(h){
 function wpRowLabelHtml(rk, rlbl){
   const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===rk);
   if(!b) return `<span class="wp-rl wp-rl-plain">${wpEsc(rlbl)}</span>`;
+  if(rk === WP_BREAK_ROW) return `<span class="wp-rl" title="Lunch + Neli walk"><b>Lunch</b><span>${wpHourLabel(b[1])} – ${wpHourLabel(b[2])}</span></span>`;
   return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpHourLabel(b[1])}</b><span>to ${wpHourLabel(b[2])}</span></span>`;
 }
 // v317: how much of a day is done — the jobs on its time blocks, the ones hidden left out
@@ -6230,7 +6336,9 @@ const WPCAL_AUTH = "/.netlify/functions/google-auth";
 const WPCAL_BANDS = [
   ["6-9",   6,  9],
   ["10-12", 9,  11.5],
-  ["1-3",  12, 15],
+  ["brk",  11.5, 12.5],   // v327: lunch + Neli — drawn, never planned into
+  ["1-3",  12.5, 15],
+  ["3-5",  15, 17],       // v327: the catch-up block
   ["5-8",  17, 20],
 ];
 
@@ -6327,8 +6435,11 @@ async function wpCalLoad() {
   }
 }
 
+// v327: the day's lunch break is laid out with the calendar's events (wpBreakEvents, kept
+// outside this read-only layer), so it sits at its time and clashes show the same way
+const wpCalAll = () => (wpCalEvents || []).concat(typeof wpBreakEvents === "function" ? wpBreakEvents() : []);
 const wpCalIn = (dayKey, band) =>
-  (wpCalEvents || []).filter((e) => e.dayKey === dayKey && e.band === band);
+  wpCalAll().filter((e) => e.dayKey === dayKey && e.band === band);
 // All-day things, and anything that falls outside every band.
 const wpCalLoose = (dayKey) =>
   (wpCalEvents || []).filter((e) => e.dayKey === dayKey && !e.band);
@@ -6350,7 +6461,7 @@ function wpCalHalves(e){
 }
 const wpHm = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 // the timed events of a day that count as a job to do: in a block, not all day
-const wpCalJobs = (dayKey) => (wpCalEvents || []).filter((e) => e.dayKey === dayKey && e.band && !e.allDay);
+const wpCalJobs = (dayKey) => wpCalAll().filter((e) => e.dayKey === dayKey && e.band && !e.allDay);
 /* v325: where a meeting sits in its block, in half hours from the top, and how many it fills
    there. One that runs past the block's end into the gap before the next block stops at the
    edge of the grid, and one that runs past its block hangs down into the next one, the way a
@@ -6378,6 +6489,7 @@ function wpCalChipsHtml(dayKey, band) {
   return `<div class="wp-appts">${evs.map(e => wpCalChipHtml(e, wpCalHalves(e))).join("")}</div>`;
 }
 function wpCalChipHtml(e, h) {
+  if (e.isBreak && typeof wpBreakChipHtml === "function") return wpBreakChipHtml(e, h);
   {
     const done = wpCalIsDone(e);
     const span = !e.allDay && e.to instanceof Date && !isNaN(e.to) && e.to > e.at ? wpCalTime(e) + "–" + wpHm(e.to) : wpCalTime(e);
@@ -6586,7 +6698,7 @@ function renderWeeklyPlan(){
     });
   });
   const rowWarn = {};   // v310: the 1-day view's "2 projects", shown by the slot's time
-  const gridBody = WP_TIME_ROWS.map(([rk,rlbl])=>{
+  const gridBody = WP_GRID_ROWS.map(([rk,rlbl])=>{
     const notesRow = rk==="notes" ? " wp-grid-notes" : "";
     const cells = visDays.map(([dk,dlbl])=>{
       const key = rk+":"+dk;
@@ -6607,7 +6719,10 @@ function renderWeeklyPlan(){
       let chips;
       if(lay && calU.length){
         const placed = units.map((u, i)=>({ top: lay.tops[i], len: lay.lens[i], html: unitHtml(u), o: 1 }))
-          .concat(calU.map(a=>({ top: a.start, len: a.len, html: wpCalChipHtml(a.e, a.len), o: 0 })))
+          // v327: something hanging down from the block above covers the top of a meeting or the
+          // break, rather than pushing it down out of its own time
+          .concat(calU.map(a=>{ const top = Math.max(a.start, Math.min(carryIn, a.start + a.len - 1)), len = a.start + a.len - top;
+            return { top, len, html: wpCalChipHtml(a.e, len), o: 0 }; }))
           .sort((a, b)=>a.top - b.top || a.o - b.o);
         let at = carryIn;
         chips = revJob + placed.map(x=>{
@@ -6657,9 +6772,12 @@ function renderWeeklyPlan(){
       const chipsStyle = fl.spill ? ` wp-spill" style="height:${halves * WP_HALF_PX}px` : "";
       // v307.1: a block its jobs fill exactly is covered to its bottom edge (see wpSpillLayout)
       const fullAttr = (halves && used >= halves && !fl.spill) ? ` data-full="1"` : "";
+      // v327: the lunch row takes no jobs and has no notes: it is the break, and whatever clashes with it
+      if(rk === WP_BREAK_ROW)
+        return `<td class="wp-daycell wp-brkcell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}><div class="wp-cellwrap${timed}">${pad}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}</div></td>`;
       return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${fullAttr} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${appts}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}<textarea data-tb="${key}" onblur="wpSaveSection('timeBlocks')">${wpEsc(txt)}</textarea></div>${(fill || (twoProj && !fold)) ? `<div class="wp-cell-tags">${fill}${fold ? "" : twoProj}</div>` : ""}${quickAdd}</td>`;
     }).join("");
-    return `<tr class="${notesRow}"><td class="wp-rowlabel">${wpRowLabelHtml(rk, rlbl)}${rowWarn[rk] ? `<div class="wp-rowwarn">${rowWarn[rk]}</div>` : ""}</td>${cells}</tr>`;
+    return `<tr class="${notesRow}${rk === WP_BREAK_ROW ? " wp-grid-brk" : ""}"><td class="wp-rowlabel">${wpRowLabelHtml(rk, rlbl)}${rowWarn[rk] ? `<div class="wp-rowwarn">${rowWarn[rk]}</div>` : ""}</td>${cells}</tr>`;
   });   // v306: kept as rows, so Anytime can go in under 5 – 8
   // v227: Anytime — a project step with a day and no time yet. Drawn only when one exists,
   // so a week without any looks exactly as it always has. Drag a chip down to give it a time.
@@ -7001,7 +7119,7 @@ const WP_SECTION_FIELDS = {
   // section that writes it — project/buffer/carry saves leave the stored field alone).
   // v84: this week's location overrides ride the same grid save (they live in the header of
   // that grid); the DEFAULT pattern has its own key and never travels on a week's plan.
-  timeBlocks: ["timeBlocks","placements","recurringDone","trainingDone","exceptions","locations","cellOrder","starts","lengths","hidden","colors","calDone"],
+  timeBlocks: ["timeBlocks","placements","recurringDone","trainingDone","exceptions","locations","cellOrder","starts","lengths","hidden","colors","calDone","breaks"],
   review: ["review","reviewChecklist"],   // v78: the ritual checklist saves on the review path
   carry: ["carryItems","projectItems","bufferItems","placements"]
 };

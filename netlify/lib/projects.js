@@ -58,7 +58,7 @@ export const KINDS = ["board", "file"];
 export const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 // the weekly grid's four time bands, by the keys index.html uses. Half of a placement key
 // ("<slot>:<day>") — a value that is not one of these names a cell that does not exist.
-export const SLOTS = ["6-9", "10-12", "1-3", "5-8"];
+export const SLOTS = ["6-9", "10-12", "1-3", "3-5", "5-8"];   // v327: 3-5, the catch-up block
 // what may be uploaded. Anything else is refused by name, so the answer is never a broken
 // picture — a .docx has no business being a diagram.
 export const MIMES = [

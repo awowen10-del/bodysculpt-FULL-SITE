@@ -162,9 +162,10 @@ const POST = (h, body) => h(new Request("https://x/.netlify/functions/kpi-store"
   // A job you have given yourself the afternoon for must not pretend to start at 14:00.
   const bands = /const WP_BANDS = \[([\s\S]*?)\];/.exec(djs);
   assert.ok(bands, "daily.html knows the bands' labels and start hours");
-  const parsed = [...bands[1].matchAll(/\["([0-9-]+)",\s*"([^"]+)",\s*(\d+)\]/g)].map((m) => [m[1], m[2], Number(m[3])]);
-  assert.deepStrictEqual(parsed.map((b) => b[0]), ["6-9", "10-12", "1-3", "5-8"], "all four bands");
-  assert.deepStrictEqual(parsed.map((b) => b[2]), [6, 9, 12, 17], "…each with the hour it starts, for ordering");
+  const parsed = [...bands[1].matchAll(/\["([0-9-]+)",\s*"([^"]+)",\s*([\d.]+)\]/g)].map((m) => [m[1], m[2], Number(m[3])]);
+  // v327: 12 – 3 starts at 12.30 after lunch, and 3 – 5 is a block of its own
+  assert.deepStrictEqual(parsed.map((b) => b[0]), ["6-9", "10-12", "1-3", "3-5", "5-8"], "all five bands");
+  assert.deepStrictEqual(parsed.map((b) => b[2]), [6, 9, 12.5, 15, 17], "…each with the hour it starts, for ordering");
   assert.ok(/<span class="ct-t">' \+ esc\(row\.bandLabel\)/.test(djs),
     "a task shows its BAND where an appointment shows a clock time");
   assert.ok(/sortAt: t\.hour/.test(djs) && /\.sort\(\(a, b\) => a\.sortAt - b\.sortAt\)/.test(djs),

@@ -45,7 +45,9 @@ assert.ok(!env.wpSetLen("nonsense", 3), "only real jobs have a length");
 
 // v306: a job can run on into the next block — 6am coaching pulled to 11am is 10 half hours
 assert.strictEqual(env.wpSpanMax("6-9"), 11, "6–9 can run on to 11.30");
-assert.strictEqual(env.wpSpanMax("10-12"), 12, "9–11.30 can run on through 12–3, capped at six hours");
+// v327: after 9 – 11.30 comes the lunch row, so a morning job can run on into lunch (where it
+// shows eating the break) but not through it into the afternoon
+assert.strictEqual(env.wpSpanMax("10-12"), 7, "9–11.30 can run on to 12.30, through lunch and no further");
 assert.strictEqual(env.wpSpanMax("5-8"), 6, "5–8 is the last block of the day");
 env.wpSetLen("project:p1", 10);
 assert.strictEqual(env.wpShownLen("project:p1", "6-9"), 10, "6am to 11am");

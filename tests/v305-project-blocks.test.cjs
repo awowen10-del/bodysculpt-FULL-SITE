@@ -36,6 +36,7 @@ const fn = (n) => fnOf(HTML, n);
     const WP_ANY = "any", WP_LEN_MAX = 12, WP_HALF_PX = 26;
     const WPCAL_BANDS = [["6-9",6,9],["10-12",9,11.5],["1-3",12,15],["5-8",17,20]];
     const WP_TIME_ROWS = [["6-9","6 – 9"],["10-12","9 – 11.30"],["1-3","12 – 3"],["5-8","5 – 8"],["notes","Notes"]];
+    const WP_GRID_ROWS = WP_TIME_ROWS;   // v327: the rows as drawn (no lunch row in this sandbox)
     let wpPlan = { lengths: {} }, wpGridHideDone = false;
     ${fn("wpIsStepItem")} ${fn("wpCellUnits")} ${fn("wpBlockSteps")} ${fn("wpBlockMoveTo")} ${fn("wpBlockLenKey")}
     ${fn("wpGridUnits")} ${fn("wpRefDoneOn")} ${fn("wpGridRowsWithAnytime")}
@@ -99,7 +100,7 @@ const fn = (n) => fnOf(HTML, n);
     ${fn("wpValidCellKey")} ${fn("wpValidRef")} ${fn("wpCleanHidden")} return wpCleanHidden;`)();
   assert.deepStrictEqual(clean({ "10-12:mon|pblock:p_bf": 1, "6-9:tue|buffer:b1": true, "bad|buffer:b1": 1, "6-9:tue|x:y": 1, "1-3:wed|buffer:b2": 0 }),
     { "10-12:mon|pblock:p_bf": 1, "6-9:tue|buffer:b1": 1 }, "a hidden block or job is kept; junk is dropped");
-  assert.ok(/"lengths","hidden","colors"(,"calDone")?\]/.test(HTML), "hidden and colours save with the grid");
+  assert.ok(/"lengths","hidden","colors"(,"calDone")?(,"breaks")?\]/.test(HTML), "hidden and colours save with the grid");
   assert.ok(/if \("colors" in incoming\)/.test(STORE), "the store whitelists colours");
   assert.ok(/if \("hidden" in incoming\)/.test(STORE), "the store whitelists hidden");
   assert.ok(/hideOut = ck \? wpHideBtnHtml\(ck, ref, isHid, item\.title\)/.test(HTML), "every placed job has its eye");

@@ -226,7 +226,7 @@ function cleanHabits(raw) {
 // client-sanitised rich-text HTML (re-sanitised again on render), capped here defensively.
 // v219: the four bands of the weekly grid, by the keys index.html uses. A band that is not
 // one of these names a row of the grid that does not exist.
-const CHECKIN_BANDS = ["6-9", "10-12", "1-3", "5-8"];
+const CHECKIN_BANDS = ["6-9", "10-12", "1-3", "3-5", "5-8"];   // v327: 3-5 joined
 const waitingYmd = (v) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
 const validWaitingKey = (k) => typeof k === "string" && /^(step|plan|one):[A-Za-z0-9_:-]{1,140}$/.test(k);
 function cleanWaitingItem(raw) {
@@ -308,7 +308,7 @@ const WAITING_CAP = 200;
    from                where the step was before the move, so Undo can put it back */
 const WORKED_KEY = "worked-list";
 const WORKED_CAP = 400;
-const WORKED_SLOTS = ["6-9", "10-12", "1-3", "5-8"];
+const WORKED_SLOTS = ["6-9", "10-12", "1-3", "3-5", "5-8"];
 const WORKED_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const validWorkedId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v);
 function cleanWorkedItem(raw) {
@@ -490,7 +490,7 @@ function defaultWeeklyPlan(weekEnding) {
     mustWin: [], projects: [], recurring: [], buffer: [], notes: "",
     timeBlocks: {
       "6-9": { ...blankRow }, "10-12": { ...blankRow }, "1-3": { ...blankRow },
-      "5-8": { ...blankRow }, "notes": { ...blankRow }
+      "3-5": { ...blankRow }, "5-8": { ...blankRow }, "notes": { ...blankRow }
     },
     review: { wins:"", notDone:"", carryForward:"", blockers:"" },
     lastUpdated: ""
@@ -1456,6 +1456,19 @@ export default async (req) => {
           for (const k of Object.keys(raw).slice(0, 300)) if (raw[k] && /^[A-Za-z0-9_@.-]{1,200}$/.test(k)) clean[k] = 1;
         }
         incoming.calDone = clean;
+      }
+      // v327: the lunch + Neli break, moved or skipped for one day this week —
+      // { day: "HH:MM" | "skip" }. Not stored = the usual 11:30 on a Home weekday.
+      if ("breaks" in incoming) {
+        const raw = incoming.breaks;
+        const clean = {};
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          for (const d of Object.keys(raw)) {
+            const v = raw[d];
+            if (VALID_DAY_KEYS.includes(d) && (v === "skip" || v === "on" || (typeof v === "string" && /^(1[0-4]|0?9):(00|30)$/.test(v)))) clean[d] = v;
+          }
+        }
+        incoming.breaks = clean;
       }
       // v308: a colour per job this week — { ref: one of six pastel names, or "" for none }
       if ("colors" in incoming) {

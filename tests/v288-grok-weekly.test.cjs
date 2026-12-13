@@ -78,7 +78,7 @@ const writes = (log) => log.filter((l) => ["saveWeek", "saveAgenda", "saveTraini
     assert.ok(t.includes("Mon 2 Nov: 6 to 9: Call the bank, Weekly Scorecard (done)."), t);
     assert.ok(t.includes("Wed 4 Nov: 6 to 9: Phone number (Website move) (done)."), "a step reads live from its board, not the stale cache: " + t);
     assert.strictEqual((t.match(/Phone number/g) || []).length, 1, "the cache's copy of a step is not shown twice");
-    assert.ok(t.includes("Fri 6 Nov: 12 to 3: Dentist."), "free text typed on the grid shows");
+    assert.ok(t.includes("Fri 6 Nov: 12.30 to 3: Dentist.")   /* v327: 12 – 3 starts after lunch */, "free text typed on the grid shows");
     assert.ok(t.includes("Tue 3 Nov: nothing planned."), t);
     assert.ok(t.includes("Project list: Call the bank.") && t.includes("Buffer list: Bins (done)."), t);
     assert.ok(t.includes("Overdue project steps: Late one (Website move, was 2026-11-01)."), t);
@@ -245,7 +245,7 @@ const writes = (log) => log.filter((l) => ["saveWeek", "saveAgenda", "saveTraini
     assert.ok(!state.training.some((x) => x.title === "Yoga"));
     assert.deepStrictEqual(state.agendas[WK].cells["5-8:sun"], []);
     t = await callTool("add_training", { title: "lower body", days: ["tue"], slot: "1-3", every_week: true }, api, TODAY);
-    assert.ok(t.includes("change Lower body to every week on Tue 12 to 3"), t);
+    assert.ok(t.includes("change Lower body to every week on Tue 12.30 to 3"), t);
     await callTool("add_training", { title: "lower body", days: ["tue"], slot: "1-3", every_week: true, confirmed: true }, api, TODAY);
     assert.deepStrictEqual(state.training[0], { id: "tr1", title: "Lower body", days: ["tue"], time: "1-3" });
     await callTool("undo_last_change", {}, api, TODAY);

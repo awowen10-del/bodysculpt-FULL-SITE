@@ -159,7 +159,7 @@ const jobFor = (p, sid, cellKey) => {
     assert.ok(/data-tl-date/.test(html), "…with any other date there to pick, for a project step");
     api.setCancel({ key: j.key, stage: "move", via: "later", day: NEXT_TUE });
     html = api.tlCancelHtml(j);
-    for (const t of ["Any time", "6–9", "9–11.30", "12–3", "5–8"]) assert.ok(html.includes(">" + t + "<"), "then the time: " + t);
+    for (const t of ["Any time", "6–9", "9–11.30", "12.30–3", "3–5", "5–8"])   // v327 assert.ok(html.includes(">" + t + "<"), "then the time: " + t);
     // later today: never the slot it is already in
     assert.ok(!api.tlMoveSlots(j, TODAY).includes("any"), "later today does not offer the Anytime it is already in");
     assert.ok(api.tlMoveSlots(j, TODAY).includes("1-3"), "…but does offer this afternoon");
@@ -174,7 +174,7 @@ const jobFor = (p, sid, cellKey) => {
 
     api.setCancel({ key: j.key, stage: "sure", via: "later", to: NEXT_TUE, slot: "1-3" });
     html = api.tlCancelHtml(j);
-    assert.ok(/Move it\?/.test(html) && /12–3/.test(html) && /Christmas Shred board/.test(html) && /weekly planner and calendar/.test(html),
+    assert.ok(/Move it\?/.test(html) && /12\.30–3/.test(html) && /Christmas Shred board/.test(html) && /weekly planner and calendar/.test(html),
       "before anything moves it says when, and that the board, planner and calendar all move");
     assert.ok(/Yes, move it/.test(html), "…and waits for a yes");
   }

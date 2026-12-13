@@ -24,7 +24,7 @@ const P = {
   stepId: { type: "string", description: "The step's id, from get_project" },
   confirmed: { type: "boolean", description: "True only after Ash has heard this exact change and said yes" },
   week: { type: "string", description: "YYYY-MM-DD, any day in the week. Leave out for this week." },
-  slot: { type: "string", enum: ["6-9", "10-12", "1-3", "5-8"], description: "The time on the Weekly grid: 6-9 is 6 to 9am, 10-12 is 9 to 11.30, 1-3 is 12 to 3, 5-8 is 5 to 8pm" },
+  slot: { type: "string", enum: ["6-9", "10-12", "1-3", "3-5", "5-8"], description: "The time on the Weekly grid: 6-9 is 6 to 9am, 10-12 is 9 to 11.30, 1-3 is 12.30 to 3 (after lunch), 3-5 is the 3 to 5 catch-up block, 5-8 is 5 to 8pm" },
 };
 const tool = (name, description, inputSchema, readOnly) => ({ name, description, inputSchema,
   annotations: { readOnlyHint: !!readOnly, destructiveHint: false } });
@@ -229,8 +229,8 @@ export const WEEK_REVIEW_STEPS = [
   { id: "copyai", label: "Copy the week and run it past AI for feedback" },
 ];
 const WEEK_REVIEW = { wins: "Wins this week", notDone: "What didn't get done", blockers: "Issues and blockers" };
-const SLOT_WORDS = { any: "any time", "6-9": "6 to 9", "10-12": "9 to 11.30", "1-3": "12 to 3", "5-8": "5 to 8", notes: "notes" };
-const SLOT_ORDER = ["any", "6-9", "10-12", "1-3", "5-8", "notes"];
+const SLOT_WORDS = { any: "any time", "6-9": "6 to 9", "10-12": "9 to 11.30", "1-3": "12.30 to 3", "3-5": "3 to 5", "5-8": "5 to 8", notes: "notes" };
+const SLOT_ORDER = ["any", "6-9", "10-12", "1-3", "3-5", "5-8", "notes"];
 const HABITS = { read: "Read", mobility: "Mobility", house: "House" };
 const NOTES_MARK = "<!--wp:rich-->";
 const LISTS = { project: "projectItems", buffer: "bufferItems" };
@@ -249,7 +249,7 @@ function weekArg(a, today) {
 }
 // Where a step sits in a week, the way the Weekly page lays it out (wpStepCell in index.html).
 export function stepCell(s, wk) {
-  const slots = ["6-9", "10-12", "1-3", "5-8"];
+  const slots = ["6-9", "10-12", "1-3", "3-5", "5-8"];
   if (s.due) {
     if (!validDay(s.due) || weekOf(s.due) !== wk) return null;
     const day = dayKey(s.due);
@@ -729,7 +729,7 @@ export async function callTool(name, a, api, today) {
       if (!title) throw new Say("What's the job?");
       if (a.slot && !SLOT_WORDS[a.slot]) throw new Say("The time needs to be 6-9, 10-12, 1-3 or 5-8.");
       const day = a.day ? checkDay(a.day, today) : "";
-      if (day && !a.slot) throw new Say("What time on " + shortDate(day) + ": 6 to 9, 9 to 11.30, 12 to 3, or 5 to 8?");
+      if (day && !a.slot) throw new Say("What time on " + shortDate(day) + ": 6 to 9, 9 to 11.30, 12.30 to 3, 3 to 5, or 5 to 8?");
       const wk = day ? weekOf(day) : weekArg(a, today);
       if (day && a.week && weekArg(a, today) !== wk) throw new Say(day + " isn't in that week.");
       const plan = await api.week(wk), items = weekList(plan, list);
@@ -755,7 +755,7 @@ export async function callTool(name, a, api, today) {
     case "add_training": {
       const title = clip(a.title, 120), every = a.every_week === true;
       if (!title) throw new Say("What's the session?");
-      if (!SLOT_WORDS[a.slot] || a.slot === "any" || a.slot === "notes") throw new Say("What time: 6 to 9, 9 to 11.30, 12 to 3, or 5 to 8?");
+      if (!SLOT_WORDS[a.slot] || a.slot === "any" || a.slot === "notes") throw new Say("What time: 6 to 9, 9 to 11.30, 12.30 to 3, 3 to 5, or 5 to 8?");
       const days = WEEK_DAYS.filter((d) => Array.isArray(a.days) && a.days.includes(d));
       if (!days.length) throw new Say("Which days?");
       const wk = weekArg(a, today), list = (await api.training()) || [];
