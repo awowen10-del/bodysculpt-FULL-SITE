@@ -1448,6 +1448,15 @@ export default async (req) => {
         }
         incoming.hidden = clean;
       }
+      // v323: Google Calendar events ticked off this week — { "<event id>": 1 }. Per week only.
+      if ("calDone" in incoming) {
+        const raw = incoming.calDone;
+        const clean = {};
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          for (const k of Object.keys(raw).slice(0, 300)) if (raw[k] && /^[A-Za-z0-9_@.-]{1,200}$/.test(k)) clean[k] = 1;
+        }
+        incoming.calDone = clean;
+      }
       // v308: a colour per job this week — { ref: one of six pastel names, or "" for none }
       if ("colors" in incoming) {
         const REF_RE = /^(?:(?:project|buffer|recurring|training):[A-Za-z0-9_-]{1,40}|pblock:[A-Za-z0-9_-]{1,40})$/;

@@ -131,8 +131,10 @@ const js = WEEKLY.slice(WEEKLY.indexOf("<script>", WEEKLY.indexOf("</style>")) +
   assert.ok(/\.wp-appt\{[\s\S]{0,320}?cursor:default/.test(style), "an appointment cannot be picked up");
   assert.ok(!/draggable/.test(/\.wp-appt[\s\S]{0,400}/.exec(style)[0]), "…it is not draggable");
   const chipHtml = /function wpCalChipsHtml\([\s\S]*?\n\}/.exec(js)[0];
-  assert.ok(!/draggable|ondrag|onclick|wpChip/.test(chipHtml),
-    "…and carries no drag, click or chip machinery at all");
+  // v323: Ash asked to tick calendar events off, so its one click is the tick, and only that
+  assert.ok(!/draggable|ondrag|wpChip/.test(chipHtml), "…and carries no drag or chip machinery at all");
+  assert.ok((chipHtml.match(/onclick=/g) || []).length === 1 && /onclick="wpCalToggleDone\(/.test(chipHtml),
+    "…its only click is the tick");
 
   /* ============ 5. Google going down costs the appointments and nothing else ============ */
   assert.ok(/renderWeeklyPlan\(\);\s*\n[\s\S]{0,400}?wpCalRefresh\(\);/.test(js),
