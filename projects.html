@@ -748,6 +748,11 @@
     border-radius:var(--r-lg);box-shadow:var(--shadow-lift);overflow:hidden;
     transform:scale(.96) translateY(10px);transition:transform .18s ease;}
   .ov.open .ov-box{transform:none;}
+  /* v326: the sheet always fits the window — the title and Save stay put and the middle scrolls,
+     so nothing (a long "done looks like", say) can hide the rest of it. Ash: "no way to scroll". */
+  .ov-box{display:flex;flex-direction:column;max-height:calc(100vh - 6vh - 40px);max-height:calc(100dvh - 6vh - 40px);}
+  .ov-h,.ov-f{flex:none;}
+  .ov-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
   .ov-h{background:var(--card-2);border-bottom:1px solid var(--line);padding:14px var(--sp-5);
     display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);}
   .ov-t{font-size:15px;font-weight:700;color:var(--ink-strong);letter-spacing:-.25px;}
