@@ -1468,7 +1468,10 @@
   .wp-pblock.wp-big:not(.open) .wp-pb-head .wp-chip-hide,.wp-pblock.wp-big:not(.open) .wp-pb-head .wp-chip-del{position:absolute;top:5px;}
   .wp-pblock.wp-big:not(.open) .wp-pb-head .wp-chip-hide{left:8px;}
   .wp-pblock.wp-big:not(.open) .wp-pb-head .wp-chip-del{left:26px;}
-  .wp-cellwrap.wp-timed textarea{min-height:24px;}
+  /* v325.3: in a timed block the notes box only takes the room left under the jobs, so a job
+     started low down (Weekly Finance at 8am) never stretches the row past its three hours.
+     Ash: "Why is that tiny little slot showing in 6-9am now? It should just be the 3 slots." */
+  .wp-cellwrap.wp-timed textarea{min-height:0;flex:1 1 0;}
   .wp-chip-len{position:absolute;left:0;right:0;bottom:-3px;height:9px;cursor:ns-resize;touch-action:none;
     display:flex;align-items:center;justify-content:center;}
   .wp-chip-len::after{content:"";width:22px;height:3px;border-radius:2px;background:var(--ink-faint);opacity:0;transition:opacity .12s;}
