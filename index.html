@@ -1477,7 +1477,12 @@
   .wp-pblock.wp-big:not(.open) .wp-pb-head .wp-chip-hide,.wp-pblock.wp-big:not(.open) .wp-pb-head .wp-chip-del{top:auto;bottom:6px;}
   .wp-cellchip.wp-sized.wp-big{justify-content:flex-start;align-items:flex-start;padding-top:7px;padding-right:52px;}
   .wp-pblock.wp-big:not(.open) .wp-pb-head{padding-right:52px;}
-  table.wp-grid .wp-cellchip.wp-sized.wp-big .wp-chip-title{margin-right:44px;}   /* beats the 5- and 7-day chip padding */   /* v328.5: the name never runs under the 2h 30 badge */
+  table.wp-grid .wp-cellchip.wp-sized.wp-big .wp-chip-title{margin-right:44px;}   /* beats the 5- and 7-day chip padding */
+  /* v328.8: Ash — "why is the text formatting different each time?" One look for every job's name:
+     a long job shows its length by its size, not by louder text; lunch matches too */
+  table.wp-grid .wp-cellchip.wp-sized.wp-big span.wp-chip-title,
+  table.wp-grid .wp-pblock.wp-big:not(.open) .wp-pb-name,
+  table.wp-grid .wp-brk-name{font-size:12.5px;font-weight:600;}   /* v328.5: the name never runs under the 2h 30 badge */
   .wp-cellchip.wp-sized.wp-big .wp-chip-grip{top:auto;bottom:7px;}
   /* v325.3: in a timed block the notes box only takes the room left under the jobs, so a job
      started low down (Weekly Finance at 8am) never stretches the row past its three hours.
