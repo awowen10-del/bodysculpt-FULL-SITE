@@ -2307,12 +2307,15 @@
   tr.wp-grid-brk td.wp-daycell{background:rgba(var(--green-rgb),.035);}
   tr.wp-grid-brk .wp-rl b{color:var(--green);}
   .wp-appt.wp-break{background:rgba(var(--green-rgb),.10);background-image:none;border-left-color:var(--green);color:var(--ink);}
-  .wp-brk-main{display:flex;align-items:center;gap:6px;min-width:0;flex:1;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;}
-  .wp-brk-main:hover .wp-appt-n{text-decoration:underline;text-underline-offset:2px;}
+  .wp-brk-main{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;flex:1;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+  .wp-brk-top{display:flex;align-items:center;gap:6px;min-width:0;}
+  .wp-brk-name{font-weight:700;font-size:13px;white-space:nowrap;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;}
+  .wp-brk-time{font-size:11.5px;font-weight:600;color:var(--ink-faint);font-variant-numeric:tabular-nums;padding-left:19px;}
+  .wp-brk-main:hover .wp-brk-name{text-decoration:underline;text-underline-offset:2px;}
   .wp-brk-main:focus-visible{outline:none;box-shadow:var(--focus);border-radius:4px;}
   .wp-brk-ic{width:13px;height:13px;flex:none;color:var(--green);}
   .wp-brk-note{font-size:11px;font-weight:600;color:var(--ink-faint);margin-left:4px;white-space:nowrap;}
-  .wp-brk-clash{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--amber);margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .wp-brk-clash{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--amber);margin-left:auto;white-space:nowrap;flex:none;}
   .wp-brk-clash .ic{width:12px;height:12px;flex:none;}
   .wp-appt.wp-break.wp-brk-clashing{border-left-color:var(--amber);box-shadow:inset 0 0 0 1px rgba(var(--amber-rgb),.45);}
   /* the + to add a job here */
@@ -5321,12 +5324,13 @@ function wpBreakClash(e){
 function wpBreakChipHtml(e, h){
   const done = wpCalIsDone(e), clash = wpBreakClash(e);
   const span = wpCalTime(e) + "–" + wpHm(e.to);
-  const note = clash.length ? `<span class="wp-brk-clash" title="Move it or skip it today"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>Clashes with ${wpEsc(clash[0].title)}</span>`
-    : "";   // v327.2: a moved break says so by its time; a label only squeezed its name
+  // v327.3: the name comes first and is never cut; the warning is one short word (the meeting
+  // it clashes with is in the hover), and the time sits under the name when there is room
+  const note = clash.length ? `<span class="wp-brk-clash" title="Clashes with ${wpEsc(clash[0].title)}. Move it or skip it today"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>Clash</span>` : "";
   return `<span class="wp-appt wp-break${done ? " wp-appt-done" : ""}${clash.length ? " wp-brk-clashing" : ""}${h > 1 ? " wp-appt-tall" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
     title="Lunch + Neli walk, ${wpEsc(span)}. Click the words to move it or skip it today">
     <button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not taken after all" : "Taken"}" aria-label="${done ? "Untick" : "Tick off"} lunch and Neli walk" onclick="wpCalToggleDone(event,'${e.id}')"><svg class="ic"><use href="#ic-check"/></svg></button>
-    <button type="button" class="wp-brk-main" onclick="wpOpenBreakPopup('${e.dayKey}', this)"><svg class="ic wp-brk-ic" aria-hidden="true"><use href="#ic-walk"/></svg><span class="wp-appt-t">${wpEsc(span)}</span><span class="wp-appt-n">Lunch + Neli walk</span>${note}</button>
+    <button type="button" class="wp-brk-main" onclick="wpOpenBreakPopup('${e.dayKey}', this)"><span class="wp-brk-top"><svg class="ic wp-brk-ic" aria-hidden="true"><use href="#ic-walk"/></svg><span class="wp-brk-name">Lunch + Neli walk</span>${note}</span>${h > 1 ? `<span class="wp-brk-time">${wpEsc(span)}</span>` : ""}</button>
   </span>`;
 }
 const wpHm12 = (tm) => { const [h, m] = tm.split(":").map(Number); return ((h % 12) || 12) + (m ? "." + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); };
