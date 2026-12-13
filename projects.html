@@ -477,6 +477,12 @@
   .pb-col.over{border-color:var(--pa);background:rgba(var(--pa-rgb),.05);}
   .pb-colh{display:flex;align-items:center;gap:8px;padding:12px 12px 10px;border-bottom:1px solid var(--line);cursor:grab;}
   /* v320: a stage can be dragged by its header. The one in the air fades; a bar shows where it lands. */
+  /* the same ⠿ grip the weekly grid's jobs carry; the name box is only as wide as the name,
+     so the bare header beside it is something to grab as well */
+  .pb-grip{color:var(--ink-faint);font-size:12px;line-height:1;flex:none;user-select:none;opacity:.5;
+    width:12px;text-align:center;margin-right:-2px;}
+  .pb-colh:hover .pb-grip{opacity:.9;}
+  .pb-colh .pb-coln{flex:0 1 auto;field-sizing:content;min-width:40px;margin-right:auto;}
   .pb-col.coldrag{opacity:.45;}
   .pb-col.ins-before{box-shadow:-8px 0 0 -5px var(--pa);}
   .pb-col.ins-after{box-shadow:8px 0 0 -5px var(--pa);}
@@ -1587,6 +1593,7 @@ function colHtml(p, c) {
     .sort((a, b) => (a.order || 0) - (b.order || 0));
   return '<section class="pb-col" data-col="' + esc(c.id) + '">' +
     '<div class="pb-colh" data-colgrab="' + esc(c.id) + '" title="Drag to move this stage">' +
+      '<span class="pb-grip" aria-hidden="true">⠿</span>' +
       '<input class="pb-coln" value="' + esc(c.name) + '" data-rename="' + esc(c.id) + '" maxlength="60" aria-label="Stage name">' +
       '<span class="pb-cnt">' + steps.length + '</span>' +
       // v215: a step can be added at the TOP as well as the bottom. Ash, with eleven cards
