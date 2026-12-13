@@ -134,7 +134,7 @@ const js = WEEKLY.slice(WEEKLY.indexOf("<script>", WEEKLY.indexOf("</style>")) +
     "appointments are drawn per cell, and the Notes row is left alone");
   assert.ok(/const calU = \(rk === "notes" \|\| !wpBlockHalves\(rk\)\) \? \[\] : wpCalUnits\(dk, rk\);/.test(WEEKLY),
     "…and in a timed block, at the time it starts");
-  assert.ok(/<div class="wp-cellwrap(?:\$\{timed\})?">(?:\$\{pad\})?\$\{appts\}\$\{chips/.test(WEEKLY),
+  assert.ok(/<div class="wp-cellwrap(?:\$\{timed\})?">(?:\$\{hint\})?(?:\$\{pad\})?\$\{appts\}\$\{chips/.test(WEEKLY),
     "…ABOVE the tasks: you should see the wall before the space");
   const style = styleOf(WEEKLY);
   assert.ok(/\.wp-appt\{[\s\S]{0,320}?cursor:default/.test(style), "an appointment cannot be picked up");
