@@ -50,23 +50,26 @@ env.wpSetStart("1-3:tue", "buffer:b1", 0);
 assert.ok(!("1-3:tue|buffer:b1" in env.plan().starts), "the top is not stored");
 
 // ---------- laying a block out ----------
+// v325: the layout also says where each job sits (tops, lens), for drawing meetings among them;
+// these checks are about the gaps and the end, as they always were
+const lay = (...a) => { const r = env.wpCellLayout(...a); return { gaps: r.gaps, end: r.end }; };
 const U = (ref) => ({ kind: "chip", ref });
 // nothing pinned: exactly the old stacking
-assert.deepStrictEqual(env.wpCellLayout([U("buffer:a"), U("buffer:b")], "1-3:tue", 0), { gaps: [0, 0], end: 2 },
+assert.deepStrictEqual(lay([U("buffer:a"), U("buffer:b")], "1-3:tue", 0), { gaps: [0, 0], end: 2 },
   "no starts: jobs stack from the top as they always have");
 // the screenshot: one job, moved to 2pm
 env.wpSetStart("1-3:tue", "buffer:a", 4);
-assert.deepStrictEqual(env.wpCellLayout([U("buffer:a")], "1-3:tue", 0), { gaps: [4], end: 5 }, "a job at 2pm leaves 12 – 2 free above it");
+assert.deepStrictEqual(lay([U("buffer:a")], "1-3:tue", 0), { gaps: [4], end: 5 }, "a job at 2pm leaves 12 – 2 free above it");
 // a pinned job never overlaps the one above it — it goes after it instead
 env.wpSetStart("1-3:tue", "buffer:b", 1);
-assert.deepStrictEqual(env.wpCellLayout([U("buffer:long"), U("buffer:b")], "1-3:tue", 0), { gaps: [0, 0], end: 4 },
+assert.deepStrictEqual(lay([U("buffer:long"), U("buffer:b")], "1-3:tue", 0), { gaps: [0, 0], end: 4 },
   "a 1.5 hour job above means the next can't start until it ends");
 // a job running on from the block above takes the top
 env.wpSetStart("1-3:tue", "buffer:b", 0);
-assert.deepStrictEqual(env.wpCellLayout([U("buffer:b")], "1-3:tue", 2), { gaps: [0], end: 3 }, "room taken from above comes first");
+assert.deepStrictEqual(lay([U("buffer:b")], "1-3:tue", 2), { gaps: [0], end: 3 }, "room taken from above comes first");
 // a project block, keyed by its project
 env.wpSetStart("1-3:tue", "pblock:p1", 2);
-assert.deepStrictEqual(env.wpCellLayout([{ kind: "block", pid: "p1", steps: [] }], "1-3:tue", 0), { gaps: [2], end: 4 },
+assert.deepStrictEqual(lay([{ kind: "block", pid: "p1", steps: [] }], "1-3:tue", 0), { gaps: [2], end: 4 },
   "a project block starts where it is put, and keeps its own length");
 
 // ---------- it saves with the grid, and the store keeps only good ones ----------

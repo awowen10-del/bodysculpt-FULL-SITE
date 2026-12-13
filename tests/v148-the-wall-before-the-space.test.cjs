@@ -123,14 +123,19 @@ const js = WEEKLY.slice(WEEKLY.indexOf("<script>", WEEKLY.indexOf("</style>")) +
   assert.ok(/band: allDay \? "" : wpCalBandOf\(at\)/.test(js), "an all-day thing has no block, and is loose too");
 
   /* ============ 4. it reads as a wall, not as a task ============ */
-  assert.ok(/const appts = rk === "notes" \? "" : wpCalChipsHtml\(dk, rk\);/.test(WEEKLY),
+  // v325: in a timed block a meeting is drawn among the jobs at its own time (wpCalUnits);
+  // the old list above the jobs is kept for any block without hours
+  assert.ok(/const appts = rk === "notes" \? "" : calU\.length \? "" : wpCalChipsHtml\(dk, rk\);/.test(WEEKLY),
     "appointments are drawn per cell, and the Notes row is left alone");
+  assert.ok(/const calU = \(rk === "notes" \|\| !wpBlockHalves\(rk\)\) \? \[\] : wpCalUnits\(dk, rk\);/.test(WEEKLY),
+    "…and in a timed block, at the time it starts");
   assert.ok(/<div class="wp-cellwrap(?:\$\{timed\})?">(?:\$\{pad\})?\$\{appts\}\$\{chips/.test(WEEKLY),
     "…ABOVE the tasks: you should see the wall before the space");
   const style = styleOf(WEEKLY);
   assert.ok(/\.wp-appt\{[\s\S]{0,320}?cursor:default/.test(style), "an appointment cannot be picked up");
   assert.ok(!/draggable/.test(/\.wp-appt[\s\S]{0,400}/.exec(style)[0]), "…it is not draggable");
-  const chipHtml = /function wpCalChipsHtml\([\s\S]*?\n\}/.exec(js)[0];
+  // v325: the chip itself is drawn by wpCalChipHtml, for the block and for the old list alike
+  const chipHtml = /function wpCalChipHtml\([\s\S]*?\n\}/.exec(js)[0];
   // v323: Ash asked to tick calendar events off, so its one click is the tick, and only that
   assert.ok(!/draggable|ondrag|wpChip/.test(chipHtml), "…and carries no drag or chip machinery at all");
   assert.ok((chipHtml.match(/onclick=/g) || []).length === 1 && /onclick="wpCalToggleDone\(/.test(chipHtml),

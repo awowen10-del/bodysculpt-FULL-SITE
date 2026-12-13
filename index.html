@@ -2289,8 +2289,9 @@
   .wp-appt{font-size:12px;padding:5px 8px;border-radius:4px 8px 8px 4px;border-left:3px solid var(--ink-dim);color:var(--ink);
     background:repeating-linear-gradient(135deg,rgba(var(--ink-faint-rgb),.10) 0 6px,rgba(var(--ink-faint-rgb),.04) 6px 12px);}
   /* v323: as tall as it lasts, with a tick; ticked, it fades and is struck through like a job */
-  .wp-appt-tall{align-items:flex-start;flex-wrap:wrap;align-content:flex-start;}
-  .wp-appt-tall .wp-appt-n{white-space:normal;flex-basis:100%;padding-left:23px;}
+  /* v325: time and name on one line at the top, however tall; it sits among the jobs like one */
+  .wp-appt-tall{align-items:flex-start;}
+  .wp-cellchips > .wp-appt{flex-shrink:0;box-sizing:border-box;min-height:26px;}
   .wp-appt-tick{flex:none;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--ink-faint);background:var(--card);
     display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:transparent;}
   .wp-appt-tick .ic{width:11px;height:11px;color:inherit;}
@@ -4251,19 +4252,26 @@ function wpSetStart(cellKey, key, n){
 // How a timed block's jobs sit: each starts at its own start, or straight after the one above,
 // whichever is later. `before` is the room taken at the top by a job running on from above.
 // Returns the gap (in half hours) to leave above each unit, and where the last one ends.
-function wpCellLayout(units, cellKey, before){
+// v325: `busy` = fixed times in this block that jobs flow round, [[fromHalf, toHalf], …] —
+// the calendar's meetings. A job that would overlap one starts after it instead.
+function wpCellLayout(units, cellKey, before, busy){
   const slot = String(cellKey).split(":")[0];
+  const fixed = (busy || []).slice().sort((a,b)=>a[0]-b[0]);
+  const clear = (top, len)=>{ for(const [s,e] of fixed) if(top < e && top + len > s) top = e; return top; };
   let cur = before || 0;
+  const tops = [], lens = [];
   const gaps = units.map(u=>{
     const len = u.kind === "block" ? Math.min(wpLenOf(wpBlockLenKey(u.pid, cellKey)), wpSpanMax(slot))
       : ((wpResolveRef(u.ref) || {}).source === "project-worked" ? 0 : wpShownLen(u.ref, slot));
-    if(!len) return 0;
-    const top = Math.max(cur, wpStartOf(cellKey, wpUnitKey(u, cellKey)));
+    if(!len){ tops.push(cur); lens.push(0); return 0; }
+    const top = clear(Math.max(cur, wpStartOf(cellKey, wpUnitKey(u, cellKey))), len);
     const gap = top - cur;
     cur = top + len;
+    tops.push(top); lens.push(len);
     return gap;
   });
-  return { gaps, end: cur };
+  const end = fixed.reduce((m, b)=>Math.max(m, b[1]), cur);
+  return { gaps, end, tops, lens };
 }
 // Which half hour of a timed block a pointer is over (0 = the top), or -1 off a timed block.
 function wpHalfAt(ev, cellKey){
@@ -5384,7 +5392,7 @@ function wpSpillLayout(){
     if(!carry) return;
     const tdBottom = td.getBoundingClientRect().bottom;
     const want = nextTd.getBoundingClientRect().top + 6 + carry * WP_HALF_PX - 4;
-    const chips = [...box.querySelectorAll(":scope > .wp-cellchip, :scope > .wp-pblock")];
+    const chips = [...box.querySelectorAll(":scope > .wp-cellchip, :scope > .wp-pblock, :scope > .wp-appt")];
     const cross = chips.find(c=>{ const r = c.getBoundingClientRect(); return r.top < tdBottom && r.bottom > tdBottom; }) || chips[chips.length-1];
     if(cross){
       const last = chips[chips.length-1].getBoundingClientRect().bottom;
@@ -5397,7 +5405,7 @@ function wpSpillLayout(){
   // 5-8." A row is as tall as its busiest day, so a block whose jobs take all of its hours is
   // stretched to the bottom of its row — full looks full.
   document.querySelectorAll("td[data-full]").forEach(td=>{
-    const chips = [...td.querySelectorAll(".wp-cellchips > .wp-cellchip, .wp-cellchips > .wp-pblock")];
+    const chips = [...td.querySelectorAll(".wp-cellchips > .wp-cellchip, .wp-cellchips > .wp-pblock, .wp-cellchips > .wp-appt")];
     const last = chips[chips.length-1];
     if(!last) return;
     // a full block has no room for its notes box; one with words in it keeps it
@@ -6319,19 +6327,41 @@ function wpCalHalves(e){
 const wpHm = (d) => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 // the timed events of a day that count as a job to do: in a block, not all day
 const wpCalJobs = (dayKey) => (wpCalEvents || []).filter((e) => e.dayKey === dayKey && e.band && !e.allDay);
+/* v325: where a meeting sits in its block, in half hours from the top, and how many it fills
+   there. One that runs past the block's end into the gap before the next block stops at the
+   edge (the edge IS that time: 11:30 – 12 is not drawn); one that runs into the next block
+   hangs down into it, the way a long job does. Ash: "It should be showing on the 3rd row in
+   that block and going into the next block". */
+function wpCalUnits(dayKey, band){
+  const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===band);
+  const halves = wpBlockHalves(band);
+  if(!b || !halves) return [];
+  const next = wpNextBand(band), gap = next ? next.gap : 0;
+  return wpCalIn(dayKey, band).filter(e=>!e.allDay).map(e=>{
+    const from = e.at.getHours() + e.at.getMinutes() / 60;
+    const start = Math.max(0, Math.min(halves - 1, Math.floor((from - b[1]) * 2 + 1e-9)));
+    let end = start + wpCalHalves(e);
+    if(end > halves) end = (next && end - halves - gap > 0) ? end - gap : halves;
+    return { e, start, len: Math.max(1, end - start) };
+  }).sort((x, y)=>x.start - y.start);
+}
+const wpCalBusy = (dayKey, band) => wpCalUnits(dayKey, band).map(a=>[a.start, a.start + a.len]);
 function wpCalChipsHtml(dayKey, band) {
   const evs = wpCalIn(dayKey, band);
   if (!evs.length) return "";
-  return `<div class="wp-appts">${evs.map(e => {
-    const h = wpCalHalves(e), done = wpCalIsDone(e);
+  return `<div class="wp-appts">${evs.map(e => wpCalChipHtml(e, wpCalHalves(e))).join("")}</div>`;
+}
+function wpCalChipHtml(e, h) {
+  {
+    const done = wpCalIsDone(e);
     const span = !e.allDay && e.to instanceof Date && !isNaN(e.to) && e.to > e.at ? wpCalTime(e) + "–" + wpHm(e.to) : wpCalTime(e);
     const tick = e.id && !e.allDay
       ? `<button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not done after all" : "Done"}" aria-label="${done ? "Untick" : "Tick off"} ${wpEsc(e.title)}" onclick="wpCalToggleDone(event,'${wpEsc(e.id)}')"><svg class="ic"><use href="#ic-check"/></svg></button>`
       : `<svg class="ic"><use href="#ic-calendar"/></svg>`;
-    return `<span class="wp-appt${done ? " wp-appt-done" : ""}${h > 1 ? " wp-appt-tall" : ""}" title="${wpEsc(e.title)}, ${wpEsc(span)} — from your calendar"${h > 1 ? ` style="height:${h * WP_HALF_PX - 4}px"` : ""}
+    return `<span class="wp-appt${done ? " wp-appt-done" : ""}${h > 1 ? " wp-appt-tall" : ""}" title="${wpEsc(e.title)}, ${wpEsc(span)} — from your calendar" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
       >${tick}<span class="wp-appt-t">${wpEsc(span)}</span
       ><span class="wp-appt-n">${wpEsc(e.title)}</span></span>`;
-  }).join("")}</div>`;
+  }
 }
 function wpCalLooseHtml(dayKey) {
   const evs = wpCalLoose(dayKey);
@@ -6520,7 +6550,7 @@ function renderWeeklyPlan(){
     (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).forEach(([rk])=>{
       const key = rk + ":" + dk, halves = wpBlockHalves(rk);
       // v319: a job can start part-way down, so what a block uses is where its last job ends
-      const used = wpCellLayout(wpGridUnits(gridPlacements[key]||[], dk, key).filter(u=>!u.hidden), key, carry).end, next = wpNextBand(rk);
+      const used = wpCellLayout(wpGridUnits(gridPlacements[key]||[], dk, key).filter(u=>!u.hidden), key, carry, wpCalBusy(dk, rk)).end, next = wpNextBand(rk);
       const out = used > halves && next ? Math.max(0, used - halves - next.gap) : 0;
       // spill: something hangs into the next block; ending in the gap before it is just "full"
       flow[key] = { carryIn: carry, used, halves, spill: out > 0, over: used > halves && !next };
@@ -6542,11 +6572,27 @@ function renderWeeklyPlan(){
       // v318: the end-of-week review is a job on Sunday 6 – 9, first in the block — it opens the review
       const revJob = key === WP_REVIEW_CELL ? wpReviewJobHtml() : "";
       // v319: the room left above a job that starts part-way down is a spacer, one half hour a step
-      const lay = wpBlockHalves(rk) ? wpCellLayout(units, key, (flow[key] || {}).carryIn || 0) : null;
-      const chips = revJob + units.map((u, i)=>{
-        const g = lay ? lay.gaps[i] : 0;
-        return (g ? `<div class="wp-gapfill" style="height:${g * WP_HALF_PX - 4}px" aria-hidden="true"></div>` : "") + unitHtml(u);
-      }).join("");
+      // v325: a calendar meeting sits at its own time in the block, and the jobs flow round it
+      const calU = (rk === "notes" || !wpBlockHalves(rk)) ? [] : wpCalUnits(dk, rk);
+      const carryIn = (flow[key] || {}).carryIn || 0;
+      const lay = wpBlockHalves(rk) ? wpCellLayout(units, key, carryIn, calU.map(a=>[a.start, a.start + a.len])) : null;
+      let chips;
+      if(lay && calU.length){
+        const placed = units.map((u, i)=>({ top: lay.tops[i], len: lay.lens[i], html: unitHtml(u), o: 1 }))
+          .concat(calU.map(a=>({ top: a.start, len: a.len, html: wpCalChipHtml(a.e, a.len), o: 0 })))
+          .sort((a, b)=>a.top - b.top || a.o - b.o);
+        let at = carryIn;
+        chips = revJob + placed.map(x=>{
+          const g = x.top - at;
+          at = Math.max(at, x.top + x.len);
+          return (g > 0 ? `<div class="wp-gapfill" style="height:${g * WP_HALF_PX - 4}px" aria-hidden="true"></div>` : "") + x.html;
+        }).join("");
+      } else {
+        chips = revJob + units.map((u, i)=>{
+          const g = lay ? lay.gaps[i] : 0;
+          return (g ? `<div class="wp-gapfill" style="height:${g * WP_HALF_PX - 4}px" aria-hidden="true"></div>` : "") + unitHtml(u);
+        }).join("");
+      }
       // v310: "2 projects" is a warning about the slot, so it sits by the slot's time in the
       // 1-day view, and carries a warning sign everywhere
       const nBlocks = units.filter(u=>u.kind === "block" && !u.hidden && !wpUnitDone(u, dk)).length;   // a finished project is not a second one
@@ -6555,7 +6601,9 @@ function renderWeeklyPlan(){
       const txt = (p.timeBlocks[rk]&&p.timeBlocks[rk][dk])||"";
       // v148: what is already committed goes in FIRST, above the tasks — you should see the
       // wall before you see the space. It is display only: it never enters placements.
-      const appts = rk === "notes" ? "" : wpCalChipsHtml(dk, rk);
+      // (v325: in a timed block they are drawn among the jobs above, so not here as well)
+      const appts = rk === "notes" ? "" : calU.length ? "" : wpCalChipsHtml(dk, rk);
+      const hasAppts = calU.length > 0 || !!appts;
       // v217: a one-off task, typed straight into the block it belongs in. The Notes row is
       // free text and has no tasks in it, so it gets no button.
       const quickAdd = rk==="notes" ? "" :
@@ -6573,7 +6621,7 @@ function renderWeeklyPlan(){
       void fillCls; void fillTip;
       const fill = "";
       // v310: in the 1-day view an empty slot shrinks to one line instead of holding its hours
-      const emptySlot = wpDayCount === 1 && !units.length && !revJob && !appts && !txt.trim() && !fl.carryIn;
+      const emptySlot = wpDayCount === 1 && !units.length && !revJob && !hasAppts && !txt.trim() && !fl.carryIn;
       const timed = emptySlot ? ` wp-slot-empty` : halves ? ` wp-timed" style="min-height:${halves * WP_HALF_PX + 14}px` : "";
       // v306: the room at the top taken by a job running on from the block above, and a block
       // whose jobs run on lets them hang down into the next one rather than growing its row
