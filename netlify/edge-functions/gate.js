@@ -82,6 +82,9 @@ export default async (req, context) => {
   // v312: GHL's Member journey asks for a welcome card here. Same deal: the function checks
   // its own key (WELCOME_CARD_SECRET) and 404s without it.
   if (path === "/.netlify/functions/welcome-card") return context.next();
+  // v340: a coach's private filming list (/film/<coach>/<key>). The coach has no password; the
+  // function checks its own key and 404s without it, and hands out that coach's shots only.
+  if (path.startsWith("/film/") || path.startsWith("/.netlify/functions/coach-film/")) return context.next();
 
   if (path === "/login" && req.method === "POST") {
     const form = await req.formData().catch(() => null);

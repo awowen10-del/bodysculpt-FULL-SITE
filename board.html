@@ -212,6 +212,9 @@
   .who{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
     color:#fff;background:var(--orange);border-radius:var(--r-pill);padding:4px 12px;}
   .who.grace{background:var(--blue);}
+  .linkrow{display:flex;align-items:center;gap:12px;margin:-4px 0 var(--sp-4);}
+  .linkrow .abtn{flex:0 0 auto;}
+  .linkrow span{font-size:13px;color:var(--ink-dim);line-height:1.35;}
   .pickwho{display:inline-flex;gap:4px;}
   .pickwho .abtn{min-height:34px;padding:5px 12px;font-size:13px;}
   .pickwho .abtn[aria-pressed="true"][data-coach="ash"]{border-color:var(--orange);color:var(--orange);font-weight:700;}
@@ -219,7 +222,7 @@
 </style>
 </head>
 <body>
-<!-- build v339 · content-board -->
+<!-- build v340 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
@@ -519,6 +522,9 @@ function filmView() {
   const scriptShown = new Set();
   let h = `<div class="whobar" role="group" aria-label="Whose list">` +
     [["", "Everyone"], ...Object.entries(COACH)].map(([k, l]) => `<button type="button" class="abtn" data-who="${k}" aria-pressed="${who === k}">${l}</button>`).join("") + `</div>`;
+  // v340: the coach's own link: their list only, no password, none of the dashboard
+  if (who && who !== "ash") h += `<div class="linkrow"><button type="button" class="abtn" data-link="${who}">Copy ${COACH[who]}’s link</button>` +
+    `<span>Send her this. It opens her filming list and nothing else, with no password.</span></div>`;
   const start = h.length;
   for (const [where, name] of GROUPS) {
     const here = ps.filter((p) => p.shots.some((s) => s.where === where));
@@ -621,6 +627,14 @@ document.addEventListener("click", (e) => {
   }
   if (t.dataset.remove) { openId = null; return send({ action: "remove", post: t.dataset.remove }); }
   if (t.hasAttribute("data-none")) return;
+  if (t.dataset.link) {
+    const l = t.dataset.l = t.dataset.l || t.textContent;
+    fetch(API + "?link=" + encodeURIComponent(t.dataset.link), { credentials: "same-origin", cache: "no-store" }).then((r) => r.json())
+      .then((j) => { if (!j.ok) throw 0; return navigator.clipboard.writeText(j.link); })
+      .then(() => { t.textContent = "Copied"; t.classList.add("ok"); setTimeout(() => { t.textContent = l; t.classList.remove("ok"); }, 1600); },
+        () => { t.textContent = "Try again"; });
+    return;
+  }
   if (t.dataset.coach) return send({ action: "coach", post: t.dataset.post, coach: t.dataset.coach });
   if (t.dataset.who != null && !t.dataset.coach) { setWho(t.dataset.who); return go("film"); }
   if (t.dataset.swap) return swap(t);
