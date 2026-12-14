@@ -12,6 +12,7 @@
 // it already had one. An undated step is not handed a deadline.
 import { lastWeekEnding, numbersText } from "./weekly-numbers.js";
 import { chatsText, bookText, withScore, withChange } from "./bot-chats.js";
+import { FINANCE_TOOLS, financeTool, undoFinance, isFinanceTool } from "./finance-tools.js";
 
 export const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const UNDO_KEEP = 20;
@@ -81,6 +82,7 @@ export const TOOLS = [
     ashSaidYes: { type: "boolean", description: "True only if Ash said yes to these exact words" },
   }, ["where", "oldText", "newText", "why", "ashSaidYes"])),
   tool("undo_last_change", "Puts back the last change made through Grok. Say what was undone.", obj({})),
+  ...FINANCE_TOOLS,
 ];
 
 export const INSTRUCTIONS = "Ash's Bodysculpt dashboard. He talks to you, often out loud on his phone, so keep replies short and spoken. "
@@ -96,7 +98,9 @@ export const INSTRUCTIONS = "Ash's Bodysculpt dashboard. He talks to you, often 
   + "When a change tool says it is not done yet, read it to him and wait for a clear yes before calling it again with confirmed true. To save him saying yes over and over, you may read out a section's changes together, and one yes covers everything you read out. "
   + "When he has done what he can on a step today but it isn't finished, use done_for_today with the day he will carry on: it counts as done today and the step moves. Only tick_step finishes a step. "
   + "When you say what he got done, count the jobs marked done for today as done on that day, and say which are still carrying on. "
-  + "Never set confirmed true on your own say-so. Never say something is saved until the tool says so. If he says undo, use undo_last_change.";
+  + "Never set confirmed true on your own say-so. Never say something is saved until the tool says so. If he says undo, use undo_last_change. "
+  + "When he asks about money, the Finance page, a statement, a category, a pot or a debt: use get_finances, and get_finance_transactions when a single line needs changing. "
+  + "Import, categories, debts, pots and notes follow the same yes-then-confirmed rule. A deleted transaction stays stored so the next statement does not bring it back.";
 
 class Say extends Error {}
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
@@ -844,12 +848,15 @@ export async function callTool(name, a, api, today) {
               row: { title: op.item.title, kind: "training", done: false, tgt: { m: "trainingDone", k: ds.length > 1 ? op.id + ":" + d : op.id } } })), "training:" + op.id);
           }
         }
+        else if (op && typeof op.k === "string" && op.k.startsWith("fin")) await undoFinance(api, op);
         else await api.stepLink({ projectId: op.projectId, stepId: op.stepId, ...op.fields });
       }
       await api.undoSave(stack);
       return "Undone: " + last.label + ".";
     }
-    default: throw new Say("Unknown tool.");
+    default:
+      if (isFinanceTool(name)) return financeTool(name, a, api, today);
+      throw new Say("Unknown tool.");
   }
 }
 
@@ -870,7 +877,7 @@ export async function handleRpc(msg, api, today) {
       const name = msg.params && msg.params.name;
       if (!TOOLS.some((t) => t.name === name)) return fail(-32602, "Unknown tool");
       try { return text(await callTool(name, msg.params.arguments, api, today)); }
-      catch (e) { return text(e instanceof Say ? e.message : "That didn't work, and nothing was confirmed as saved. Check the dashboard before trying again.", true); }
+      catch (e) { return text((e instanceof Say || (e && e.name === "Say")) ? e.message : "That didn't work, and nothing was confirmed as saved. Check the dashboard before trying again.", true); }
     }
     default: return fail(-32601, "Method not found");
   }
