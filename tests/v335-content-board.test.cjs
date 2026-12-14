@@ -96,5 +96,19 @@ const path = require("path");
     assert.ok(!r.board.waiting.some((w) => w.id === "a2"), "oldest dropped first");
     assert.equal(r.board.waiting[r.board.waiting.length - 1].id, "x11");
   }
-  console.log("v335 content board: OK");
+  // v338: who films it. Ash or Grace only; a reload of the week keeps Ash's pick; a swap keeps it
+  {
+    let [st, r] = await call({ action: "load", week: "2026-12-28", posts: [{ id: "q1", stage: "attract", shots: [{ id: "s1", what: "x", where: "gym" }] }],
+      waiting: [{ id: "q2", stage: "attract", shots: [{ id: "s1", what: "y", where: "gym" }] }] });
+    assert.equal(r.board.posts[0].coach, "");
+    [st] = await call({ action: "coach", post: "q1", coach: "dan" });
+    assert.equal(st, 400, "only Ash or Grace");
+    [st, r] = await call({ action: "coach", post: "q1", coach: "grace" });
+    assert.equal(r.board.posts[0].coach, "grace");
+    [, r] = await call({ action: "load", week: "2026-12-28", posts: [{ id: "q1", stage: "attract", coach: "ash", shots: [{ id: "s1", what: "x", where: "gym" }] }] });
+    assert.equal(r.board.posts[0].coach, "grace", "Ash's pick stays over a reload");
+    [, r] = await call({ action: "swap", post: "q1", today: "2026-12-28" });
+    assert.equal(r.board.posts[0].id, "q2"); assert.equal(r.board.posts[0].coach, "grace", "the swap-in keeps the coach");
+  }
+  console.log("v335/v338 content board: OK");
 })().catch((e) => { console.error(e); process.exit(1); });

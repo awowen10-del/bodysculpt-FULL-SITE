@@ -17,7 +17,7 @@
 //   v331: no plan dates. The dashboard's job cards say which day is words, film, edit and
 //   schedule; the board doesn't repeat them, and opens on the first stage with work left.
 //   A pack that still sends `plan` is fine: it is ignored.
-// post  { id, n, from ("pack"|"ash"), stage, funny, use_by, use_from, hook, effort, thumb, title, kind, shots[], script,
+// post  { id, n, from ("pack"|"ash"), coach ("ash"|"grace"|""), stage, funny, use_by, use_from, hook, effort, thumb, title, kind, shots[], script,
 //         overlays[], caption, team_ask, consent, go_out, reel_url, edited, scheduled, posted,
 //         removed, changed{field: iso}, addedAt }
 //
@@ -37,6 +37,8 @@ export const KEY = "content-board";
 export const WEEK_KEY = (w) => "content-board-week-" + w;
 export const WHERE = ["gym", "home", "team", "roll"];
 export const STAGES = ["attract", "nurture", "position", "convert"];
+// v338: who films the post's gym and home shots. Ash and Grace for now; "" = not picked (shows as Ash).
+export const COACHES = ["ash", "grace"];
 const MAX_POSTS = 20, MAX_SHOTS = 14, MAX_OVERLAYS = 14, MAX_WAITING = 12;
 const TEXT = { hook: 200, effort: 60, title: 120, kind: 60, what: 240, who: 80, prop: 80, script: 4000, overlay: 240,
                caption: 2200, team_ask: 1500, consent: 300, reel_url: 300 };
@@ -72,6 +74,7 @@ export function cleanPost(p, i) {
     use_from: day(p.use_from),
     hook: clip(p.hook, TEXT.hook),
     effort: clip(p.effort, TEXT.effort),
+    coach: COACHES.includes(p.coach) ? p.coach : "",
     // the cover picture: a small still of the reel it copies, kept inline (about 20 KB)
     thumb: typeof p.thumb === "string" && p.thumb.length <= 150000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.thumb) ? p.thumb : "",
     title: clip(p.title, TEXT.title),
@@ -132,7 +135,7 @@ const trimWaiting = (b, today) => {
    where Ash has changed that field himself on the board, unless `force`. Ticks, removals and
    Ash's own posts are never touched by a reload. */
 const SKILL_FIELDS = ["title", "kind", "script", "caption", "team_ask", "consent", "go_out", "reel_url", "stage", "funny", "use_by",
-  "use_from", "hook", "effort", "thumb"];
+  "use_from", "hook", "effort", "thumb", "coach"];
 export async function load(store, body) {
   const incoming = cleanBoard({ week: body.week, posts: body.posts, waiting: body.waiting });
   if (!incoming.week) throw new Error("week must be a date, the Monday");
@@ -208,6 +211,11 @@ export async function act(store, body) {
       p[f] = clip(body.value, TEXT[f]);
     } else throw new Error("That can't be changed here.");
     mark(p, f);
+  } else if (a === "coach") {
+    const p = post();
+    if (!COACHES.includes(body.coach)) throw new Error("Pick Ash or Grace.");
+    p.coach = body.coach;
+    mark(p, "coach");
   } else if (a === "day") {
     const p = post();
     p.go_out = day(body.date);
@@ -220,6 +228,7 @@ export async function act(store, body) {
     const i = b.posts.indexOf(p);
     b.waiting = b.waiting.filter((w) => w.id !== next.id);
     next.go_out = p.go_out;
+    if (p.coach) next.coach = p.coach;   // the same coach films whatever takes its place
     b.posts[i] = next;
     b.waiting.push({ ...p, removed: false });
     if (b.waiting.length > MAX_WAITING) b.waiting = b.waiting.slice(b.waiting.length - MAX_WAITING);

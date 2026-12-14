@@ -29,7 +29,7 @@
     --orange:#b4471b;--orange-soft:#93380f;--orange-rgb:180,71,27;
     --green:#17804d;--green-rgb:23,128,77;--tint-green:#136540;
     --amber:#96700a;--amber-rgb:150,112,10;--tint-amber:#6f5308;
-    --red:#ab1338;
+    --red:#ab1338;--blue:#6247b5;
     --shadow-rgb:23,27,34;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
@@ -202,10 +202,24 @@
   .actions{display:flex;gap:10px;margin-top:16px;}
   .actions .abtn{flex:1;}
   .top-actions{margin-bottom:16px;}
+
+  /* v338: WHO FILMS IT. Ash or Grace, picked per post; the Film screen can show one coach's list.
+     Ash in the house orange, Grace in blue, so a glance says whose it is. */
+  .whobar{display:flex;gap:6px;margin:0 0 var(--sp-4);}
+  .whobar .abtn{flex:1;font-size:14.5px;min-height:44px;}
+  .whobar .abtn[aria-pressed="true"]{background:var(--ink-strong);border-color:var(--ink-strong);color:#fff;font-weight:600;}
+  .coachrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+  .who{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    color:#fff;background:var(--orange);border-radius:var(--r-pill);padding:4px 12px;}
+  .who.grace{background:var(--blue);}
+  .pickwho{display:inline-flex;gap:4px;}
+  .pickwho .abtn{min-height:34px;padding:5px 12px;font-size:13px;}
+  .pickwho .abtn[aria-pressed="true"][data-coach="ash"]{border-color:var(--orange);color:var(--orange);font-weight:700;}
+  .pickwho .abtn[aria-pressed="true"][data-coach="grace"]{border-color:var(--blue);color:var(--blue);font-weight:700;}
 </style>
 </head>
 <body>
-<!-- build v335 · content-board -->
+<!-- build v338 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
@@ -226,6 +240,13 @@ const VIEWS = ["week", "film", "edit", "schedule"];
 const NAMES = { week: "This week", film: "Film", edit: "Edit", schedule: "Schedule" };
 const GROUPS = [["gym", "In the gym"], ["home", "At home"], ["team", "The team films it"]];
 const QKEY = "content-board-queue";
+const WKEY = "content-board-who";
+const COACH = { ash: "Ash", grace: "Grace" };
+const coachOf = (p) => (p.coach in COACH ? p.coach : "ash");
+const films = (p) => p.shots.some((s) => s.where === "gym" || s.where === "home");   // a coach films it
+let who = "";        // the Film screen: "" everyone, or one coach's list
+try { who = localStorage.getItem(WKEY) || ""; } catch (e) {}
+if (!(who in COACH)) who = "";
 
 let openId = null;   // the post open on its own screen, from a tap on its cover
 let board = null, view = null, adding = false, addWhere = "gym", addStage = "", renderLater = false;
@@ -285,11 +306,20 @@ function late(job) {
     job === "edit" ? !p.edited : job === "schedule" ? !p.scheduled : false));
 }
 
+/* #film-grace opens Grace's list (the Daily Dashboard links there); #film shows everyone */
+function readHash() {
+  const h = (location.hash || "").slice(1);
+  const m = /^film-(\w+)$/.exec(h);
+  if (m && m[1] in COACH) { setWho(m[1]); return "film"; }
+  if (h === "film") setWho("");
+  return VIEWS.includes(h) ? h : "";
+}
+function setWho(c) { who = c in COACH ? c : ""; try { localStorage.setItem(WKEY, who); } catch (e) {} }
 /* v331: the screen it opens on is the first stage with something left to do. The days live on
    the dashboard's job cards, not here, so the board never guesses from a date. */
 function pickView() {
-  const h = (location.hash || "").slice(1);
-  if (VIEWS.includes(h)) return h;
+  const h = readHash();
+  if (h) return h;
   if (!board || !board.week || !active().length) return "week";
   for (const j of ["film", "edit", "schedule"]) if (left(j)[0] > 0) return j;
   return "week";
@@ -305,6 +335,7 @@ function apply(a) {
     if (m) p.overlays[Number(m[1])] = a.value; else p[a.field] = a.value;
   }
   else if (a.action === "day" && p) p.go_out = a.date;
+  else if (a.action === "coach" && p) p.coach = a.coach;
   else if ((a.action === "remove" || a.action === "restore") && p) p.removed = a.action === "remove";
 }
 function send(a, quiet) {
@@ -381,6 +412,12 @@ function shotTick(p, s) {
   return `<label class="tick"><input type="checkbox" data-tick="${esc(p.id)}" data-shot="${esc(s.id)}"${s.done ? " checked" : ""}>` +
     `<span><span class="t">${esc(s.what)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</span></label>`;
 }
+function coachRow(p) {
+  if (!films(p)) return "";
+  const c = coachOf(p);
+  const pick = Object.keys(COACH).map((k) => `<button type="button" class="abtn" data-coach="${k}" data-post="${esc(p.id)}" aria-pressed="${c === k}">${COACH[k]}</button>`).join("");
+  return `<div class="coachrow"><span class="who ${c}">${COACH[c]} films</span><span class="pickwho" role="group" aria-label="Who films it">${pick}</span></div>`;
+}
 function flagTick(p, flag, label) {
   return `<label class="tick big"><input type="checkbox" data-flag="${flag}" data-post="${esc(p.id)}"${p[flag] ? " checked" : ""}>` +
     `<span><span class="t">${label}</span></span></label>`;
@@ -405,7 +442,7 @@ function cost(p) {
   if (mine.length) {
     let e = (p.effort || "").replace(/in a session/i, "in the gym").replace(/on the sofa/i, "at home");
     if (!/\d/.test(e)) e = mine.some((x) => x.where === "gym") ? "in the gym" : "at home";
-    return "You, " + e;
+    return COACH[coachOf(p)] + ", " + e;
   }
   return p.shots.some((x) => x.where === "team") ? "Team films" : "No filming";
 }
@@ -452,6 +489,7 @@ function postView(p) {
     `<div class="psub">${esc(cost(p))}</div></div></div>` +
     `<div class="row-btns">${swap}<button type="button" class="abtn ghost" data-remove="${esc(p.id)}">Remove</button></div>`;
   if (p.consent) h += `<div class="note">${esc(p.consent)}</div>`;
+  if (films(p)) h += `<div class="block">${coachRow(p)}</div>`;
   if (film.length) h += `<div class="block"><div class="bhead"><span class="ctitle">Film</span></div>` + film.map((x) => shotTick(p, x)).join("") + `</div>`;
   if (roll.length) h += `<div class="block"><div class="bhead"><span class="ctitle">Other clips</span></div><ol class="clips">` + roll.map((x) => `<li>${esc(x.what)}</li>`).join("") + `</ol></div>`;
   if (p.script) h += textBlock(p, "script", "Script", p.script, "Copy script");
@@ -475,9 +513,12 @@ function addForm() {
   </form>`;
 }
 function filmView() {
-  const ps = active().sort(byDay);
+  // one coach's list: their gym and home posts; the team's posts stay with Ash, who sends the ask
+  const ps = active().sort(byDay).filter((p) => !who || (films(p) ? coachOf(p) === who : who === "ash"));
   const scriptShown = new Set();
-  let h = "";
+  let h = `<div class="whobar" role="group" aria-label="Whose list">` +
+    [["", "Everyone"], ...Object.entries(COACH)].map(([k, l]) => `<button type="button" class="abtn" data-who="${k}" aria-pressed="${who === k}">${l}</button>`).join("") + `</div>`;
+  const start = h.length;
   for (const [where, name] of GROUPS) {
     const here = ps.filter((p) => p.shots.some((s) => s.where === where));
     if (!here.length) continue;
@@ -485,7 +526,7 @@ function filmView() {
     here.forEach((p) => p.shots.forEach((s) => { if (s.where === where) { t++; if (!s.done) n++; } }));
     h += `<section class="card"><div class="cardhead"><h2 class="chead">${name}</h2>${countTag([n, t])}</div>`;
     for (const p of here) {
-      h += `<div class="post"><div class="ptitle">${esc(p.title)}</div>${kindLine(p)}<div class="block">` +
+      h += `<div class="post">${where !== "team" ? coachRow(p) : ""}<div class="ptitle">${esc(p.title)}</div>${kindLine(p)}<div class="block">` +
         p.shots.filter((s) => s.where === where).map((s) => shotTick(p, s)).join("") + `</div>`;
       const ownShots = p.shots.some((s) => s.where === "gym" || s.where === "home");
       if (p.script && !scriptShown.has(p.id) && (where !== "team" || !ownShots)) {
@@ -498,7 +539,7 @@ function filmView() {
     }
     h += `</section>`;
   }
-  return h || `<section class="card"><p class="empty">Nothing to film.</p></section>`;
+  return h.length > start ? h : h + `<section class="card"><p class="empty">Nothing ${who ? "for " + COACH[who] + " " : ""}to film.</p></section>`;
 }
 function editView() {
   const ps = active().sort(byDay);
@@ -538,7 +579,7 @@ function render() {
   });
   const open = view === "week" && openId && board ? post(openId) : null;
   if (view === "week" && openId && board && !open) openId = null;
-  $("#title").textContent = NAMES[view];
+  $("#title").textContent = view === "film" && who && !open ? COACH[who] + "’s filming" : NAMES[view];
   $("#greet").textContent = board && board.week ? "Week of " + nice(board.week).replace(/^\w+ /, "") : "";
   const main = $("#main");
   if (!board) { main.innerHTML = ""; return; }
@@ -548,7 +589,7 @@ function render() {
 }
 function go(v) {
   view = v; adding = false; openId = null;
-  history.replaceState(null, "", "#" + v);
+  history.replaceState(null, "", "#" + (v === "film" && who ? "film-" + who : v));
   render();
   window.scrollTo(0, 0);
 }
@@ -578,6 +619,8 @@ document.addEventListener("click", (e) => {
   }
   if (t.dataset.remove) { openId = null; return send({ action: "remove", post: t.dataset.remove }); }
   if (t.hasAttribute("data-none")) return;
+  if (t.dataset.coach) return send({ action: "coach", post: t.dataset.post, coach: t.dataset.coach });
+  if (t.dataset.who != null && !t.dataset.coach) { setWho(t.dataset.who); return go("film"); }
   if (t.dataset.swap) return swap(t);
   if (t.dataset.restore) return send({ action: "restore", post: t.dataset.restore });
   if (t.dataset.stage) {
@@ -650,7 +693,7 @@ document.addEventListener("input", (e) => {
   timers[t.dataset.post + t.dataset.field] = setTimeout(() => saveText(t), 900);
 });
 document.addEventListener("focusout", (e) => { const t = e.target; if (t.dataset && t.dataset.field) saveText(t); });
-window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== view) go(h); });
+window.addEventListener("hashchange", () => { const h = readHash(); if (h) go(h); });
 
 load().then(flush);
 </script>

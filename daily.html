@@ -1074,6 +1074,19 @@
   /* v157: stretch, so the two cards share a bottom edge; and no section margin on top of
      the grid gap, so the gap above the calendar is the same gap as everywhere else */
   .day-top{display:block;margin-bottom:var(--sp-4);}
+  /* v338: TO FILM. One button per coach straight to their list on the Content Board. */
+  .film-card{margin:0 0 20px;padding:16px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .film-card[hidden]{display:none;}
+  .film-card .chead{margin:0;}
+  .film-card .fc-btns{display:flex;gap:10px;flex:1;justify-content:flex-end;flex-wrap:wrap;}
+  .film-card a.fc{display:inline-flex;align-items:center;gap:10px;text-decoration:none;min-height:44px;padding:8px 16px;
+    border-radius:var(--r-md);border:1.5px solid var(--line);background:var(--card);color:var(--ink-strong);font-size:14px;font-weight:600;
+    transition:border-color var(--tap),background var(--tap);}
+  .film-card a.fc b{font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12.5px;color:var(--on-accent);border-radius:999px;padding:3px 10px;background:var(--orange);}
+  .film-card a.fc.grace b{background:var(--blue);}
+  .film-card a.fc:hover{border-color:var(--ink-faint);}
+  .film-card a.fc.none{color:var(--ink-faint);font-weight:500;}
+  .film-card a.fc .ic{width:16px;height:16px;}
   /* v221: the day at a glance — three rows, each a label and its state. */
   .today-card{padding:var(--sp-4) var(--sp-5);}
   .tsum{display:flex;flex-direction:column;}
@@ -1852,6 +1865,14 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <div id="todayBody"><div class="loading">Loading…</div></div>
   </section>
 </div>
+
+<!-- v338: TO FILM. Ash: "I want her to open this, and know what she needs to film" — one tap
+     from here to that coach's list on the Content Board (/board#film-grace). Hidden until the
+     board has a week. -->
+<section class="card film-card" id="filmCard" hidden>
+  <div class="chead"><svg class="ic"><use href="#ic-camera"/></svg> To film this week</div>
+  <div class="fc-btns" id="filmBtns"></div>
+</section>
 
 <!-- v231: TODAY AND THE WEEK, SIDE BY SIDE. Ash: "move 'this week' above 'team slack'…
      have 'today' and 'this week' on the same row but have the 'this week' scrollable".
@@ -6815,6 +6836,29 @@ window.__dayState = {
   get slack() { return { ready: slReady, brief: slBrief, building: slBuilding, error: slError, open: slOpenId }; },
   get calendar() { return { clientId: gcalClientId, serverReady: gcalServerReady, device: !!gcalDevice, connected: gcalReady(), offset: calWeekOffset, events: calEvents, error: calError }; },
 };
+
+/* v338: TO FILM, from the Content Board. A post is a coach's while it has gym or home shots
+   not yet ticked; no coach picked means Ash (the board shows it the same way). */
+(function filmCard(){
+  const COACH = { ash: "Ash", grace: "Grace" };
+  const card = document.getElementById("filmCard"), box = document.getElementById("filmBtns");
+  if (!card || !box) return;
+  const draw = (b) => {
+    if (!b || !b.week) { card.hidden = true; return; }
+    const n = { ash: 0, grace: 0 };
+    (b.posts || []).forEach((p) => {
+      if (p.removed || p.posted) return;
+      if ((p.shots || []).some((x) => (x.where === "gym" || x.where === "home") && !x.done)) n[p.coach in COACH ? p.coach : "ash"]++;
+    });
+    box.innerHTML = Object.keys(COACH).map((k) => `<a class="fc ${k}${n[k] ? "" : " none"}" href="/board#film-${k}"><b>${COACH[k]}</b>` +
+      `${n[k] ? n[k] + (n[k] === 1 ? " post" : " posts") + " to film" : "Nothing to film"}<svg class="ic"><use href="#ic-arrow-right"/></svg></a>`).join("");
+    card.hidden = false;
+  };
+  const load = () => fetch("/api/board", { credentials: "same-origin", cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null)).then((j) => draw(j && j.board)).catch(() => {});
+  load();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+})();
 </script>
 
 </body>

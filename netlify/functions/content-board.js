@@ -6,7 +6,7 @@
 //   GET                    this week's board
 //   GET  ?week=YYYY-MM-DD  an earlier week's board (for /content-week to learn from)
 //   POST { action:"load", week, posts, waiting, force?, replace? }   /content-week fills the week
-//   POST { action:"tick"|"flag"|"set"|"day"|"remove"|"restore"|"swap"|"add", … }
+//   POST { action:"tick"|"flag"|"set"|"coach"|"day"|"remove"|"restore"|"swap"|"add", … }
 //                          one change from the page
 // See netlify/lib/content-board.js for the shapes.
 import { getStore } from "@netlify/blobs";
