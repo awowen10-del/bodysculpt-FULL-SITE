@@ -96,5 +96,5 @@ const path = require("path");
     assert.ok(!r.board.waiting.some((w) => w.id === "a2"), "oldest dropped first");
     assert.equal(r.board.waiting[r.board.waiting.length - 1].id, "x11");
   }
-  console.log("v332 content board: OK");
+  console.log("v333 content board: OK");
 })().catch((e) => { console.error(e); process.exit(1); });

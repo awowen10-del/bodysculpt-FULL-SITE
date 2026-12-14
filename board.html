@@ -121,8 +121,18 @@
   .row .lbl{font-size:16px;font-weight:600;color:var(--ink-strong);}
   .job{font-weight:600;color:var(--ink);}
   /* the week as covers: two across on a phone, phone-shaped */
-  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;}
-  @media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  /* v333: one post under another on a phone (easier to read), four across on a laptop */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;}
+  .grid .cover{aspect-ratio:4/5;padding:20px 18px;}
+  .grid .cover .chook{font-size:30px;-webkit-line-clamp:6;}
+  .grid .cover .ctag{top:14px;left:14px;font-size:13px;}
+  .grid .cover .ctype{left:18px;bottom:14px;font-size:14px;}
+  .grid .cover.gap{aspect-ratio:auto;min-height:120px;padding-top:44px;}
+  .grid .cover.gap .chook{font-size:17px;}
+  .grid .cmeta b{font-size:16px;}
+  @media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px;}
+    .grid .cover{aspect-ratio:9/16;padding:14px 12px;} .grid .cover .chook{font-size:20px;}
+    .grid .cover.gap{aspect-ratio:9/16;}}
   .cover{position:relative;display:flex;flex-direction:column;justify-content:center;width:100%;aspect-ratio:9/16;
     border:0;border-radius:var(--r-lg);padding:14px 12px;background:var(--ink-strong) center/cover no-repeat;color:#fff;
     text-align:left;font-family:inherit;cursor:pointer;overflow:hidden;
@@ -189,7 +199,7 @@
 </style>
 </head>
 <body>
-<!-- build v332 · content-board -->
+<!-- build v333 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
