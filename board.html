@@ -219,7 +219,7 @@
 </style>
 </head>
 <body>
-<!-- build v338 · content-board -->
+<!-- build v339 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
@@ -243,7 +243,7 @@ const QKEY = "content-board-queue";
 const WKEY = "content-board-who";
 const COACH = { ash: "Ash", grace: "Grace" };
 const coachOf = (p) => (p.coach in COACH ? p.coach : "ash");
-const films = (p) => p.shots.some((s) => s.where === "gym" || s.where === "home");   // a coach films it
+const films = (p) => p.shots.some((s) => s.where !== "roll");   // v339: someone films it, the team's posts too
 let who = "";        // the Film screen: "" everyone, or one coach's list
 try { who = localStorage.getItem(WKEY) || ""; } catch (e) {}
 if (!(who in COACH)) who = "";
@@ -444,7 +444,7 @@ function cost(p) {
     if (!/\d/.test(e)) e = mine.some((x) => x.where === "gym") ? "in the gym" : "at home";
     return COACH[coachOf(p)] + ", " + e;
   }
-  return p.shots.some((x) => x.where === "team") ? "Team films" : "No filming";
+  return p.shots.some((x) => x.where === "team") ? (p.coach ? COACH[p.coach] + " films" : "Team films") : "No filming";
 }
 function cover(p) {
   const img = p.thumb ? ` style="background-image:linear-gradient(rgba(11,14,20,.68),rgba(11,14,20,.68)),url('${p.thumb}')"` : "";
@@ -513,8 +513,9 @@ function addForm() {
   </form>`;
 }
 function filmView() {
-  // one coach's list: their gym and home posts; the team's posts stay with Ash, who sends the ask
-  const ps = active().sort(byDay).filter((p) => !who || (films(p) ? coachOf(p) === who : who === "ash"));
+  // one coach's list: every post they film, the team's ones included
+  const ps = active().sort(byDay).filter((p) => !who || coachOf(p) === who);
+  const pickShown = new Set();
   const scriptShown = new Set();
   let h = `<div class="whobar" role="group" aria-label="Whose list">` +
     [["", "Everyone"], ...Object.entries(COACH)].map(([k, l]) => `<button type="button" class="abtn" data-who="${k}" aria-pressed="${who === k}">${l}</button>`).join("") + `</div>`;
@@ -526,7 +527,8 @@ function filmView() {
     here.forEach((p) => p.shots.forEach((s) => { if (s.where === where) { t++; if (!s.done) n++; } }));
     h += `<section class="card"><div class="cardhead"><h2 class="chead">${name}</h2>${countTag([n, t])}</div>`;
     for (const p of here) {
-      h += `<div class="post">${where !== "team" ? coachRow(p) : ""}<div class="ptitle">${esc(p.title)}</div>${kindLine(p)}<div class="block">` +
+      const pick = pickShown.has(p.id) ? "" : (pickShown.add(p.id), coachRow(p));
+      h += `<div class="post">${pick}<div class="ptitle">${esc(p.title)}</div>${kindLine(p)}<div class="block">` +
         p.shots.filter((s) => s.where === where).map((s) => shotTick(p, s)).join("") + `</div>`;
       const ownShots = p.shots.some((s) => s.where === "gym" || s.where === "home");
       if (p.script && !scriptShown.has(p.id) && (where !== "team" || !ownShots)) {

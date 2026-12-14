@@ -6837,7 +6837,7 @@ window.__dayState = {
   get calendar() { return { clientId: gcalClientId, serverReady: gcalServerReady, device: !!gcalDevice, connected: gcalReady(), offset: calWeekOffset, events: calEvents, error: calError }; },
 };
 
-/* v338: TO FILM, from the Content Board. A post is a coach's while it has gym or home shots
+/* v338: TO FILM, from the Content Board. A post is a coach's while it has shots (v339: the team's too)
    not yet ticked; no coach picked means Ash (the board shows it the same way). */
 (function filmCard(){
   const COACH = { ash: "Ash", grace: "Grace" };
@@ -6848,7 +6848,7 @@ window.__dayState = {
     const n = { ash: 0, grace: 0 };
     (b.posts || []).forEach((p) => {
       if (p.removed || p.posted) return;
-      if ((p.shots || []).some((x) => (x.where === "gym" || x.where === "home") && !x.done)) n[p.coach in COACH ? p.coach : "ash"]++;
+      if ((p.shots || []).some((x) => x.where !== "roll" && !x.done)) n[p.coach in COACH ? p.coach : "ash"]++;
     });
     box.innerHTML = Object.keys(COACH).map((k) => `<a class="fc ${k}${n[k] ? "" : " none"}" href="/board#film-${k}"><b>${COACH[k]}</b>` +
       `${n[k] ? n[k] + (n[k] === 1 ? " post" : " posts") + " to film" : "Nothing to film"}<svg class="ic"><use href="#ic-arrow-right"/></svg></a>`).join("");
