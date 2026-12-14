@@ -122,20 +122,23 @@
   .row .lbl{font-size:16px;font-weight:600;color:var(--ink-strong);}
   .job{font-weight:600;color:var(--ink);}
   /* the week as covers: two across on a phone, phone-shaped */
-  /* v334: one row per post on a phone: the cover on the left, the day and the next job beside it */
-  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
-  .grid .slot{display:flex;gap:14px;align-items:center;}
-  .grid .slot .cover{flex:0 0 36%;padding:12px 10px;}
-  .grid .slot .cover .chook{font-size:15.5px;}
-  .grid .cmeta{margin:0;flex:1;min-width:0;}
-  .grid .cmeta b{font-size:17px;}
-  .grid .cmeta .next{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--orange);
-    background:rgba(180,71,27,.09);border-radius:var(--r-sm);padding:3px 8px;}
+  /* v335: one post under another on a phone, full width but half the height of v333 */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;}
+  .grid .cover{aspect-ratio:8/5;padding:44px 18px 36px;}
+  .grid .cover .chook{font-size:26px;-webkit-line-clamp:4;}
+  .grid .cover .ctag{top:12px;left:14px;font-size:13px;}
+  .grid .cover .ctype{left:18px;bottom:12px;font-size:13.5px;}
+  .grid .cover.gap{aspect-ratio:auto;min-height:96px;}
+  .grid .cover.gap .chook{font-size:17px;}
+  .grid .cmeta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;}
+  .grid .cmeta b{font-size:16px;}
+  .grid .cmeta span{margin:0;}
+  .grid .cmeta .next{font-size:12.5px;font-weight:700;color:var(--orange);background:rgba(180,71,27,.09);
+    border-radius:var(--r-sm);padding:2px 8px;margin-left:auto;}
   .grid .cmeta .next.done{color:var(--green);background:rgba(var(--green-rgb),.1);}
-  .grid .cover.gap{aspect-ratio:auto;min-height:84px;flex:1;padding-top:40px;}
-  .grid .cover.gap .chook{font-size:16px;}
   @media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px;}
-    .grid .slot{display:block;} .grid .cmeta{margin-top:8px;} .grid .cover.gap{aspect-ratio:9/16;}}
+    .grid .cover{aspect-ratio:9/16;padding:14px 12px;} .grid .cover .chook{font-size:20px;-webkit-line-clamp:7;}
+    .grid .cover.gap{aspect-ratio:9/16;} .grid .cmeta{display:block;} .grid .cmeta .next{display:inline-block;margin-top:6px;}}
   .cover{position:relative;display:flex;flex-direction:column;justify-content:center;width:100%;aspect-ratio:9/16;
     border:0;border-radius:var(--r-lg);padding:14px 12px;background:var(--ink-strong) center/cover no-repeat;color:#fff;
     text-align:left;font-family:inherit;cursor:pointer;overflow:hidden;
@@ -202,7 +205,7 @@
 </style>
 </head>
 <body>
-<!-- build v334 · content-board -->
+<!-- build v335 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
