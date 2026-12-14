@@ -101,6 +101,19 @@
   to = "/.netlify/functions/hooks-api"
   status = 200
 
+# ===================== v330: the Content Board =====================
+# One page for Ash's phone: this week's posts, what to film, edit and schedule. /board is the
+# link that never changes; /api/board is its data (netlify/lib/content-board.js).
+[[redirects]]
+  from = "/api/board"
+  to = "/.netlify/functions/content-board"
+  status = 200
+
+[[redirects]]
+  from = "/board"
+  to = "/board.html"
+  status = 200
+
 # ===================== v223: the team Slack card =====================
 # The Daily Dashboard's Slack card reads the team Slack and has Claude sort it. The read runs
 # in slack-brief-background (15-min wall); this asks for one at 06:00 UTC (last night's

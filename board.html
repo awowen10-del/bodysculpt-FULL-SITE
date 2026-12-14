@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3f5f8">
+<title>Content · Bodysculpt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<!-- v330: THE CONTENT BOARD. One page for Ash's phone that says today's content job: the
+     week's plan, what to film, what to edit, what to schedule. Data: /api/board
+     (netlify/lib/content-board.js), filled by /content-week. The look is the dashboard's own:
+     the same tokens, cards, tab row, buttons and round green ticks, copied from daily.html and
+     index.html, a step larger where it has to be read at arm's length in the gym. -->
+<style>
+  :root{
+    --r-sm:6px;--r-md:10px;--r-lg:14px;--r-pill:999px;--radius:var(--r-lg);
+    --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+    --tap:.12s ease;
+    --focus:0 0 0 2px var(--card),0 0 0 4px rgba(var(--orange-rgb),.55);
+    --font-display:"Plus Jakarta Sans","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    color-scheme:light;
+    --navy:#f3f5f8;--navy-2:#e9ecf1;--card:#ffffff;--card-2:#f9fafc;
+    --line:#e1e5eb;
+    --ink:#171b22;--ink-dim:#59616f;--ink-faint:#737c8a;--ink-strong:#0b0e14;--ink-dim-rgb:89,97,111;
+    --on-accent:#fff;
+    --orange:#b4471b;--orange-soft:#93380f;--orange-rgb:180,71,27;
+    --green:#17804d;--green-rgb:23,128,77;--tint-green:#136540;
+    --amber:#96700a;--amber-rgb:150,112,10;--tint-amber:#6f5308;
+    --red:#ab1338;
+    --shadow-rgb:23,27,34;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--navy);color:var(--ink);}
+  body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;
+    padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 64px) max(16px,env(safe-area-inset-left));}
+  .wrap{max-width:640px;margin:0 auto;}
+  h1,h2,h3{font-family:var(--font-display);}
+  a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{
+    outline:none;box-shadow:var(--focus);border-radius:var(--r-sm);}
+  [hidden]{display:none!important;}
+
+  /* the day head, as on the Daily Dashboard */
+  .head{margin:26px 0 18px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;}
+  .greet{font-size:13px;font-weight:600;color:var(--orange);letter-spacing:.01em;margin-bottom:4px;}
+  .title{font-size:28px;font-weight:700;letter-spacing:-.028em;line-height:1.1;color:var(--ink-strong);}
+  .sync{font-size:12.5px;color:var(--tint-amber);font-weight:600;white-space:nowrap;}
+
+  /* the section tabs: the dashboard's underline row */
+  .viewtoggle{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--r-lg);padding:0 var(--sp-2);margin:0 0 var(--sp-4);overflow-x:auto;
+    position:sticky;top:0;z-index:20;box-shadow:0 1px 2px rgba(var(--shadow-rgb),.04);}
+  .viewtoggle .vt{flex:1 0 auto;font-family:inherit;font-size:14.5px;font-weight:500;
+    color:var(--ink-dim);background:transparent;border:0;border-bottom:2px solid transparent;
+    border-radius:0;padding:14px 10px 12px;cursor:pointer;white-space:nowrap;letter-spacing:-.005em;
+    transition:color var(--tap),border-color var(--tap);}
+  .viewtoggle .vt:hover{color:var(--ink);}
+  .viewtoggle .vt.active{color:var(--ink);font-weight:600;border-bottom-color:var(--orange);}
+
+  /* cards: one shape */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 20px;
+    box-shadow:0 1px 2px rgba(var(--shadow-rgb),.04),0 6px 20px -10px rgba(var(--shadow-rgb),.14);}
+  .card + .card{margin-top:16px;}
+  .cardhead{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:14px;}
+  .chead{font-size:17.5px;font-weight:700;letter-spacing:-.022em;line-height:1.2;color:var(--ink-strong);}
+  .count{font-size:13px;font-weight:600;color:var(--ink-faint);white-space:nowrap;}
+  .count.done{color:var(--green);}
+  .ctitle{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-faint);font-weight:700;}
+
+  /* one post inside a card */
+  .post + .post{margin-top:18px;padding-top:18px;border-top:1px solid var(--line);}
+  .ptitle{font-family:var(--font-display);font-size:16.5px;font-weight:700;letter-spacing:-.015em;color:var(--ink-strong);}
+  .pkind{font-size:13px;color:var(--ink-faint);margin-top:2px;}
+  .block{margin-top:14px;}
+  .bhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+
+  /* buttons: the dashboard's .abtn */
+  .abtn{font-family:inherit;font-size:13.5px;font-weight:500;color:var(--ink);background:var(--card);
+    border:1px solid var(--line);border-radius:var(--r-md);padding:9px 14px;cursor:pointer;min-height:40px;
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;letter-spacing:-.005em;
+    box-shadow:0 1px 2px rgba(var(--shadow-rgb),.04),0 1px 3px rgba(var(--shadow-rgb),.07);
+    transition:border-color var(--tap),background var(--tap);text-decoration:none;white-space:nowrap;}
+  .abtn:hover{border-color:var(--ink-faint);}
+  .abtn.primary{background:var(--orange);border-color:var(--orange);color:var(--on-accent);font-weight:600;}
+  .abtn.ghost{background:transparent;color:var(--ink-dim);box-shadow:none;}
+  .abtn.ok{color:var(--green);border-color:rgba(var(--green-rgb),.45);}
+  .abtn.wide{width:100%;}
+
+  /* text Ash can change where it sits: the dashboard's notes box */
+  .x{display:block;width:100%;background:var(--navy-2);border:1px solid var(--line);color:var(--ink);
+    border-radius:12px;padding:12px 14px;font-size:15.5px;font-family:inherit;line-height:1.55;resize:vertical;
+    field-sizing:content;min-height:3.2em;}
+  .x:focus{outline:none;border-color:var(--orange);background:var(--card);box-shadow:none;}
+  .x.one{min-height:0;}
+
+  /* ticks: the Weekly grid's round green check, big enough for a thumb */
+  .tick{display:flex;align-items:flex-start;gap:14px;padding:12px 4px;min-height:56px;cursor:pointer;
+    border-radius:var(--r-md);}
+  .tick + .tick{border-top:1px solid var(--line);border-radius:0;}
+  .tick input{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:28px;height:28px;border-radius:50%;
+    border:2px solid rgba(var(--ink-dim-rgb),.45);background:var(--card);margin:0;cursor:pointer;position:relative;
+    transition:background var(--tap),border-color var(--tap);}
+  .tick input:hover{border-color:var(--green);}
+  .tick input:checked{background:var(--green);border-color:var(--green);}
+  .tick input:checked::after{content:"";position:absolute;left:8px;top:3px;width:7px;height:13px;
+    border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg);}
+  .tick .t{display:block;font-size:16px;font-weight:500;color:var(--ink);line-height:1.4;padding-top:2px;}
+  .tick small{display:block;font-size:13.5px;color:var(--ink-dim);margin-top:2px;}
+  .tick input:checked + span .t{color:var(--ink-faint);text-decoration:line-through;text-decoration-color:rgba(var(--ink-dim-rgb),.5);}
+  .tick.big{margin-top:14px;background:var(--card-2);border:1px solid var(--line);padding:12px 14px;align-items:center;}
+  .tick.big .t{font-weight:600;padding:0;}
+
+  /* the week */
+  .row{display:flex;align-items:center;gap:12px;padding:12px 0;min-height:56px;}
+  .row + .row{border-top:1px solid var(--line);}
+  .row .grow{flex:1;min-width:0;}
+  .row .lbl{font-size:16px;font-weight:600;color:var(--ink-strong);}
+  .row.today .lbl{color:var(--orange);}
+  .row.today .lbl::after{content:"Today";margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--orange);vertical-align:.12em;}
+  .go{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;color:inherit;}
+  .ptxt{font-size:15.5px;font-weight:600;color:var(--ink-strong);line-height:1.3;}
+  .psub{font-size:13px;color:var(--ink-faint);margin-top:2px;}
+
+  /* a day you can change: the text shows, the date box sits on top of it */
+  .dwrap{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 12px;
+    border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);font-size:14px;font-weight:600;
+    color:var(--ink);white-space:nowrap;}
+  .dwrap.none{color:var(--ink-faint);font-weight:500;}
+  .dwrap input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;font-size:16px;}
+
+  .note{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(var(--amber-rgb),.08);
+    color:var(--tint-amber);font-size:14px;font-weight:500;}
+  ol.clips{margin:0;padding-left:22px;display:grid;gap:6px;font-size:15px;}
+  ol.clips li::marker{color:var(--ink-faint);font-weight:600;}
+  .ovl{display:flex;gap:8px;align-items:flex-start;}
+  .ovl + .ovl{margin-top:8px;}
+  .ovl .x{flex:1;}
+  .ovl .abtn{flex:0 0 auto;}
+  .empty{font-size:15px;color:var(--ink-dim);}
+
+  details.removed{margin-top:16px;}
+  details.removed summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink-dim);padding:8px 2px;list-style:none;}
+  details.removed summary::-webkit-details-marker{display:none;}
+
+  /* add a post */
+  .field{margin-top:12px;}
+  .field label,.field .flabel{display:block;font-size:13px;font-weight:600;color:var(--ink-dim);margin-bottom:6px;}
+  .seg{display:flex;gap:6px;}
+  .seg button{flex:1;}
+  .seg button[aria-pressed="true"]{border-color:var(--orange);color:var(--orange);font-weight:600;}
+  .actions{display:flex;gap:10px;margin-top:16px;}
+  .actions .abtn{flex:1;}
+  .top-actions{margin-bottom:16px;}
+</style>
+</head>
+<body>
+<!-- build v330 · content-board -->
+<div class="wrap">
+  <div class="head">
+    <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
+    <div class="sync" id="sync" hidden></div>
+  </div>
+  <nav class="viewtoggle" id="tabs" aria-label="Screens">
+    <button type="button" class="vt" data-v="week">This week</button>
+    <button type="button" class="vt" data-v="film">Film</button>
+    <button type="button" class="vt" data-v="edit">Edit</button>
+    <button type="button" class="vt" data-v="schedule">Schedule</button>
+  </nav>
+  <main id="main" aria-live="polite"></main>
+</div>
+<script>
+"use strict";
+const API = "/api/board";
+const VIEWS = ["week", "film", "edit", "schedule"];
+const NAMES = { week: "This week", film: "Film", edit: "Edit", schedule: "Schedule" };
+const PLAN = [["words", "Words"], ["film", "Film"], ["edit", "Edit"], ["schedule", "Schedule"]];
+const GROUPS = [["gym", "In the gym"], ["home", "At home"], ["team", "The team films it"]];
+const QKEY = "content-board-queue";
+
+let board = null, view = null, adding = false, addWhere = "gym", renderLater = false;
+let queue = [];
+try { queue = JSON.parse(localStorage.getItem(QKEY) || "[]") || []; } catch (e) { queue = []; }
+
+/* ---------- small helpers ---------- */
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function nice(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T12:00:00");
+  return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()];
+}
+const active = () => (board ? board.posts.filter((p) => !p.removed) : []);
+const byDay = (a, b) => (a.go_out || "9999").localeCompare(b.go_out || "9999") || (a.n || 99) - (b.n || 99);
+const post = (id) => board.posts.find((p) => p.id === id);
+
+/* how much of each job is left */
+function left(job) {
+  const ps = active();
+  if (job === "film") { let n = 0, t = 0; ps.forEach((p) => p.shots.forEach((s) => { if (s.where !== "roll") { t++; if (!s.done) n++; } })); return [n, t]; }
+  if (job === "edit") return [ps.filter((p) => !p.edited).length, ps.length];
+  if (job === "schedule") return [ps.filter((p) => !p.scheduled).length, ps.length];
+  return [0, 0];
+}
+
+/* the screen it opens on: the words day shows the week; otherwise the first job not done */
+function pickView() {
+  const h = (location.hash || "").slice(1);
+  if (VIEWS.includes(h)) return h;
+  if (!board || !board.week || !active().length) return "week";
+  if (board.plan.words === todayIso()) return "week";
+  for (const j of ["film", "edit", "schedule"]) if (left(j)[0] > 0) return j;
+  return "week";
+}
+
+/* ---------- saving: every change is one small action, kept until the server has it ---------- */
+function apply(a) {
+  const p = a.post ? post(a.post) : null;
+  if (a.action === "tick" && p) { const s = p.shots.find((x) => x.id === a.shot); if (s) s.done = a.done; }
+  else if (a.action === "flag" && p) p[a.flag] = a.on;
+  else if (a.action === "set" && p) {
+    const m = /^overlays\.(\d+)$/.exec(a.field);
+    if (m) p.overlays[Number(m[1])] = a.value; else p[a.field] = a.value;
+  }
+  else if (a.action === "day" && p) p.go_out = a.date;
+  else if ((a.action === "remove" || a.action === "restore") && p) p.removed = a.action === "remove";
+  else if (a.action === "plan") board.plan[a.job] = a.date;
+}
+function send(a, quiet) {
+  if (board) apply(a);
+  if (a.action === "set") queue = queue.filter((q) => !(q.action === "set" && q.post === a.post && q.field === a.field));
+  queue.push(a);
+  try { localStorage.setItem(QKEY, JSON.stringify(queue)); } catch (e) {}
+  if (!quiet) render();
+  flush();
+}
+let flushing = false;
+async function flush() {
+  if (flushing || !queue.length) return showSync();
+  flushing = true;
+  try {
+    while (queue.length) {
+      const a = queue[0];
+      let r;
+      try {
+        r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(a), credentials: "same-origin" });
+      } catch (e) { break; }                       // no signal: keep it and try again soon
+      if (r.status === 401) { location.reload(); return; }
+      const j = await r.json().catch(() => ({}));
+      if (r.status >= 500) break;
+      queue.shift();
+      try { localStorage.setItem(QKEY, JSON.stringify(queue)); } catch (e) {}
+      if (j && j.board && !queue.length) { board = j.board; queue.forEach(apply); later(); }
+      if (!r.ok) await load();                     // refused: show what the server has
+    }
+  } finally { flushing = false; showSync(); }
+}
+function showSync() {
+  const el = $("#sync");
+  el.hidden = !queue.length;
+  el.textContent = navigator.onLine === false ? "Offline" : "Saving";
+}
+setInterval(flush, 8000);
+window.addEventListener("online", flush);
+
+async function load() {
+  try {
+    const r = await fetch(API, { credentials: "same-origin", cache: "no-store" });
+    if (r.status === 401) { location.reload(); return; }
+    const j = await r.json();
+    if (j && j.board) { board = j.board; queue.forEach(apply); }
+  } catch (e) { /* keep what is on screen */ }
+  later();
+}
+/* never redraw under a thumb that is typing */
+function later() {
+  const f = document.activeElement;
+  if (f && f.matches && f.matches("textarea,input")) { renderLater = true; return; }
+  render();
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (renderLater) { renderLater = false; later(); } }, 50));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { load(); flush(); } });
+window.addEventListener("focus", load);
+setInterval(() => { if (!document.hidden && !queue.length) load(); }, 30000);
+
+/* ---------- pieces ---------- */
+function textBlock(p, field, label, value, copyLabel) {
+  return `<div class="block"><div class="bhead"><span class="ctitle">${esc(label)}</span>` +
+    `<button type="button" class="abtn" data-copy>${esc(copyLabel || "Copy")}</button></div>` +
+    `<textarea class="x" data-post="${esc(p.id)}" data-field="${esc(field)}" aria-label="${esc(label)}, ${esc(p.title)}">${esc(value)}</textarea></div>`;
+}
+function overlays(p, label) {
+  if (!p.overlays.length) return "";
+  return `<div class="block"><div class="bhead"><span class="ctitle">${esc(label)}</span></div>` +
+    p.overlays.map((o, i) => `<div class="ovl"><textarea class="x one" data-post="${esc(p.id)}" data-field="overlays.${i}" aria-label="${esc(label)} ${i + 1}, ${esc(p.title)}">${esc(o)}</textarea>` +
+      `<button type="button" class="abtn" data-copy>Copy</button></div>`).join("") + `</div>`;
+}
+function shotTick(p, s) {
+  const sub = [s.who, s.prop].filter(Boolean).join(" · ");
+  return `<label class="tick"><input type="checkbox" data-tick="${esc(p.id)}" data-shot="${esc(s.id)}"${s.done ? " checked" : ""}>` +
+    `<span><span class="t">${esc(s.what)}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</span></label>`;
+}
+function flagTick(p, flag, label) {
+  return `<label class="tick big"><input type="checkbox" data-flag="${flag}" data-post="${esc(p.id)}"${p[flag] ? " checked" : ""}>` +
+    `<span><span class="t">${label}</span></span></label>`;
+}
+function dayPick(attrs, iso) {
+  return `<span class="dwrap${iso ? "" : " none"}">${iso ? esc(nice(iso)) : "Set day"}<input type="date" ${attrs} value="${esc(iso || "")}" aria-label="Day"></span>`;
+}
+function kindLine(p) { return p.kind ? `<div class="pkind">${esc(p.kind)}</div>` : ""; }
+function countTag([n, t]) {
+  if (!t) return "";
+  return n ? `<span class="count">${n} left</span>` : `<span class="count done">Done</span>`;
+}
+
+/* ---------- the four screens ---------- */
+function weekView() {
+  const today = todayIso();
+  let h = `<section class="card"><div class="cardhead"><h2 class="chead">The plan</h2></div>`;
+  for (const [job, label] of PLAN) {
+    const iso = board.plan[job];
+    const go = job === "words" ? `<span class="lbl">${label}</span>` : `<button type="button" class="go lbl" data-go="${job}">${label}</button>`;
+    h += `<div class="row${iso === today ? " today" : ""}"><div class="grow">${go}</div>${job === "words" ? "" : countTag(left(job))}${dayPick(`data-plan="${job}"`, iso)}</div>`;
+  }
+  h += `</section>`;
+
+  const ps = active().sort(byDay);
+  h += `<section class="card"><div class="cardhead"><h2 class="chead">Posts</h2><span class="count">${ps.length}</span></div>`;
+  h += ps.length ? ps.map((p) => `<div class="row"><div class="grow"><div class="ptxt">${esc(p.title)}</div>` +
+      `<div class="psub">${esc([p.go_out ? nice(p.go_out) : "", p.kind].filter(Boolean).join(" · "))}</div></div>` +
+      `<button type="button" class="abtn ghost" data-remove="${esc(p.id)}">Remove</button></div>`).join("")
+    : `<p class="empty">No posts.</p>`;
+  h += adding ? addForm() : `<div class="actions"><button type="button" class="abtn primary" data-add>Add a post</button></div>`;
+  const gone = board.posts.filter((p) => p.removed);
+  if (gone.length) {
+    h += `<details class="removed"><summary>Removed (${gone.length})</summary>` + gone.map((p) =>
+      `<div class="row"><div class="grow"><div class="ptxt">${esc(p.title)}</div><div class="psub">${esc(p.kind)}</div></div>` +
+      `<button type="button" class="abtn" data-restore="${esc(p.id)}">Bring back</button></div>`).join("") + `</details>`;
+  }
+  return h + `</section>`;
+}
+function addForm() {
+  const seg = GROUPS.map(([k, l]) => `<button type="button" class="abtn" data-where="${k}" aria-pressed="${addWhere === k}">${k === "team" ? "Team" : k === "gym" ? "Gym" : "Home"}</button>`).join("");
+  return `<form id="addForm" class="block" autocomplete="off">
+    <div class="field"><label for="aTitle">Title</label><input id="aTitle" class="x one" name="title"></div>
+    <div class="field"><label for="aWhat">What to film</label><textarea id="aWhat" class="x" name="what"></textarea></div>
+    <div class="field"><span class="flabel">Where</span><div class="seg">${seg}</div></div>
+    <div class="field"><label for="aScript">Words</label><textarea id="aScript" class="x" name="script"></textarea></div>
+    <div class="field"><label for="aCaption">Caption</label><textarea id="aCaption" class="x" name="caption"></textarea></div>
+    <div class="field"><label for="aDay">Goes out</label><input id="aDay" class="x one" type="date" name="go_out"></div>
+    <div class="actions"><button type="button" class="abtn" data-cancel>Cancel</button><button type="submit" class="abtn primary">Add</button></div>
+  </form>`;
+}
+function filmView() {
+  const ps = active().sort(byDay);
+  const scriptShown = new Set();
+  let h = "";
+  for (const [where, name] of GROUPS) {
+    const here = ps.filter((p) => p.shots.some((s) => s.where === where));
+    if (!here.length) continue;
+    let n = 0, t = 0;
+    here.forEach((p) => p.shots.forEach((s) => { if (s.where === where) { t++; if (!s.done) n++; } }));
+    h += `<section class="card"><div class="cardhead"><h2 class="chead">${name}</h2>${countTag([n, t])}</div>`;
+    for (const p of here) {
+      h += `<div class="post"><div class="ptitle">${esc(p.title)}</div>${kindLine(p)}<div class="block">` +
+        p.shots.filter((s) => s.where === where).map((s) => shotTick(p, s)).join("") + `</div>`;
+      const ownShots = p.shots.some((s) => s.where === "gym" || s.where === "home");
+      if (p.script && !scriptShown.has(p.id) && (where !== "team" || !ownShots)) {
+        scriptShown.add(p.id);
+        h += textBlock(p, "script", "Script", p.script, "Copy script");
+        if (p.overlays.length === 1) h += overlays(p, "Overlay");
+      }
+      if (where === "team" && p.team_ask) h += textBlock(p, "team_ask", "Message", p.team_ask, "Copy with list");
+      h += `</div>`;
+    }
+    h += `</section>`;
+  }
+  return h || `<section class="card"><p class="empty">Nothing to film.</p></section>`;
+}
+function editView() {
+  const ps = active().sort(byDay);
+  if (!ps.length) return `<section class="card"><p class="empty">Nothing to edit.</p></section>`;
+  return ps.map((p) => {
+    let h = `<section class="card"><div class="ptitle">${esc(p.title)}</div>${kindLine(p)}`;
+    if (p.shots.length) h += `<div class="block"><div class="bhead"><span class="ctitle">Clips</span></div><ol class="clips">` +
+      p.shots.map((s) => `<li>${esc(s.what)}</li>`).join("") + `</ol></div>`;
+    h += overlays(p, /carousel/i.test(p.kind) ? "Slides" : p.overlays.length === 1 ? "Overlay" : "Overlays");
+    return h + flagTick(p, "edited", "Edited") + `</section>`;
+  }).join("");
+}
+function scheduleView() {
+  const ps = active().sort(byDay);
+  let h = `<div class="top-actions"><a class="abtn wide" href="/schedule.html">Open Scheduling</a></div>`;
+  if (!ps.length) return h + `<section class="card"><p class="empty">Nothing to schedule.</p></section>`;
+  return h + ps.map((p) => `<section class="card"><div class="cardhead"><div><div class="ptitle">${esc(p.title)}</div>${kindLine(p)}</div>` +
+    dayPick(`data-day="${esc(p.id)}"`, p.go_out) + `</div>` +
+    (p.consent ? `<div class="note">${esc(p.consent)}</div>` : "") +
+    textBlock(p, "caption", "Caption", p.caption, "Copy caption") +
+    flagTick(p, "scheduled", "Scheduled") + `</section>`).join("");
+}
+
+function render() {
+  if (!view) view = pickView();
+  document.querySelectorAll("#tabs .vt").forEach((b) => {
+    const on = b.dataset.v === view;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  $("#title").textContent = NAMES[view];
+  $("#greet").textContent = board && board.week ? "Week of " + nice(board.week).replace(/^\w+ /, "") : "";
+  const main = $("#main");
+  if (!board) { main.innerHTML = ""; return; }
+  if (!board.week) { main.innerHTML = `<section class="card"><p class="empty">Nothing here yet.</p></section>`; return; }
+  main.innerHTML = { week: weekView, film: filmView, edit: editView, schedule: scheduleView }[view]();
+  showSync();
+}
+function go(v) {
+  view = v; adding = false;
+  history.replaceState(null, "", "#" + v);
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- what a tap does ---------- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button,a");
+  if (!t) return;
+  if (t.matches("#tabs .vt")) return go(t.dataset.v);
+  if (t.dataset.go) return go(t.dataset.go);
+  if (t.hasAttribute("data-copy")) {
+    const box = t.closest(".block,.ovl").querySelector("textarea");
+    const done = () => { t.textContent = "Copied"; t.classList.add("ok"); setTimeout(() => { t.textContent = t.dataset.l; t.classList.remove("ok"); }, 1400); };
+    t.dataset.l = t.dataset.l || t.textContent;
+    // the team can't open the board, so their message carries the list of shots with it
+    let text = box.value;
+    if (box.dataset.field === "team_ask") {
+      const p = post(box.dataset.post);
+      const list = p ? p.shots.filter((s) => s.where === "team").map((s, i) => (i + 1) + ". " + s.what) : [];
+      if (list.length) text += "\n\n" + list.join("\n");
+    }
+    const fallback = () => { box.focus(); box.select(); try { document.execCommand("copy"); done(); } catch (x) {} };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+    return;
+  }
+  if (t.dataset.remove) return send({ action: "remove", post: t.dataset.remove });
+  if (t.dataset.restore) return send({ action: "restore", post: t.dataset.restore });
+  if (t.hasAttribute("data-add")) { adding = true; addWhere = "gym"; render(); const f = $("#aTitle"); if (f) f.focus(); return; }
+  if (t.hasAttribute("data-cancel")) { adding = false; return render(); }
+  if (t.dataset.where) {
+    addWhere = t.dataset.where;
+    document.querySelectorAll("[data-where]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.where === addWhere)));
+    return;
+  }
+});
+document.addEventListener("submit", async (e) => {
+  if (e.target.id !== "addForm") return;
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const body = { action: "add", where: addWhere };
+  for (const k of ["title", "what", "script", "caption", "go_out"]) body[k] = String(f.get(k) || "").trim();
+  const btn = e.target.querySelector("[type=submit]");
+  btn.disabled = true;
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
+    if (r.status === 401) return location.reload();
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    board = j.board; queue.forEach(apply); adding = false; render();
+  } catch (x) { btn.disabled = false; btn.textContent = "Try again"; }
+});
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.dataset.tick) return send({ action: "tick", post: t.dataset.tick, shot: t.dataset.shot, done: t.checked });
+  if (t.dataset.flag) return send({ action: "flag", post: t.dataset.post, flag: t.dataset.flag, on: t.checked });
+  if (t.dataset.plan) { t.blur(); return send({ action: "plan", job: t.dataset.plan, date: t.value }); }
+  if (t.dataset.day) { t.blur(); return send({ action: "day", post: t.dataset.day, date: t.value }); }
+});
+document.addEventListener("click", (e) => {
+  const d = e.target.closest(".dwrap input");
+  if (d && d.showPicker) { try { d.showPicker(); } catch (x) {} }
+});
+/* text: saved a moment after the typing stops, and again when the box is left */
+const timers = {};
+function saveText(t) {
+  clearTimeout(timers[t.dataset.post + t.dataset.field]);
+  const p = post(t.dataset.post);
+  if (!p) return;
+  const m = /^overlays\.(\d+)$/.exec(t.dataset.field);
+  const cur = m ? p.overlays[Number(m[1])] : p[t.dataset.field];
+  if (cur === t.value) return;
+  send({ action: "set", post: t.dataset.post, field: t.dataset.field, value: t.value }, true);
+}
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (!t.dataset || !t.dataset.field) return;
+  clearTimeout(timers[t.dataset.post + t.dataset.field]);
+  timers[t.dataset.post + t.dataset.field] = setTimeout(() => saveText(t), 900);
+});
+document.addEventListener("focusout", (e) => { const t = e.target; if (t.dataset && t.dataset.field) saveText(t); });
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== view) go(h); });
+
+load().then(flush);
+</script>
+</body>
+</html>

@@ -28,6 +28,8 @@ const SOURCES = [
   ["health.html", path.join(__dirname, "..", "health.html")],
   // v277: the Content Calendar is the eleventh
   ["content-calendar.html", path.join(__dirname, "..", "content-calendar.html")],
+  // v330: the Content Board is the twelfth
+  ["board.html", path.join(__dirname, "..", "board.html")],
 ];
 for (const [label, file] of SOURCES) {
   const tmp = path.join(os.tmpdir(), "bodysculpt-extracted-" + process.pid + "-" + label + ".js");
@@ -59,6 +61,8 @@ for (const fn of ["kpi-store.js", "stripe-feed.js", "instagram-feed.js", "google
                   "projects.js", "../lib/projects.js",
                   // v315: last week's numbers for Ledger (Grok)
                   "weekly-numbers-background.js", "weekly-numbers-scheduled.js", "weekly-numbers.js", "../lib/weekly-numbers.js",
+                  // v330: the Content Board
+                  "content-board.js", "../lib/content-board.js",
                   // v225: the month's takings from Stripe, GoCardless and SumUp
                   "takings.js", "takings-background.js", "takings-scheduled.js", "../lib/takings.js",
                   // v244: replies and chases from Ash's own skill
