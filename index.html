@@ -1027,6 +1027,24 @@
   .wp-rec-notebtn:hover{opacity:1;color:var(--teal);}
   .wp-rec-notebtn.has{opacity:1;color:var(--teal);}
   .wp-rec-notebtn.has .wp-note-folder{fill:rgba(var(--teal-rgb),.18);}
+  /* v336: Recurring > Weekly as a week, one column a day */
+  .wp-rwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
+  .wp-rwk-col{background:var(--navy);border-radius:10px;padding:8px;min-height:90px;display:flex;flex-direction:column;gap:6px;}
+  .wp-rwk-today{box-shadow:inset 0 0 0 1.5px rgba(var(--orange-rgb),.55);}
+  .wp-rwk-day{font-size:12px;font-weight:800;color:var(--ink);padding:0 2px 2px;}
+  .wp-rwk-day i{font-style:normal;font-size:10px;font-weight:700;color:var(--orange-soft);margin-left:4px;}
+  .wp-rwk-empty{font-size:11px;color:var(--ink-faint);padding:2px;}
+  .wp-rwk-card{background:var(--card);border-left:3px solid rgba(var(--teal-rgb),.55);border-radius:0 7px 7px 0;padding:6px 7px;}
+  .wp-rwk-time{all:unset;cursor:pointer;font-size:10px;font-weight:700;color:var(--orange-soft);background:rgba(var(--orange-rgb),.12);border-radius:5px;padding:1px 5px;}
+  .wp-rwk-name{font-size:12.5px;line-height:1.3;color:var(--ink);margin-top:4px;outline:none;word-break:break-word;border-radius:4px;}
+  .wp-rwk-name:focus{background:rgba(var(--teal-rgb),.08);}
+  .wp-rwk-done .wp-rwk-name{text-decoration:line-through;color:var(--ink-faint);}
+  .wp-rwk-acts{display:flex;align-items:center;gap:2px;margin-top:4px;min-height:14px;}
+  .wp-rwk-card .wp-rec-notebtn{margin-left:0;}
+  .wp-rwk-more{display:inline-flex;align-items:center;gap:2px;margin-left:auto;opacity:0;transition:opacity .12s;}
+  .wp-rwk-card:hover .wp-rwk-more,.wp-rwk-card:focus-within .wp-rwk-more{opacity:1;}
+  .wp-rwk-loose{margin-top:12px;}
+  .wp-rwk-loose-h{font-size:12px;font-weight:800;color:var(--ink-dim);margin:0 0 6px;}
   .wp-rec-sched{font-size:13px;}                 /* v77: the 📅 schedule button on a recurring row */
   .wp-rec-name{font-size:13px;}                  /* v77: inline-editable recurring title (shares .wp-drag-name) */
   .wp-rec-link{color:var(--teal-soft);text-decoration:none;font-size:13px;font-weight:800;padding:0 3px;flex:none;line-height:1;}
@@ -4990,6 +5008,66 @@ function wpItemRow(source, it, i){
   return wpDragRow(source, it);
 }
 
+// v336: the Weekly tab as a week. Seven columns, Mon to Sun, each task as a small card
+// under every day it runs, in time order. A task with no day yet sits in a line underneath.
+// Same data and same buttons as the list row: click the time to move it, the name to rename.
+function wpRecurWeekCols(list){
+  const slotIdx = t => { const i = WP_TIME_ROWS.findIndex(r=>r[0]===t); return i<0 ? 99 : i; };
+  const cols = {}; WP_DAYS.forEach(([dk])=>cols[dk]=[]);
+  const loose = [];
+  list.forEach(it=>{
+    const days = wpRecurDays(it);
+    if(days){ days.forEach(d=>{ if(cols[d]) cols[d].push({it, time: it.time || "6-9"}); }); return; }
+    const keys = wpPlacementsOf(wpItemRef("recurring", it.id));
+    if(keys.length){ keys.forEach(k=>{ const [time,day] = k.split(":"); if(cols[day]) cols[day].push({it, time}); }); return; }
+    loose.push(it);
+  });
+  const tci = wpTodayColIdx(), todayKey = tci >= 0 ? WP_DAYS[tci][0] : "";
+  const card = ({it, time}, dk) => {
+    const done = wpIsDone("recurring", it, dk);
+    const href = wpValidUrl(it.link || "");
+    const hasNotes = wpHasNotes(it);
+    return `<div class="wp-rwk-card${done?" wp-rwk-done":""}" data-rec-id="${it.id}">
+      <button type="button" class="wp-rwk-time" title="Change the day or time" onclick="wpOpenPopup('recurring','${it.id}',this)">${wpEsc(wpSlotLabel(time))}</button>
+      <div class="wp-rwk-name" contenteditable="plaintext-only" spellcheck="false" data-rec-card="${it.id}" data-item-title="recurring:${it.id}"
+        onkeydown="wpRecCardKey(event)" onblur="wpRecCardRename('${it.id}',this)">${wpEsc(it.title)}</div>
+      <div class="wp-rwk-acts">
+        <button type="button" class="wp-rec-notebtn${hasNotes?" has":""}" title="${hasNotes?"Notes for this task":"Add notes for this task"}"
+          aria-label="${hasNotes?"Open the notes for ":"Add notes for "}${wpEsc(it.title)}" onclick="wpOpenRecurNotes('${it.id}')">${WP_NOTE_FOLDER_SVG}</button>
+        ${href?`<a class="wp-rec-link" href="${wpEsc(href)}" target="_blank" rel="noopener noreferrer" title="${wpEsc(href)}" onclick="event.stopPropagation()">↗</a>`:""}
+        <span class="wp-rwk-more"><button class="wp-rec-linkbtn" title="${href?"Edit link":"Add link"}" onclick="wpEditRecurLink('${it.id}')"><svg class="ic"><use href="#ic-link"/></svg></button>
+        <button class="wp-txt-del" title="Remove" onclick="wpRemoveRecurring('${it.id}')"><svg class="ic"><use href="#ic-close"/></svg></button></span>
+      </div>
+    </div>`;
+  };
+  const colsHtml = WP_DAYS.map(([dk,l])=>{
+    const items = cols[dk].sort((a,b)=>slotIdx(a.time)-slotIdx(b.time));
+    return `<div class="wp-rwk-col${dk===todayKey?" wp-rwk-today":""}">
+      <div class="wp-rwk-day">${wpEsc(l)}${dk===todayKey?" <i>Today</i>":""}</div>
+      ${items.length ? items.map(x=>card(x, dk)).join("") : `<div class="wp-rwk-empty">Free</div>`}
+    </div>`;
+  }).join("");
+  const looseHtml = loose.length
+    ? `<div class="wp-rwk-loose"><div class="wp-rwk-loose-h">No day yet</div>${loose.map(it=>wpRecurRow(it)).join("")}</div>`
+    : "";
+  return `<div class="wp-rwk">${colsHtml}</div>${looseHtml}`;
+}
+function wpRecCardKey(ev){
+  if(ev.key==="Enter"){ ev.preventDefault(); ev.target.blur(); }
+  else if(ev.key==="Escape"){ ev.preventDefault(); const it=(wpDefaults||[]).find(x=>x.id===ev.target.dataset.recCard); if(it) ev.target.textContent=it.title; ev.target.blur(); }
+}
+// A rename on any copy of the card goes through the list row's own save path
+async function wpRecCardRename(id, el){
+  const it = (wpDefaults||[]).find(x=>x.id===id);
+  const next = String(el.textContent||"").trim();
+  if(!it || next === String(it.title||"")) return;
+  if(!next){ el.textContent = it.title; return; }
+  const tmp = document.createElement("input");
+  tmp.type = "hidden"; tmp.setAttribute("data-item-title", "recurring:"+id); tmp.value = next;
+  document.body.prepend(tmp);
+  try { await wpDefaultTitleBlur("recurring", id); } finally { tmp.remove(); }
+}
+
 // v75: the Recurring card, tabbed. Pure display filter over wpDefaults — tasks, their 📅
 // day/slot editor, teal accent, ↗ link, done-state, drag and rollover are all unchanged;
 // this only chooses which subset of the SAME wpRecurRow()s to show. Counts are shown per
@@ -5025,6 +5103,13 @@ function wpRecurringBox(){
   // is in there without expanding. Everything inside the card is untouched when expanded.
   const toggle = `<button type="button" class="wp-rec-collapse" aria-expanded="${wpRecurCollapsed?"false":"true"}"
     title="${wpRecurCollapsed?"Expand":"Collapse"} recurring" onclick="wpToggleRecurCollapsed()"><svg class="ic"${wpRecurCollapsed?' style="transform:rotate(-90deg)"':''}><use href="#ic-chevron"/></svg></button>`;
+  // v336: Weekly shows the week as seven day columns, each task under the day(s) it runs
+  if(wpRecurTabSel === "weekly" && list.length && !wpRecurCollapsed){
+    return `<div class="wp-box">
+    <div class="wp-box-h wp-rec-h"><span class="wp-notes-tabs wp-rec-tabs">${tabBtns}</span>${toggle}</div>
+    <div class="wp-box-body">${wpRecurWeekCols(list)}${addRow}</div>
+  </div>`;
+  }
   if(wpRecurCollapsed){
     const summary = WP_RECUR_TABS.filter(([k])=>counts[k]>0).map(([k,l])=>`${l} ${counts[k]}`).join(" \u00b7 ") || "Nothing yet";
     return `<div class="wp-box wp-rec-collapsed">

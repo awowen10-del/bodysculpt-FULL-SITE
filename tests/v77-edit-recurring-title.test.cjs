@@ -74,7 +74,8 @@ const setInputValue = (ctx, value) => { ctx.document.querySelector = () => ({ va
     await ctx.wpDefaultTitleBlur("recurring", "r1");
 
     const body = ctx.document.getElementById("wpBody").innerHTML;
-    assert.ok(body.includes(`value="NewShinyName"`), "card row input shows the new title");
+    // v336: a scheduled weekly task is a card in its day column now, its name written as text
+    assert.ok(/data-item-title="recurring:r1"[^>]*>NewShinyName</.test(body), "the day card shows the new title");
     assert.ok(!body.includes("OldName"), "old title gone from the card");
     assert.ok(body.includes("NewShinyName"), "grid chip shows the new title");
     // v154: the Today modal is gone — the day lives on the Daily Dashboard now. The
@@ -167,8 +168,10 @@ const setInputValue = (ctx, value) => { ctx.document.querySelector = () => ({ va
     // the card row now carries an editable input + a 📅 schedule button that opens the popup
     const body = ctx.document.getElementById("wpBody").innerHTML;
     assert.ok(body.includes(`data-item-title="recurring:r1"`), "recurring title is an id-keyed inline input");
-    assert.ok(body.includes(`wpDefaultTitleBlur('recurring','r1')`), "…wired to the shared inline-edit save path");
-    assert.ok(body.includes(`class="wp-rec-linkbtn wp-rec-sched"`) && body.includes(`wpOpenPopup('recurring','r1',this)`), "📅 schedule button opens the same day/slot popup");
+    // v336: on the Weekly tab a scheduled task is a day card; its name saves through the
+    // same shared path (wpRecCardRename hands it to wpDefaultTitleBlur) and its time opens the popup
+    assert.ok(body.includes(`wpRecCardRename('r1',this)`), "…wired to the shared inline-edit save path");
+    assert.ok(body.includes(`class="wp-rwk-time"`) && body.includes(`wpOpenPopup('recurring','r1',this)`), "the time on the card opens the same day/slot popup");
     // and scheduling still writes real placements
     await ctx.wpSetRecurrence("r1", ["mon", "tue"], "6-9");
     assert.deepStrictEqual(Array.from(ctx.wpPlacementsOf("recurring:r1")).sort(), ["6-9:mon", "6-9:tue"], "scheduling engine unchanged");
