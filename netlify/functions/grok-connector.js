@@ -36,6 +36,19 @@ function makeApi(base) {
     if (!r.ok || !j || j.ok === false) throw new Error("write failed");
     return j;
   };
+  // Finance saves can be refused when the month changed since it was read. The message
+  // is the one the page shows, so the assistant can say it rather than a blank failure.
+  const postChecked = async (p, body) => {
+    const r = await fetch(fn(p), { method: "POST", headers: { ...internalHeaders(), "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => null);
+    if (r.status === 409) {
+      const err = new Error((j && j.error) || "This was changed somewhere else after it was read. Read it again, then make the change again.");
+      err.conflict = true;
+      throw err;
+    }
+    if (!r.ok || !j || j.ok === false) throw new Error((j && j.error) || "write failed");
+    return j;
+  };
   const undo = () => getStore({ name: "bodysculpt-ask", consistency: "strong" });
   return {
     projects: async () => (await get("projects?list=1")).projects || [],
@@ -82,6 +95,23 @@ function makeApi(base) {
     botBook: () => readBook(),
     saveBotBook: (book) => saveBook(book),
     refreshBotChats: () => fetch(fn("bot-chats-background"), { method: "POST", headers: { ...internalHeaders(), "Content-Type": "application/json" }, body: "{}" }),
+    // Finance page. Same routes finances.html uses, so a write shows up there.
+    finMonths: async () => (await get("kpi-store?finmonths=1")).months || [],
+    finTxns: async (ym) => {
+      const j = await get("kpi-store?fintxns=" + encodeURIComponent(ym));
+      return { ym, rows: (j && j.rows) || [], lastUpdated: (j && j.lastUpdated) || "" };
+    },
+    finSettings: async () => (await get("kpi-store?finsettings=1")).settings || {},
+    finRules: async () => (await get("kpi-store?finrules=1")).rules || [],
+    finDebts: async () => (await get("kpi-store?findebts=1")).doc || null,
+    finNotes: async () => (await get("kpi-store?finnotes=1")).notes || { facts: [] },
+    finWeek: async (d) => (await get("kpi-store?finweek=" + encodeURIComponent(d))).week || { weekStart: d, moved: false, tax: 0, invest: 0, note: "", checklist: {} },
+    saveFinTxns: (ym, rows, base) => postChecked("kpi-store", { finTxns: { ym, rows }, ...(typeof base === "string" ? { base } : {}) }),
+    saveFinSettings: (finSettings) => postChecked("kpi-store", { finSettings }),
+    saveFinRules: (finRules) => postChecked("kpi-store", { finRules }),
+    saveFinDebts: (finDebts) => postChecked("kpi-store", { finDebts }),
+    saveFinNotes: (facts) => postChecked("kpi-store", { finNotes: { facts } }),
+    saveFinWeek: (finWeek) => postChecked("kpi-store", { finWeek }),
     undoLoad: () => undo().get(UNDO_KEY, { type: "json" }),
     undoSave: (stack) => undo().setJSON(UNDO_KEY, stack),
   };
