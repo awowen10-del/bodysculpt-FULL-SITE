@@ -13,19 +13,32 @@
 // change one caption), never a whole board sent from a page. So the phone and the Mac can
 // both be open and neither overwrites the other with a stale copy.
 //
-// board { v, week, plan{words,film,edit,schedule}, posts[], updatedAt, loadedAt }
-// post  { id, n, from ("pack"|"ash"), title, kind, shots[], script, overlays[], caption,
-//         team_ask, consent, go_out, reel_url, edited, scheduled, removed,
-//         changed{field: iso}, addedAt }
+// board { v, week, posts[], waiting[], updatedAt, loadedAt }
+//   v331: no plan dates. The dashboard's job cards say which day is words, film, edit and
+//   schedule; the board doesn't repeat them, and opens on the first stage with work left.
+//   A pack that still sends `plan` is fine: it is ignored.
+// post  { id, n, from ("pack"|"ash"), stage, funny, use_by, use_from, hook, effort, thumb, title, kind, shots[], script,
+//         overlays[], caption, team_ask, consent, go_out, reel_url, edited, scheduled, posted,
+//         removed, changed{field: iso}, addedAt }
+//
+// v331: FOUR POSTS A WEEK, one per job (attract, nurture, position, convert), six later. Each
+// post shows its job. SWAP: a post on the board is replaced by the next post on the waiting
+// list that does the same job, a funny one for a funny one where there is one, never one past
+// its use-by date or before its not-before date (both checked against the day it would go out),
+// never one already posted. The
+// post swapped out goes to the back of the waiting list. The waiting list only ever holds what
+// /content-week sends it (its spares, and posts Ash holds for later) plus what is swapped out;
+// it carries over from week to week, twelve at most, oldest dropped first. Never a Convert
+// post: it is tied to a real offer and date, so a Convert is never swapped in or out.
 // shot  { id, what, who, where ("gym"|"home"|"team"|"roll"), prop, done }
 //   "roll" = no filming: camera roll footage or something made in the edit. It shows on
 //   Edit as a clip, never on Film.
 export const KEY = "content-board";
 export const WEEK_KEY = (w) => "content-board-week-" + w;
 export const WHERE = ["gym", "home", "team", "roll"];
-export const JOBS = ["words", "film", "edit", "schedule"];
-const MAX_POSTS = 20, MAX_SHOTS = 14, MAX_OVERLAYS = 14;
-const TEXT = { title: 120, kind: 60, what: 240, who: 80, prop: 80, script: 4000, overlay: 240,
+export const STAGES = ["attract", "nurture", "position", "convert"];
+const MAX_POSTS = 20, MAX_SHOTS = 14, MAX_OVERLAYS = 14, MAX_WAITING = 12;
+const TEXT = { hook: 200, effort: 60, title: 120, kind: 60, what: 240, who: 80, prop: 80, script: 4000, overlay: 240,
                caption: 2200, team_ask: 1500, consent: 300, reel_url: 300 };
 
 export const clip = (s, n) => (typeof s === "string" ? s.slice(0, n) : "");
@@ -36,8 +49,7 @@ const uid = () => Math.random().toString(36).slice(2, 8);
 export const json = (body, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
-export const emptyBoard = () => ({ v: 1, week: "", plan: { words: "", film: "", edit: "", schedule: "" },
-  posts: [], updatedAt: "", loadedAt: "" });
+export const emptyBoard = () => ({ v: 1, week: "", posts: [], waiting: [], updatedAt: "", loadedAt: "" });
 
 function cleanShot(s, i) {
   s = s && typeof s === "object" ? s : {};
@@ -54,6 +66,14 @@ export function cleanPost(p, i) {
     id: clip(p.id, 20) || "p" + uid(),
     n: Number.isFinite(p.n) ? p.n : null,
     from: p.from === "ash" ? "ash" : "pack",
+    stage: STAGES.includes(p.stage) ? p.stage : "",
+    funny: p.funny === true,
+    use_by: day(p.use_by),
+    use_from: day(p.use_from),
+    hook: clip(p.hook, TEXT.hook),
+    effort: clip(p.effort, TEXT.effort),
+    // the cover picture: a small still of the reel it copies, kept inline (about 20 KB)
+    thumb: typeof p.thumb === "string" && p.thumb.length <= 150000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.thumb) ? p.thumb : "",
     title: clip(p.title, TEXT.title),
     kind: clip(p.kind, TEXT.kind),
     shots: (Array.isArray(p.shots) ? p.shots : []).slice(0, MAX_SHOTS).map(cleanShot),
@@ -64,19 +84,20 @@ export function cleanPost(p, i) {
     consent: clip(p.consent, TEXT.consent),
     go_out: day(p.go_out),
     reel_url: /^https:\/\/(www\.)?instagram\.com\//.test(p.reel_url || "") ? clip(p.reel_url, TEXT.reel_url) : "",
-    edited: p.edited === true, scheduled: p.scheduled === true, removed: p.removed === true,
+    edited: p.edited === true, scheduled: p.scheduled === true, posted: p.posted === true, removed: p.removed === true,
     changed, addedAt: clip(p.addedAt, 40) || nowIso(),
   };
 }
 
 export function cleanBoard(b) {
   b = b && typeof b === "object" ? b : {};
-  const plan = {};
-  for (const j of JOBS) plan[j] = day(b.plan && b.plan[j]);
   const seen = new Set();
-  const posts = (Array.isArray(b.posts) ? b.posts : []).slice(0, MAX_POSTS).map(cleanPost)
-    .filter((p) => (seen.has(p.id) ? false : seen.add(p.id)));
-  return { v: 1, week: day(b.week), plan, posts, updatedAt: clip(b.updatedAt, 40), loadedAt: clip(b.loadedAt, 40) };
+  const once = (p) => (seen.has(p.id) ? false : seen.add(p.id));
+  const posts = (Array.isArray(b.posts) ? b.posts : []).slice(0, MAX_POSTS).map(cleanPost).filter(once);
+  // Swap never offers a Convert post, so one never sits on the waiting list
+  const waiting = (Array.isArray(b.waiting) ? b.waiting : []).slice(0, MAX_WAITING * 2).map(cleanPost)
+    .filter((p) => p.stage !== "convert").filter(once).map((p) => ({ ...p, removed: false }));
+  return { v: 1, week: day(b.week), posts, waiting, updatedAt: clip(b.updatedAt, 40), loadedAt: clip(b.loadedAt, 40) };
 }
 
 export async function readBoard(store, key = KEY) {
@@ -89,21 +110,49 @@ async function writeBoard(store, b) {
   return b;
 }
 
+/* ---------- swap ----------
+   The next post on the waiting list for this one: same job, not posted, still in date on the
+   day it would go out, and a funny one for a funny one when there is one. null = nothing. */
+export function nextFor(board, p, today) {
+  if (!p || !p.stage || p.stage === "convert") return null;
+  const by = p.go_out || today || "";
+  const ok = board.waiting.filter((w) => w.stage === p.stage && !w.posted && (!w.use_by || !by || w.use_by >= by)
+    && (!w.use_from || !by || w.use_from <= by));
+  return ok.find((w) => w.funny === p.funny) || ok[0] || null;
+}
+const trimWaiting = (b, today) => {
+  b.waiting = b.waiting.filter((w) => !w.posted && (!w.use_by || !today || w.use_by >= today));
+  // the oldest unused come off first
+  if (b.waiting.length > MAX_WAITING) b.waiting = b.waiting.slice(b.waiting.length - MAX_WAITING);
+};
+
 /* ---------- the skill loading a week ----------
    A new week: the old one is kept under its own key, and the new one starts clean.
    The same week again (Ash asked for a change in the chat): the skill's words go in, except
    where Ash has changed that field himself on the board, unless `force`. Ticks, removals and
    Ash's own posts are never touched by a reload. */
-const SKILL_FIELDS = ["title", "kind", "script", "caption", "team_ask", "consent", "go_out", "reel_url"];
+const SKILL_FIELDS = ["title", "kind", "script", "caption", "team_ask", "consent", "go_out", "reel_url", "stage", "funny", "use_by",
+  "use_from", "hook", "effort", "thumb"];
 export async function load(store, body) {
-  const incoming = cleanBoard({ week: body.week, plan: body.plan, posts: body.posts });
+  const incoming = cleanBoard({ week: body.week, posts: body.posts, waiting: body.waiting });
   if (!incoming.week) throw new Error("week must be a date, the Monday");
+  const today = day(body.today) || incoming.week;
   const cur = await readBoard(store);
+  incoming.posts.forEach((p) => { p.from = "pack"; });
+  incoming.waiting.forEach((p) => { p.from = "pack"; });
+  // the waiting list carries on: what was already waiting, then this week's spares
+  const addWaiting = (b, list) => {
+    const have = new Set([...b.waiting, ...b.posts].map((x) => x.id));
+    for (const w of list) if (!have.has(w.id)) { b.waiting.push(w); have.add(w.id); }
+  };
   if (cur.week && cur.week !== incoming.week) {
     await store.set(WEEK_KEY(cur.week), JSON.stringify(cur));
   }
-  if (!cur.week || cur.week !== incoming.week) {
-    incoming.posts.forEach((p) => { p.from = "pack"; });
+  if (!cur.week || cur.week !== incoming.week || body.replace === true) {
+    const fresh = incoming.waiting;
+    incoming.waiting = cur.waiting.filter((w) => !incoming.posts.some((p) => p.id === w.id));
+    addWaiting(incoming, fresh);
+    trimWaiting(incoming, today);
     incoming.loadedAt = nowIso();
     return writeBoard(store, incoming);
   }
@@ -120,7 +169,8 @@ export async function load(store, body) {
     old.shots = np.shots.map((s) => ({ ...s, done: ticks.get(s.id) === true }));
     if (force) old.removed = np.removed;
   }
-  for (const j of JOBS) if (incoming.plan[j]) cur.plan[j] = incoming.plan[j];
+  addWaiting(cur, incoming.waiting);
+  trimWaiting(cur, today);
   cur.posts = cur.posts.slice(0, MAX_POSTS);
   cur.loadedAt = nowIso();
   return writeBoard(store, cur);
@@ -144,7 +194,7 @@ export async function act(store, body) {
     s.done = body.done === true;
   } else if (a === "flag") {
     const p = post();
-    if (!["edited", "scheduled"].includes(body.flag)) throw new Error("Unknown tick.");
+    if (!["edited", "scheduled", "posted"].includes(body.flag)) throw new Error("Unknown tick.");
     p[body.flag] = body.on === true;
   } else if (a === "set") {
     const p = post();
@@ -162,16 +212,24 @@ export async function act(store, body) {
     const p = post();
     p.go_out = day(body.date);
     mark(p, "go_out");
+  } else if (a === "swap") {
+    const p = post();
+    if (p.removed || p.posted) throw new Error("That post can't be swapped.");
+    const next = nextFor(b, p, day(body.today));
+    if (!next) throw Object.assign(new Error("Nothing waiting"), { status: 409 });
+    const i = b.posts.indexOf(p);
+    b.waiting = b.waiting.filter((w) => w.id !== next.id);
+    next.go_out = p.go_out;
+    b.posts[i] = next;
+    b.waiting.push({ ...p, removed: false });
+    if (b.waiting.length > MAX_WAITING) b.waiting = b.waiting.slice(b.waiting.length - MAX_WAITING);
   } else if (a === "remove" || a === "restore") {
     post().removed = a === "remove";
-  } else if (a === "plan") {
-    if (!JOBS.includes(body.job)) throw new Error("Unknown job.");
-    b.plan[body.job] = day(body.date);
   } else if (a === "add") {
     if (b.posts.length >= MAX_POSTS) throw new Error("The board is full. Remove a post first.");
     const what = clip(body.what, TEXT.what).trim();
     const p = cleanPost({
-      id: "a" + uid(), from: "ash", title: clip(body.title, TEXT.title).trim() || "My idea",
+      id: "a" + uid(), from: "ash", stage: body.stage, title: clip(body.title, TEXT.title).trim() || "My idea",
       shots: what ? [{ id: "s1", what, who: "", where: WHERE.includes(body.where) ? body.where : "gym" }] : [],
       script: clip(body.script, TEXT.script), caption: clip(body.caption, TEXT.caption), go_out: day(body.go_out),
     });

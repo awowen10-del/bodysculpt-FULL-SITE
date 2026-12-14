@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <!-- v330: THE CONTENT BOARD. One page for Ash's phone that says today's content job: the
-     week's plan, what to film, what to edit, what to schedule. Data: /api/board
+     week's posts, what to film, what to edit, what to schedule. Data: /api/board
      (netlify/lib/content-board.js), filled by /content-week. The look is the dashboard's own:
      the same tokens, cards, tab row, buttons and round green ticks, copied from daily.html and
      index.html, a step larger where it has to be read at arm's length in the gym. -->
@@ -58,6 +58,7 @@
     border-radius:0;padding:14px 10px 12px;cursor:pointer;white-space:nowrap;letter-spacing:-.005em;
     transition:color var(--tap),border-color var(--tap);}
   .viewtoggle .vt:hover{color:var(--ink);}
+  .viewtoggle .vt .tn{font-size:12.5px;font-weight:600;color:var(--orange);margin-left:2px;}
   .viewtoggle .vt.active{color:var(--ink);font-weight:600;border-bottom-color:var(--orange);}
 
   /* cards: one shape */
@@ -118,9 +119,39 @@
   .row + .row{border-top:1px solid var(--line);}
   .row .grow{flex:1;min-width:0;}
   .row .lbl{font-size:16px;font-weight:600;color:var(--ink-strong);}
-  .row.today .lbl{color:var(--orange);}
-  .row.today .lbl::after{content:"Today";margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.06em;
-    text-transform:uppercase;color:var(--orange);vertical-align:.12em;}
+  .job{font-weight:600;color:var(--ink);}
+  /* the week as covers: two across on a phone, phone-shaped */
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;}
+  @media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+  .cover{position:relative;display:flex;flex-direction:column;justify-content:center;width:100%;aspect-ratio:9/16;
+    border:0;border-radius:var(--r-lg);padding:14px 12px;background:var(--ink-strong) center/cover no-repeat;color:#fff;
+    text-align:left;font-family:inherit;cursor:pointer;overflow:hidden;
+    box-shadow:0 1px 2px rgba(var(--shadow-rgb),.04),0 6px 20px -10px rgba(var(--shadow-rgb),.3);}
+  .cover .chook{font-family:var(--font-display);font-size:20px;font-weight:800;line-height:1.15;letter-spacing:-.02em;
+    display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance;}
+  .cover .ctag{position:absolute;top:10px;left:10px;background:var(--card);color:var(--ink-strong);font-size:12px;font-weight:700;
+    border-radius:var(--r-sm);padding:3px 8px;}
+  .cover .ctype{position:absolute;left:12px;bottom:10px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.85);}
+  .cover.gap{background:var(--card);color:var(--ink-faint);border:1.5px dashed var(--line);box-shadow:none;cursor:default;}
+  .cover.gap .ctag{background:var(--navy-2);color:var(--ink-dim);}
+  .cover.gap .chook{font-size:16px;font-weight:600;color:var(--ink-faint);}
+  .cmeta{margin-top:8px;padding:0 2px;}
+  .cmeta b{display:block;font-size:15px;font-weight:600;color:var(--ink-strong);}
+  .cmeta span{display:block;font-size:13.5px;color:var(--ink-dim);margin-top:1px;}
+  .add-card{margin-top:16px;}
+  .back{background:none;border:0;font:inherit;font-size:15px;font-weight:600;color:var(--orange);padding:4px 0 12px;cursor:pointer;}
+  .detail-top{display:flex;gap:14px;align-items:flex-start;}
+  .slot.small{flex:0 0 42%;}
+  .slot.small .cover .chook{font-size:16px;}
+  .detail-meta{display:grid;gap:8px;min-width:0;}
+  details.removed .card{margin-top:4px;}
+  .post-row{padding:12px 0;}
+  .post-row + .post-row{border-top:1px solid var(--line);}
+  .row-btns{display:flex;gap:8px;margin-top:10px;}
+  .row-btns .abtn{flex:1;}
+  .abtn[aria-disabled="true"]{color:var(--ink-faint);cursor:default;border-color:var(--line);}
+  .seg4{flex-wrap:wrap;}
+  .seg4 button{flex:1 1 calc(50% - 6px);}
   .go{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;color:inherit;}
   .ptxt{font-size:15.5px;font-weight:600;color:var(--ink-strong);line-height:1.3;}
   .psub{font-size:13px;color:var(--ink-faint);margin-top:2px;}
@@ -158,7 +189,7 @@
 </style>
 </head>
 <body>
-<!-- build v330 · content-board -->
+<!-- build v331 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
@@ -177,11 +208,12 @@
 const API = "/api/board";
 const VIEWS = ["week", "film", "edit", "schedule"];
 const NAMES = { week: "This week", film: "Film", edit: "Edit", schedule: "Schedule" };
-const PLAN = [["words", "Words"], ["film", "Film"], ["edit", "Edit"], ["schedule", "Schedule"]];
 const GROUPS = [["gym", "In the gym"], ["home", "At home"], ["team", "The team films it"]];
 const QKEY = "content-board-queue";
 
-let board = null, view = null, adding = false, addWhere = "gym", renderLater = false;
+let openId = null;   // the post open on its own screen, from a tap on its cover
+let board = null, view = null, adding = false, addWhere = "gym", addStage = "", renderLater = false;
+const JOB = { attract: "Attract", nurture: "Nurture", position: "Position", convert: "Convert" };
 let queue = [];
 try { queue = JSON.parse(localStorage.getItem(QKEY) || "[]") || []; } catch (e) { queue = []; }
 
@@ -200,6 +232,19 @@ function nice(iso) {
 const active = () => (board ? board.posts.filter((p) => !p.removed) : []);
 const byDay = (a, b) => (a.go_out || "9999").localeCompare(b.go_out || "9999") || (a.n || 99) - (b.n || 99);
 const post = (id) => board.posts.find((p) => p.id === id);
+/* v331: the next waiting post for a swap: same job, not posted, in date on the day it would go
+   out, a funny one for a funny one if there is one. The server makes the same choice. */
+function nextFor(p) {
+  if (!p || !p.stage || p.stage === "convert" || !board.waiting) return null;
+  const by = p.go_out || todayIso();
+  const ok = board.waiting.filter((w) => w.stage === p.stage && !w.posted && (!w.use_by || w.use_by >= by) && (!w.use_from || w.use_from <= by));
+  return ok.find((w) => w.funny === p.funny) || ok[0] || null;
+}
+/* the job leads, in one word, in ink; the rest is the quiet line after it (returns HTML) */
+const tags = (p, extra) => {
+  const rest = esc([extra, p.kind, p.funny ? "Funny" : ""].filter(Boolean).join(" · "));
+  return p.stage ? `<b class="job">${JOB[p.stage]}</b>${rest ? " · " + rest : ""}` : rest;
+};
 
 /* how much of each job is left */
 function left(job) {
@@ -210,12 +255,12 @@ function left(job) {
   return [0, 0];
 }
 
-/* the screen it opens on: the words day shows the week; otherwise the first job not done */
+/* v331: the screen it opens on is the first stage with something left to do. The days live on
+   the dashboard's job cards, not here, so the board never guesses from a date. */
 function pickView() {
   const h = (location.hash || "").slice(1);
   if (VIEWS.includes(h)) return h;
   if (!board || !board.week || !active().length) return "week";
-  if (board.plan.words === todayIso()) return "week";
   for (const j of ["film", "edit", "schedule"]) if (left(j)[0] > 0) return j;
   return "week";
 }
@@ -231,7 +276,6 @@ function apply(a) {
   }
   else if (a.action === "day" && p) p.go_out = a.date;
   else if ((a.action === "remove" || a.action === "restore") && p) p.removed = a.action === "remove";
-  else if (a.action === "plan") board.plan[a.job] = a.date;
 }
 function send(a, quiet) {
   if (board) apply(a);
@@ -314,43 +358,76 @@ function flagTick(p, flag, label) {
 function dayPick(attrs, iso) {
   return `<span class="dwrap${iso ? "" : " none"}">${iso ? esc(nice(iso)) : "Set day"}<input type="date" ${attrs} value="${esc(iso || "")}" aria-label="Day"></span>`;
 }
-function kindLine(p) { return p.kind ? `<div class="pkind">${esc(p.kind)}</div>` : ""; }
+function kindLine(p) { const t = tags(p); return t ? `<div class="pkind">${t}</div>` : ""; }
 function countTag([n, t]) {
   if (!t) return "";
   return n ? `<span class="count">${n} left</span>` : `<span class="count done">Done</span>`;
 }
 
 /* ---------- the four screens ---------- */
-function weekView() {
-  const today = todayIso();
-  let h = `<section class="card"><div class="cardhead"><h2 class="chead">The plan</h2></div>`;
-  for (const [job, label] of PLAN) {
-    const iso = board.plan[job];
-    const go = job === "words" ? `<span class="lbl">${label}</span>` : `<button type="button" class="go lbl" data-go="${job}">${label}</button>`;
-    h += `<div class="row${iso === today ? " today" : ""}"><div class="grow">${go}</div>${job === "words" ? "" : countTag(left(job))}${dayPick(`data-plan="${job}"`, iso)}</div>`;
+/* v331: THIS WEEK AS IT WILL LOOK ON INSTAGRAM. One phone-shaped cover per post with its hook,
+   its job and its type; under it the day it goes out and what it costs Ash. One slot per job
+   always shows, so a gap in the week is visible. A tap opens the post. */
+const SHORT = { "B-roll with text": "Text reel", "B-roll with voiceover": "Voiceover reel" };
+const typeOf = (p) => SHORT[p.kind] || p.kind || "";
+function cost(p) {
+  const mine = p.shots.filter((x) => x.where === "gym" || x.where === "home");
+  if (mine.length) {
+    let e = (p.effort || "").replace(/in a session/i, "in the gym").replace(/on the sofa/i, "at home");
+    if (!/\d/.test(e)) e = mine.some((x) => x.where === "gym") ? "in the gym" : "at home";
+    return "You, " + e;
   }
-  h += `</section>`;
-
+  return p.shots.some((x) => x.where === "team") ? "Team films" : "No filming";
+}
+function cover(p) {
+  const img = p.thumb ? ` style="background-image:linear-gradient(rgba(11,14,20,.68),rgba(11,14,20,.68)),url('${p.thumb}')"` : "";
+  return `<button type="button" class="cover${p.thumb ? " pic" : ""}" data-open="${esc(p.id)}"${img} aria-label="${esc(p.hook || p.title)}">` +
+    (p.stage ? `<span class="ctag">${JOB[p.stage]}</span>` : "") +
+    `<span class="chook">${esc(p.hook || p.title)}</span><span class="ctype">${esc(typeOf(p))}</span></button>`;
+}
+function weekView() {
   const ps = active().sort(byDay);
-  h += `<section class="card"><div class="cardhead"><h2 class="chead">Posts</h2><span class="count">${ps.length}</span></div>`;
-  h += ps.length ? ps.map((p) => `<div class="row"><div class="grow"><div class="ptxt">${esc(p.title)}</div>` +
-      `<div class="psub">${esc([p.go_out ? nice(p.go_out) : "", p.kind].filter(Boolean).join(" · "))}</div></div>` +
-      `<button type="button" class="abtn ghost" data-remove="${esc(p.id)}">Remove</button></div>`).join("")
-    : `<p class="empty">No posts.</p>`;
-  h += adding ? addForm() : `<div class="actions"><button type="button" class="abtn primary" data-add>Add a post</button></div>`;
+  const slots = ps.map((p) => `<div class="slot">${cover(p)}<div class="cmeta"><b>${esc(p.go_out ? nice(p.go_out) : "No day yet")}</b>` +
+    `<span>${esc(cost(p))}</span></div></div>`);
+  for (const k of Object.keys(JOB)) if (!ps.some((p) => p.stage === k))
+    slots.push(`<div class="slot"><div class="cover gap"><span class="ctag">${JOB[k]}</span><span class="chook">Nothing here yet</span></div></div>`);
+  let h = `<div class="grid">${slots.join("")}</div>`;
+  h += adding ? `<section class="card add-card">${addForm()}</section>` : `<div class="actions"><button type="button" class="abtn primary" data-add>Add a post</button></div>`;
   const gone = board.posts.filter((p) => p.removed);
   if (gone.length) {
-    h += `<details class="removed"><summary>Removed (${gone.length})</summary>` + gone.map((p) =>
-      `<div class="row"><div class="grow"><div class="ptxt">${esc(p.title)}</div><div class="psub">${esc(p.kind)}</div></div>` +
-      `<button type="button" class="abtn" data-restore="${esc(p.id)}">Bring back</button></div>`).join("") + `</details>`;
+    h += `<details class="removed"><summary>Removed (${gone.length})</summary><section class="card">` + gone.map((p) =>
+      `<div class="row"><div class="grow"><div class="ptxt">${esc(p.hook || p.title)}</div><div class="psub">${tags(p)}</div></div>` +
+      `<button type="button" class="abtn" data-restore="${esc(p.id)}">Bring back</button></div>`).join("") + `</section></details>`;
   }
+  return h;
+}
+/* one post, everything for it */
+function postView(p) {
+  const swap = p.posted ? "" : nextFor(p)
+    ? `<button type="button" class="abtn" data-swap="${esc(p.id)}">Swap</button>`
+    : `<button type="button" class="abtn ghost" aria-disabled="true" data-none>Nothing waiting</button>`;
+  const film = p.shots.filter((x) => x.where !== "roll"), roll = p.shots.filter((x) => x.where === "roll");
+  let h = `<button type="button" class="back" data-back>‹ This week</button>`;
+  h += `<section class="card"><div class="detail-top"><div class="slot small">${cover(p)}</div><div class="detail-meta">` +
+    `<div class="psub">${esc([p.kind, p.funny ? "Funny" : ""].filter(Boolean).join(" · "))}</div><div class="dline">${dayPick(`data-day="${esc(p.id)}"`, p.go_out)}</div>` +
+    `<div class="psub">${esc(cost(p))}</div></div></div>` +
+    `<div class="row-btns">${swap}<button type="button" class="abtn ghost" data-remove="${esc(p.id)}">Remove</button></div>`;
+  if (p.consent) h += `<div class="note">${esc(p.consent)}</div>`;
+  if (film.length) h += `<div class="block"><div class="bhead"><span class="ctitle">Film</span></div>` + film.map((x) => shotTick(p, x)).join("") + `</div>`;
+  if (roll.length) h += `<div class="block"><div class="bhead"><span class="ctitle">Other clips</span></div><ol class="clips">` + roll.map((x) => `<li>${esc(x.what)}</li>`).join("") + `</ol></div>`;
+  if (p.script) h += textBlock(p, "script", "Script", p.script, "Copy script");
+  h += overlays(p, /carousel/i.test(p.kind) ? "Slides" : p.overlays.length === 1 ? "Overlay" : "Overlays");
+  if (p.team_ask) h += textBlock(p, "team_ask", "Message", p.team_ask, "Copy with list");
+  h += textBlock(p, "caption", "Caption", p.caption, "Copy caption");
   return h + `</section>`;
 }
 function addForm() {
   const seg = GROUPS.map(([k, l]) => `<button type="button" class="abtn" data-where="${k}" aria-pressed="${addWhere === k}">${k === "team" ? "Team" : k === "gym" ? "Gym" : "Home"}</button>`).join("");
+  const jobs = Object.keys(JOB).map((k) => `<button type="button" class="abtn" data-stage="${k}" aria-pressed="${addStage === k}">${JOB[k]}</button>`).join("");
   return `<form id="addForm" class="block" autocomplete="off">
     <div class="field"><label for="aTitle">Title</label><input id="aTitle" class="x one" name="title"></div>
     <div class="field"><label for="aWhat">What to film</label><textarea id="aWhat" class="x" name="what"></textarea></div>
+    <div class="field"><span class="flabel">Job</span><div class="seg seg4">${jobs}</div></div>
     <div class="field"><span class="flabel">Where</span><div class="seg">${seg}</div></div>
     <div class="field"><label for="aScript">Words</label><textarea id="aScript" class="x" name="script"></textarea></div>
     <div class="field"><label for="aCaption">Caption</label><textarea id="aCaption" class="x" name="caption"></textarea></div>
@@ -403,26 +480,34 @@ function scheduleView() {
     dayPick(`data-day="${esc(p.id)}"`, p.go_out) + `</div>` +
     (p.consent ? `<div class="note">${esc(p.consent)}</div>` : "") +
     textBlock(p, "caption", "Caption", p.caption, "Copy caption") +
-    flagTick(p, "scheduled", "Scheduled") + `</section>`).join("");
+    flagTick(p, "scheduled", "Scheduled") + flagTick(p, "posted", "Posted") + `</section>`).join("");
 }
 
 function render() {
   if (!view) view = pickView();
   document.querySelectorAll("#tabs .vt").forEach((b) => {
     const on = b.dataset.v === view;
+    // what's left on each stage sits on its tab
+    if (b.dataset.v !== "week") {
+      const n = board && board.week ? left(b.dataset.v)[0] : 0;
+      b.innerHTML = NAMES[b.dataset.v] + (n ? ` <span class="tn">${n}</span>` : "");
+      b.setAttribute("aria-label", NAMES[b.dataset.v] + (n ? `, ${n} left` : ""));
+    }
     b.classList.toggle("active", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   });
+  const open = view === "week" && openId && board ? post(openId) : null;
+  if (view === "week" && openId && board && !open) openId = null;
   $("#title").textContent = NAMES[view];
   $("#greet").textContent = board && board.week ? "Week of " + nice(board.week).replace(/^\w+ /, "") : "";
   const main = $("#main");
   if (!board) { main.innerHTML = ""; return; }
   if (!board.week) { main.innerHTML = `<section class="card"><p class="empty">Nothing here yet.</p></section>`; return; }
-  main.innerHTML = { week: weekView, film: filmView, edit: editView, schedule: scheduleView }[view]();
+  main.innerHTML = open ? postView(open) : { week: weekView, film: filmView, edit: editView, schedule: scheduleView }[view]();
   showSync();
 }
 function go(v) {
-  view = v; adding = false;
+  view = v; adding = false; openId = null;
   history.replaceState(null, "", "#" + v);
   render();
   window.scrollTo(0, 0);
@@ -433,6 +518,8 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("button,a");
   if (!t) return;
   if (t.matches("#tabs .vt")) return go(t.dataset.v);
+  if (t.dataset.open) { openId = t.dataset.open; history.replaceState(null, "", "#week"); render(); window.scrollTo(0, 0); return; }
+  if (t.hasAttribute("data-back")) return go("week");
   if (t.dataset.go) return go(t.dataset.go);
   if (t.hasAttribute("data-copy")) {
     const box = t.closest(".block,.ovl").querySelector("textarea");
@@ -449,9 +536,16 @@ document.addEventListener("click", (e) => {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
     return;
   }
-  if (t.dataset.remove) return send({ action: "remove", post: t.dataset.remove });
+  if (t.dataset.remove) { openId = null; return send({ action: "remove", post: t.dataset.remove }); }
+  if (t.hasAttribute("data-none")) return;
+  if (t.dataset.swap) return swap(t);
   if (t.dataset.restore) return send({ action: "restore", post: t.dataset.restore });
-  if (t.hasAttribute("data-add")) { adding = true; addWhere = "gym"; render(); const f = $("#aTitle"); if (f) f.focus(); return; }
+  if (t.dataset.stage) {
+    addStage = addStage === t.dataset.stage ? "" : t.dataset.stage;
+    document.querySelectorAll("[data-stage]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stage === addStage)));
+    return;
+  }
+  if (t.hasAttribute("data-add")) { adding = true; addWhere = "gym"; addStage = ""; render(); const f = $("#aTitle"); if (f) f.focus(); return; }
   if (t.hasAttribute("data-cancel")) { adding = false; return render(); }
   if (t.dataset.where) {
     addWhere = t.dataset.where;
@@ -459,11 +553,24 @@ document.addEventListener("click", (e) => {
     return;
   }
 });
+/* swap waits for the server: it changes which post is on the board, so it is never guessed */
+async function swap(btn) {
+  btn.disabled = true;
+  const at = board.posts.findIndex((p) => p.id === btn.dataset.swap);
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ action: "swap", post: btn.dataset.swap, today: todayIso() }) });
+    if (r.status === 401) return location.reload();
+    const j = await r.json();
+    if (j && j.board) { board = j.board; queue.forEach(apply); if (openId && board.posts[at]) openId = board.posts[at].id; }
+    render();
+  } catch (x) { btn.disabled = false; btn.textContent = "Try again"; }
+}
 document.addEventListener("submit", async (e) => {
   if (e.target.id !== "addForm") return;
   e.preventDefault();
   const f = new FormData(e.target);
-  const body = { action: "add", where: addWhere };
+  const body = { action: "add", where: addWhere, stage: addStage };
   for (const k of ["title", "what", "script", "caption", "go_out"]) body[k] = String(f.get(k) || "").trim();
   const btn = e.target.querySelector("[type=submit]");
   btn.disabled = true;
@@ -479,7 +586,6 @@ document.addEventListener("change", (e) => {
   const t = e.target;
   if (t.dataset.tick) return send({ action: "tick", post: t.dataset.tick, shot: t.dataset.shot, done: t.checked });
   if (t.dataset.flag) return send({ action: "flag", post: t.dataset.post, flag: t.dataset.flag, on: t.checked });
-  if (t.dataset.plan) { t.blur(); return send({ action: "plan", job: t.dataset.plan, date: t.value }); }
   if (t.dataset.day) { t.blur(); return send({ action: "day", post: t.dataset.day, date: t.value }); }
 });
 document.addEventListener("click", (e) => {
