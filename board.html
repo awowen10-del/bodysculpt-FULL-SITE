@@ -58,7 +58,7 @@
     border-radius:0;padding:14px 10px 12px;cursor:pointer;white-space:nowrap;letter-spacing:-.005em;
     transition:color var(--tap),border-color var(--tap);}
   .viewtoggle .vt:hover{color:var(--ink);}
-  .viewtoggle .vt .tn{font-size:12.5px;font-weight:600;color:var(--orange);margin-left:2px;}
+  .viewtoggle .vt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:6px;vertical-align:2px;}
   .viewtoggle .vt.active{color:var(--ink);font-weight:600;border-bottom-color:var(--orange);}
 
   /* cards: one shape */
@@ -189,7 +189,7 @@
 </style>
 </head>
 <body>
-<!-- build v331 · content-board -->
+<!-- build v332 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
@@ -253,6 +253,14 @@ function left(job) {
   if (job === "edit") return [ps.filter((p) => !p.edited).length, ps.length];
   if (job === "schedule") return [ps.filter((p) => !p.scheduled).length, ps.length];
   return [0, 0];
+}
+/* v332: a stage is late when a post going out tomorrow or sooner still needs it (posted ones don't) */
+function late(job) {
+  const t = new Date(); t.setDate(t.getDate() + 1);
+  const by = t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
+  return active().some((p) => !p.posted && p.go_out && p.go_out <= by && (
+    job === "film" ? p.shots.some((s) => s.where !== "roll" && !s.done) :
+    job === "edit" ? !p.edited : job === "schedule" ? !p.scheduled : false));
 }
 
 /* v331: the screen it opens on is the first stage with something left to do. The days live on
@@ -487,11 +495,11 @@ function render() {
   if (!view) view = pickView();
   document.querySelectorAll("#tabs .vt").forEach((b) => {
     const on = b.dataset.v === view;
-    // what's left on each stage sits on its tab
     if (b.dataset.v !== "week") {
-      const n = board && board.week ? left(b.dataset.v)[0] : 0;
-      b.innerHTML = NAMES[b.dataset.v] + (n ? ` <span class="tn">${n}</span>` : "");
-      b.setAttribute("aria-label", NAMES[b.dataset.v] + (n ? `, ${n} left` : ""));
+      // no numbers: just a dot when something on that stage is running late
+      const d = board && board.week ? late(b.dataset.v) : false;
+      b.innerHTML = NAMES[b.dataset.v] + (d ? `<span class="dot"></span>` : "");
+      b.setAttribute("aria-label", NAMES[b.dataset.v] + (d ? ", late" : ""));
     }
     b.classList.toggle("active", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
