@@ -58,6 +58,7 @@
     border-radius:0;padding:14px 10px 12px;cursor:pointer;white-space:nowrap;letter-spacing:-.005em;
     transition:color var(--tap),border-color var(--tap);}
   .viewtoggle .vt:hover{color:var(--ink);}
+  .viewtoggle .vt .dot.todo{background:var(--ink-faint);}
   .viewtoggle .vt .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--orange);margin-left:6px;vertical-align:2px;}
   .viewtoggle .vt.active{color:var(--ink);font-weight:600;border-bottom-color:var(--orange);}
 
@@ -121,18 +122,20 @@
   .row .lbl{font-size:16px;font-weight:600;color:var(--ink-strong);}
   .job{font-weight:600;color:var(--ink);}
   /* the week as covers: two across on a phone, phone-shaped */
-  /* v333: one post under another on a phone (easier to read), four across on a laptop */
-  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;}
-  .grid .cover{aspect-ratio:4/5;padding:20px 18px;}
-  .grid .cover .chook{font-size:30px;-webkit-line-clamp:6;}
-  .grid .cover .ctag{top:14px;left:14px;font-size:13px;}
-  .grid .cover .ctype{left:18px;bottom:14px;font-size:14px;}
-  .grid .cover.gap{aspect-ratio:auto;min-height:120px;padding-top:44px;}
-  .grid .cover.gap .chook{font-size:17px;}
-  .grid .cmeta b{font-size:16px;}
+  /* v334: one row per post on a phone: the cover on the left, the day and the next job beside it */
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+  .grid .slot{display:flex;gap:14px;align-items:center;}
+  .grid .slot .cover{flex:0 0 36%;padding:12px 10px;}
+  .grid .slot .cover .chook{font-size:15.5px;}
+  .grid .cmeta{margin:0;flex:1;min-width:0;}
+  .grid .cmeta b{font-size:17px;}
+  .grid .cmeta .next{display:inline-block;margin-top:10px;font-size:13px;font-weight:700;color:var(--orange);
+    background:rgba(180,71,27,.09);border-radius:var(--r-sm);padding:3px 8px;}
+  .grid .cmeta .next.done{color:var(--green);background:rgba(var(--green-rgb),.1);}
+  .grid .cover.gap{aspect-ratio:auto;min-height:84px;flex:1;padding-top:40px;}
+  .grid .cover.gap .chook{font-size:16px;}
   @media(min-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 12px;}
-    .grid .cover{aspect-ratio:9/16;padding:14px 12px;} .grid .cover .chook{font-size:20px;}
-    .grid .cover.gap{aspect-ratio:9/16;}}
+    .grid .slot{display:block;} .grid .cmeta{margin-top:8px;} .grid .cover.gap{aspect-ratio:9/16;}}
   .cover{position:relative;display:flex;flex-direction:column;justify-content:center;width:100%;aspect-ratio:9/16;
     border:0;border-radius:var(--r-lg);padding:14px 12px;background:var(--ink-strong) center/cover no-repeat;color:#fff;
     text-align:left;font-family:inherit;cursor:pointer;overflow:hidden;
@@ -199,7 +202,7 @@
 </style>
 </head>
 <body>
-<!-- build v333 · content-board -->
+<!-- build v334 · content-board -->
 <div class="wrap">
   <div class="head">
     <div><div class="greet" id="greet"></div><h1 class="title" id="title">Content</h1></div>
@@ -265,6 +268,12 @@ function left(job) {
   return [0, 0];
 }
 /* v332: a stage is late when a post going out tomorrow or sooner still needs it (posted ones don't) */
+/* something on this stage that can be done now: filming first, then editing what's filmed,
+   then scheduling what's edited */
+function now(job) {
+  return active().some((p) => !p.posted && (
+    job === "film" ? !filmed(p) : job === "edit" ? filmed(p) && !p.edited : job === "schedule" ? p.edited && !p.scheduled : false));
+}
 function late(job) {
   const t = new Date(); t.setDate(t.getDate() + 1);
   const by = t.getFullYear() + "-" + pad(t.getMonth() + 1) + "-" + pad(t.getDate());
@@ -403,10 +412,19 @@ function cover(p) {
     (p.stage ? `<span class="ctag">${JOB[p.stage]}</span>` : "") +
     `<span class="chook">${esc(p.hook || p.title)}</span><span class="ctype">${esc(typeOf(p))}</span></button>`;
 }
+/* the one job this post needs next */
+const filmed = (p) => p.shots.every((x) => x.where === "roll" || x.done);
+function nextJob(p) {
+  if (p.posted) return ["Posted", 1];
+  if (!filmed(p)) return ["To film"];
+  if (!p.edited) return ["To edit"];
+  if (!p.scheduled) return ["To schedule"];
+  return ["Scheduled", 1];
+}
 function weekView() {
   const ps = active().sort(byDay);
   const slots = ps.map((p) => `<div class="slot">${cover(p)}<div class="cmeta"><b>${esc(p.go_out ? nice(p.go_out) : "No day yet")}</b>` +
-    `<span>${esc(cost(p))}</span></div></div>`);
+    `<span>${esc(cost(p))}</span><span class="next${nextJob(p)[1] ? " done" : ""}">${nextJob(p)[0]}</span></div></div>`);
   for (const k of Object.keys(JOB)) if (!ps.some((p) => p.stage === k))
     slots.push(`<div class="slot"><div class="cover gap"><span class="ctag">${JOB[k]}</span><span class="chook">Nothing here yet</span></div></div>`);
   let h = `<div class="grid">${slots.join("")}</div>`;
@@ -507,9 +525,10 @@ function render() {
     const on = b.dataset.v === view;
     if (b.dataset.v !== "week") {
       // no numbers: just a dot when something on that stage is running late
-      const d = board && board.week ? late(b.dataset.v) : false;
-      b.innerHTML = NAMES[b.dataset.v] + (d ? `<span class="dot"></span>` : "");
-      b.setAttribute("aria-label", NAMES[b.dataset.v] + (d ? ", late" : ""));
+      // a dot when there's something to do there now; orange when it's late
+      const w = board && board.week, d = w && late(b.dataset.v), n = w && now(b.dataset.v);
+      b.innerHTML = NAMES[b.dataset.v] + (d ? `<span class="dot"></span>` : n ? `<span class="dot todo"></span>` : "");
+      b.setAttribute("aria-label", NAMES[b.dataset.v] + (d ? ", late" : n ? ", to do" : ""));
     }
     b.classList.toggle("active", on);
     if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
