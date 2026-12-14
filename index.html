@@ -1027,24 +1027,37 @@
   .wp-rec-notebtn:hover{opacity:1;color:var(--teal);}
   .wp-rec-notebtn.has{opacity:1;color:var(--teal);}
   .wp-rec-notebtn.has .wp-note-folder{fill:rgba(var(--teal-rgb),.18);}
-  /* v336: Recurring > Weekly as a week, one column a day */
+  /* v336: Recurring > Weekly as a week, one column a day. v337: tighter cards, drag to move */
   .wp-rwk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
-  .wp-rwk-col{background:var(--navy);border-radius:10px;padding:8px;min-height:90px;display:flex;flex-direction:column;gap:6px;}
-  .wp-rwk-today{box-shadow:inset 0 0 0 1.5px rgba(var(--orange-rgb),.55);}
-  .wp-rwk-day{font-size:12px;font-weight:800;color:var(--ink);padding:0 2px 2px;}
-  .wp-rwk-day i{font-style:normal;font-size:10px;font-weight:700;color:var(--orange-soft);margin-left:4px;}
-  .wp-rwk-empty{font-size:11px;color:var(--ink-faint);padding:2px;}
-  .wp-rwk-card{background:var(--card);border-left:3px solid rgba(var(--teal-rgb),.55);border-radius:0 7px 7px 0;padding:6px 7px;}
-  .wp-rwk-time{all:unset;cursor:pointer;font-size:10px;font-weight:700;color:var(--orange-soft);background:rgba(var(--orange-rgb),.12);border-radius:5px;padding:1px 5px;}
-  .wp-rwk-name{font-size:12.5px;line-height:1.3;color:var(--ink);margin-top:4px;outline:none;word-break:break-word;border-radius:4px;}
-  .wp-rwk-name:focus{background:rgba(var(--teal-rgb),.08);}
+  .wp-rwk-col{background:var(--navy);border-radius:10px;padding:8px 7px 10px;min-height:110px;display:flex;flex-direction:column;gap:6px;
+    outline:1.5px dashed transparent;outline-offset:-1.5px;transition:background .15s, outline-color .15s;}
+  .wp-rwk-today{background:rgba(var(--orange-rgb),.07);}
+  .wp-rwk-dragmode .wp-rwk-col{outline-color:var(--line);}
+  .wp-rwk-col.wp-rwk-over{outline-color:var(--teal);background:rgba(var(--teal-rgb),.08);}
+  .wp-rwk-day{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:800;color:var(--ink);padding:2px 3px 4px;}
+  .wp-rwk-day i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--orange-soft);}
+  .wp-rwk-day b{margin-left:auto;font-size:11px;font-weight:700;color:var(--ink-faint);}
+  .wp-rwk-empty{font-size:11.5px;color:var(--ink-faint);padding:2px 3px;}
+  .wp-rwk-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 8px 8px;cursor:grab;
+    transition:box-shadow .15s, border-color .15s, opacity .15s;}
+  .wp-rwk-card:hover{border-color:rgba(var(--teal-rgb),.45);box-shadow:var(--shadow);}
+  .wp-rwk-card:active{cursor:grabbing;}
+  .wp-rwk-dragging{opacity:.35;}
+  .wp-rwk-top{display:flex;align-items:center;gap:4px;min-height:18px;}
+  .wp-rwk-time{all:unset;cursor:pointer;font-size:11px;font-weight:700;color:var(--ink-dim);border-radius:5px;padding:1px 4px;margin-left:-4px;white-space:nowrap;}
+  .wp-rwk-time:hover,.wp-rwk-time:focus-visible{background:rgba(var(--orange-rgb),.12);color:var(--orange-soft);}
+  .wp-rwk-time:focus-visible{outline:2px solid var(--teal);}
+  .wp-rwk-acts{display:flex;align-items:center;gap:1px;margin-left:auto;}
+  .wp-rwk-name{font-size:13px;font-weight:500;line-height:1.35;color:var(--ink);margin-top:3px;outline:none;word-break:break-word;border-radius:4px;}
+  .wp-rwk-name[contenteditable]{cursor:text;background:rgba(var(--teal-rgb),.08);box-shadow:0 0 0 2px rgba(var(--teal-rgb),.35);}
   .wp-rwk-done .wp-rwk-name{text-decoration:line-through;color:var(--ink-faint);}
-  .wp-rwk-acts{display:flex;align-items:center;gap:2px;margin-top:4px;min-height:14px;}
   .wp-rwk-card .wp-rec-notebtn{margin-left:0;}
-  .wp-rwk-more{display:inline-flex;align-items:center;gap:2px;margin-left:auto;opacity:0;transition:opacity .12s;}
+  .wp-rwk-more{display:inline-flex;align-items:center;gap:1px;opacity:0;transition:opacity .12s;}
   .wp-rwk-card:hover .wp-rwk-more,.wp-rwk-card:focus-within .wp-rwk-more{opacity:1;}
   .wp-rwk-loose{margin-top:12px;}
   .wp-rwk-loose-h{font-size:12px;font-weight:800;color:var(--ink-dim);margin:0 0 6px;}
+  .wp-rwk-loose-h span{font-weight:500;color:var(--ink-faint);margin-left:6px;}
+  .wp-rwk-loose-list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;}
   .wp-rec-sched{font-size:13px;}                 /* v77: the 📅 schedule button on a recurring row */
   .wp-rec-name{font-size:13px;}                  /* v77: inline-editable recurring title (shares .wp-drag-name) */
   .wp-rec-link{color:var(--teal-soft);text-decoration:none;font-size:13px;font-weight:800;padding:0 3px;flex:none;line-height:1;}
@@ -5010,7 +5023,9 @@ function wpItemRow(source, it, i){
 
 // v336: the Weekly tab as a week. Seven columns, Mon to Sun, each task as a small card
 // under every day it runs, in time order. A task with no day yet sits in a line underneath.
-// Same data and same buttons as the list row: click the time to move it, the name to rename.
+// v337: tighter cards (time and icons share the top line, an empty notes folder only shows
+// on hover), a quiet Today, a count per day, and drag a card onto another day to move it.
+// Clicking the time still opens the day/time picker, so dragging is never the only way.
 function wpRecurWeekCols(list){
   const slotIdx = t => { const i = WP_TIME_ROWS.findIndex(r=>r[0]===t); return i<0 ? 99 : i; };
   const cols = {}; WP_DAYS.forEach(([dk])=>cols[dk]=[]);
@@ -5023,34 +5038,89 @@ function wpRecurWeekCols(list){
     loose.push(it);
   });
   const tci = wpTodayColIdx(), todayKey = tci >= 0 ? WP_DAYS[tci][0] : "";
-  const card = ({it, time}, dk) => {
-    const done = wpIsDone("recurring", it, dk);
+  const card = (it, time, dk) => {
+    const done = dk ? wpIsDone("recurring", it, dk) : false;
     const href = wpValidUrl(it.link || "");
     const hasNotes = wpHasNotes(it);
-    return `<div class="wp-rwk-card${done?" wp-rwk-done":""}" data-rec-id="${it.id}">
-      <button type="button" class="wp-rwk-time" title="Change the day or time" onclick="wpOpenPopup('recurring','${it.id}',this)">${wpEsc(wpSlotLabel(time))}</button>
-      <div class="wp-rwk-name" contenteditable="plaintext-only" spellcheck="false" data-rec-card="${it.id}" data-item-title="recurring:${it.id}"
-        onkeydown="wpRecCardKey(event)" onblur="wpRecCardRename('${it.id}',this)">${wpEsc(it.title)}</div>
-      <div class="wp-rwk-acts">
-        <button type="button" class="wp-rec-notebtn${hasNotes?" has":""}" title="${hasNotes?"Notes for this task":"Add notes for this task"}"
-          aria-label="${hasNotes?"Open the notes for ":"Add notes for "}${wpEsc(it.title)}" onclick="wpOpenRecurNotes('${it.id}')">${WP_NOTE_FOLDER_SVG}</button>
-        ${href?`<a class="wp-rec-link" href="${wpEsc(href)}" target="_blank" rel="noopener noreferrer" title="${wpEsc(href)}" onclick="event.stopPropagation()">↗</a>`:""}
-        <span class="wp-rwk-more"><button class="wp-rec-linkbtn" title="${href?"Edit link":"Add link"}" onclick="wpEditRecurLink('${it.id}')"><svg class="ic"><use href="#ic-link"/></svg></button>
-        <button class="wp-txt-del" title="Remove" onclick="wpRemoveRecurring('${it.id}')"><svg class="ic"><use href="#ic-close"/></svg></button></span>
+    return `<div class="wp-rwk-card${done?" wp-rwk-done":""}" data-rec-id="${it.id}" draggable="true"
+        ondragstart="wpRwkDragStart(event,'${it.id}','${dk||""}')" ondragend="wpRwkDragEnd(event)">
+      <div class="wp-rwk-top">
+        <button type="button" class="wp-rwk-time" title="Change the day or time" onclick="wpOpenPopup('recurring','${it.id}',this)">${time ? wpEsc(wpSlotLabel(time)) : "Pick a day"}</button>
+        <span class="wp-rwk-acts">
+          <span class="wp-rwk-more"><button class="wp-rec-linkbtn" title="${href?"Edit link":"Add link"}" aria-label="${href?"Edit link":"Add link"}" onclick="wpEditRecurLink('${it.id}')"><svg class="ic"><use href="#ic-link"/></svg></button><button class="wp-txt-del" title="Remove" aria-label="Remove ${wpEsc(it.title)}" onclick="wpRemoveRecurring('${it.id}')"><svg class="ic"><use href="#ic-close"/></svg></button></span>
+          ${hasNotes?"":`<span class="wp-rwk-more">`}<button type="button" class="wp-rec-notebtn${hasNotes?" has":""}" title="${hasNotes?"Notes for this task":"Add notes for this task"}"
+            aria-label="${hasNotes?"Open the notes for ":"Add notes for "}${wpEsc(it.title)}" onclick="wpOpenRecurNotes('${it.id}')">${WP_NOTE_FOLDER_SVG}</button>${hasNotes?"":`</span>`}
+          ${href?`<a class="wp-rec-link" href="${wpEsc(href)}" target="_blank" rel="noopener noreferrer" title="${wpEsc(href)}" onclick="event.stopPropagation()">↗</a>`:""}
+        </span>
       </div>
+      <div class="wp-rwk-name" spellcheck="false" data-rec-card="${it.id}" data-item-title="recurring:${it.id}" title="Double-click to rename"
+        ondblclick="wpRecCardEdit(this)" onkeydown="wpRecCardKey(event)" onblur="wpRecCardRename('${it.id}',this)">${wpEsc(it.title)}</div>
     </div>`;
   };
   const colsHtml = WP_DAYS.map(([dk,l])=>{
     const items = cols[dk].sort((a,b)=>slotIdx(a.time)-slotIdx(b.time));
-    return `<div class="wp-rwk-col${dk===todayKey?" wp-rwk-today":""}">
-      <div class="wp-rwk-day">${wpEsc(l)}${dk===todayKey?" <i>Today</i>":""}</div>
-      ${items.length ? items.map(x=>card(x, dk)).join("") : `<div class="wp-rwk-empty">Free</div>`}
+    const isToday = dk===todayKey;
+    return `<div class="wp-rwk-col${isToday?" wp-rwk-today":""}" data-rwk-day="${dk}"
+        ondragover="wpRwkDragOver(event)" ondragleave="wpRwkDragLeave(event)" ondrop="wpRwkDrop(event,'${dk}')">
+      <div class="wp-rwk-day"><span>${wpEsc(l)}</span>${isToday?`<i>Today</i>`:""}${items.length?`<b>${items.length}</b>`:""}</div>
+      ${items.length ? items.map(x=>card(x.it, x.time, dk)).join("") : `<div class="wp-rwk-empty">Free</div>`}
     </div>`;
   }).join("");
   const looseHtml = loose.length
-    ? `<div class="wp-rwk-loose"><div class="wp-rwk-loose-h">No day yet</div>${loose.map(it=>wpRecurRow(it)).join("")}</div>`
+    ? `<div class="wp-rwk-loose"><div class="wp-rwk-loose-h">No day yet <span>drag onto a day</span></div><div class="wp-rwk-loose-list">${loose.map(it=>card(it, "", "")).join("")}</div></div>`
     : "";
   return `<div class="wp-rwk">${colsHtml}</div>${looseHtml}`;
+}
+// Drag a card to another day: that day replaces the one it came from, same time slot.
+// A task already on the target day, or dropped where it started, stays as it is.
+let wpRwkDrag = null;
+function wpRwkDragStart(ev, id, from){
+  if(ev.target.closest && ev.target.closest('[contenteditable="plaintext-only"]')){ ev.preventDefault(); return; }
+  wpRwkDrag = { id, from };
+  try { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", id); } catch(e){}
+  const c = ev.currentTarget; setTimeout(()=>c.classList.add("wp-rwk-dragging"), 0);
+  document.querySelectorAll(".wp-rwk").forEach(g=>g.classList.add("wp-rwk-dragmode"));
+}
+function wpRwkDragEnd(ev){
+  ev.currentTarget.classList.remove("wp-rwk-dragging");
+  document.querySelectorAll(".wp-rwk-dragmode").forEach(g=>g.classList.remove("wp-rwk-dragmode"));
+  document.querySelectorAll(".wp-rwk-over").forEach(c=>c.classList.remove("wp-rwk-over"));
+  wpRwkDrag = null;
+}
+function wpRwkDragOver(ev){
+  if(!wpRwkDrag) return;
+  ev.preventDefault();
+  try { ev.dataTransfer.dropEffect = "move"; } catch(e){}
+  ev.currentTarget.classList.add("wp-rwk-over");
+}
+function wpRwkDragLeave(ev){
+  const col = ev.currentTarget;
+  if(!ev.relatedTarget || !col.contains(ev.relatedTarget)) col.classList.remove("wp-rwk-over");
+}
+function wpRwkNewDays(it, from, to){
+  const days = (wpRecurDays(it) || []).slice();
+  if(from === to || days.includes(to)) return null;
+  const next = days.filter(d=>d!==from);
+  next.push(to);
+  return next;
+}
+async function wpRwkDrop(ev, to){
+  ev.preventDefault();
+  ev.currentTarget.classList.remove("wp-rwk-over");
+  const d = wpRwkDrag; wpRwkDrag = null;
+  if(!d) return;
+  const it = (wpDefaults||[]).find(x=>x.id===d.id);
+  if(!it) return;
+  const next = wpRwkNewDays(it, d.from, to);
+  if(!next) return;
+  await wpSetRecurrence(it.id, next, it.time || "6-9");
+}
+function wpRecCardEdit(el){
+  el.setAttribute("contenteditable", "plaintext-only");
+  el.closest(".wp-rwk-card")?.setAttribute("draggable", "false");
+  el.focus();
+  const r = document.createRange(); r.selectNodeContents(el);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
 }
 function wpRecCardKey(ev){
   if(ev.key==="Enter"){ ev.preventDefault(); ev.target.blur(); }
@@ -5058,6 +5128,8 @@ function wpRecCardKey(ev){
 }
 // A rename on any copy of the card goes through the list row's own save path
 async function wpRecCardRename(id, el){
+  el.removeAttribute("contenteditable");
+  el.closest(".wp-rwk-card")?.setAttribute("draggable", "true");
   const it = (wpDefaults||[]).find(x=>x.id===id);
   const next = String(el.textContent||"").trim();
   if(!it || next === String(it.title||"")) return;
