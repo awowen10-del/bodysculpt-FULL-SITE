@@ -1305,7 +1305,8 @@
   /* v231: Today's jobs and the week, one row */
   /* v232: the two cards are one row and read as a pair — the same height, tops and bottoms
      level, whichever has more in it */
-  .day-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:var(--sp-4);
+  /* v341: Today is the list to use, so it gets the wider half; the week strip scrolls anyway */
+  .day-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:var(--sp-4);
     align-items:stretch;margin:0 0 var(--sp-4);}
   .day-row > .card{margin:0;}
   @media(max-width:1180px){ .day-row{grid-template-columns:minmax(0,1fr);} }
@@ -1515,6 +1516,77 @@
   .tl-inside{margin-left:34px;}
   .tl-parked{margin-top:12px;}
 
+  /* v341: TODAY IN TIME BLOCKS. Each block a soft panel, its time big on the left, the block
+     you're in now tinted orange like Today in the week strip; the jobs white tiles inside it. */
+  .tl-score{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:2px 0 8px;}
+  .tl-score-n{display:flex;align-items:baseline;gap:7px;}
+  .tl-score-n b{font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink-strong);font-variant-numeric:tabular-nums;}
+  .tl-score-n span{font-size:14px;font-weight:600;color:var(--ink-dim);}
+  .tl-score-l{font-size:13.5px;font-weight:700;color:var(--green);}
+  .tl-card .tl-prog{height:8px;margin:0 0 18px;}
+  @keyframes tlflash{0%{box-shadow:0 0 0 3px rgba(var(--orange-rgb),.45);}100%{box-shadow:0 0 0 3px rgba(var(--orange-rgb),0);}}
+  .tl-card.flash{animation:tlflash 1.2s ease-out;}
+  .tb-list{display:flex;flex-direction:column;gap:10px;}
+  .tb{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;background:var(--card-2);border-radius:12px;padding:12px 12px 12px 16px;
+    box-shadow:inset 0 0 0 1px var(--line);}
+  .tb.now{background:rgba(var(--orange-rgb),.06);box-shadow:inset 0 0 0 1px rgba(var(--orange-rgb),.28);}
+  .tb-rail{display:flex;flex-direction:column;gap:6px;padding-top:9px;min-width:0;}
+  .tb-time{font-family:var(--font-display);font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink-strong);font-variant-numeric:tabular-nums;}
+  .tb.now .tb-time{color:var(--orange);}
+  .tb.gone .tb-time{color:var(--ink-dim);}
+  .tb-now{align-self:flex-start;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--on-accent);
+    background:var(--orange);border-radius:999px;padding:2px 8px;}
+  .tb-n{font-size:12px;font-weight:600;color:var(--ink-faint);}
+  .tb-n.ok{color:var(--green);font-weight:700;}
+  .tb-jobs{display:flex;flex-direction:column;gap:6px;min-width:0;}
+  .tb-jobs .tl-row{margin:0;padding:10px 12px;background:var(--card);border-radius:10px;
+    box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06);border-left:3px solid var(--ink-strong);}
+  .tb-jobs .tl-row::before{display:none;}
+  /* Focus, waiting, later and cancel float over the small grey line of the tile you are on,
+     so they never squeeze or cover the job's name */
+  .tb-jobs .tl-acts{position:absolute;bottom:5px;right:6px;max-width:none;flex-wrap:nowrap;padding:3px 3px 3px 18px;border-radius:8px;
+    background:linear-gradient(90deg,transparent,var(--card) 16px);}
+  .tb-jobs .tl-row:not(:hover):not(:focus-within):not(.running) .tl-acts{display:none;}
+  .tb-jobs .tl-row:has(.tl-edit-in) .tl-acts{position:static;display:flex;background:none;padding:0;}
+  .tb-jobs .tl-row:hover{background:var(--card);box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06),0 4px 14px -6px rgba(var(--shadow-rgb),.18);}
+  .tb-jobs .tl-row.done{background:rgba(var(--green-rgb),.05);border-left-color:var(--green);box-shadow:none;}
+  .tb-jobs .tl-row.late{border-left-color:var(--red);}
+  .tb-jobs .tl-row.running{border-left-color:var(--orange);background:var(--card);}
+  .tb-jobs .tl-block{margin:2px 0;}
+  .tb-jobs .tl-bh{border-top:0;padding:4px 2px 6px;}
+  .tb-jobs .tl-block .tl-row{padding-left:12px;}
+  .tb-jobs .tl-block .tl-row + .tl-row{margin-top:6px;}
+  .tb-ev{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;text-decoration:none;color:inherit;
+    border:1px dashed rgba(var(--ink-faint-rgb),.45);background:transparent;}
+  .tb-ev:hover{background:var(--card);}
+  .tb-ev.now{border-style:solid;border-color:var(--orange);background:var(--card);}
+  .tb-ev.past{opacity:.55;}
+  .tb-evi{flex:0 0 22px;display:flex;justify-content:center;color:var(--ink-faint);}
+  .tb-evi .ic{width:16px;height:16px;}
+  .tb-ev .tl-t{font-weight:600;}
+
+  /* v341: THE END OF THE DAY. The last tick gets a moment of its own. */
+  .yay{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:rgba(var(--shadow-rgb),.42);opacity:0;transition:opacity .25s ease;}
+  .yay.in{opacity:1;}
+  .yay canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;}
+  .yay-card{position:relative;width:min(480px,100%);max-height:calc(100vh - 48px);overflow:auto;background:var(--card);border-radius:20px;
+    padding:32px 32px 26px;text-align:center;box-shadow:0 30px 80px -20px rgba(var(--shadow-rgb),.5);
+    transform:translateY(16px) scale(.96);transition:transform .45s cubic-bezier(.2,1.4,.4,1);}
+  .yay.in .yay-card{transform:none;}
+  .yay-tick{width:76px;height:76px;margin:0 auto 18px;border-radius:50%;background:var(--green);color:var(--on-accent);
+    display:flex;align-items:center;justify-content:center;transform:scale(0);transition:transform .5s cubic-bezier(.2,1.6,.4,1) .15s;}
+  .yay.in .yay-tick{transform:scale(1);}
+  .yay-tick .ic{width:40px;height:40px;stroke-width:2.6;}
+  .yay-h{font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink-strong);line-height:1.1;}
+  .yay-s{font-size:15px;color:var(--ink-dim);margin-top:8px;}
+  .yay-list{list-style:none;margin:20px 0 0;padding:14px 16px;border-radius:12px;background:var(--card-2);text-align:left;
+    display:flex;flex-direction:column;gap:7px;max-height:260px;overflow:auto;}
+  .yay-list li{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--ink);line-height:1.35;}
+  .yay-list .ic{flex:0 0 auto;width:15px;height:15px;color:var(--green);margin-top:2px;stroke-width:2.4;}
+  .yay-go{margin-top:22px;min-width:160px;justify-content:center;font-size:14.5px;padding:11px 20px;}
+  @media (prefers-reduced-motion:reduce){ .yay,.yay-card,.yay-tick{transition:none;} }
+
   /* This week: days as soft tiles */
   .cal-day{border:0;background:var(--card-2);border-radius:12px;padding:12px;}
   .cal-day.past{background:transparent;box-shadow:inset 0 0 0 1px var(--line);}
@@ -1522,6 +1594,12 @@
   .cal-dnum{font-family:var(--font-display);font-size:18px;font-weight:700;}
   .cal-today{border:0;border-radius:12px;background:rgba(var(--orange-rgb),.06);padding:14px;}
   .cal-slide.is-today{border-radius:12px;}
+  .ct-jobs{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin:8px 0 12px;padding:11px 12px;font:inherit;text-align:left;
+    background:var(--card);border:0;border-radius:10px;box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06);cursor:pointer;color:var(--ink);}
+  .ct-jobs:hover{box-shadow:0 1px 2px rgba(var(--shadow-rgb),.06),0 4px 14px -6px rgba(var(--shadow-rgb),.18);}
+  .ct-jobs-n{font-size:13px;color:var(--ink-dim);} .ct-jobs-n b{font-size:15px;color:var(--ink-strong);}
+  .ct-jobs-go{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--orange);}
+  .ct-jobs-go .ic{width:13px;height:13px;}
   /* a planned job inside today's panel: a clean white tile, its teal edge still saying "from
      your weekly plan" rather than "booked in Google" */
   .ct-item.ct-task{background:var(--card);border-radius:8px;
@@ -4133,7 +4211,7 @@ function fmBuildQueue(includeParked) {
       key: t.tgt.p ? "step:" + t.tgt.p + ":" + t.tgt.s : "plan:" + (t.tgt.l || t.tgt.m || "") + ":" + t.tgt.k,
       title: t.title, source: "plan", kind: t.kind, when: t.bandLabel,
       done: !!t.done, tgt: t.tgt, cellKey: t.cellKey, idx: t.idx, row: t.row, from: "",
-      step: f,
+      step: f, slot: t.slot, hour: t.hour,
     });
   });
   // dated today and not on the plan; then (v227) overdue — before today, not done — oldest first
@@ -4317,16 +4395,19 @@ function tlWhere(j) {
   if (j.source === "one") return "Your one thing";
   if (j.source === "back") return "Back from waiting" + (j.rec.on ? " · " + j.rec.on : "");
   if (j.source === "worked") return wkSays(j.rec);
-  const proj = (j.step && j.step.project && j.step.project.name) || j.from || "";
+  // v341: under its project's heading a step doesn't repeat the project's name
+  const proj = j.inBlock ? "" : (j.step && j.step.project && j.step.project.name) || j.from || "";
   const pre = (s) => (proj ? proj + " · " : "") + s;
   if (j.late) return pre(j.late + (j.late === 1 ? " day late" : " days late"));
   if (j.source === "plan") {
-    const when = j.when || "Planned";
+    // v341: the block's own time is on the rail beside it; a set time ("2pm") still shows
+    const when = j.slot && j.when === tlBandLabel(j.slot) ? "" : j.when;
+    if (!when) { const word = TL_KIND_WORD[j.kind]; return j.step ? (j.inBlock ? "" : proj || "Project") : word || "Planned"; }
     if (j.step) return pre(when);
     const word = TL_KIND_WORD[j.kind];
     return word ? word + " · " + when : when;
   }
-  if (j.onDay) return pre(j.when);
+  if (j.onDay) return proj || "Project";
   return pre("due today");
 }
 const tlBandLabel = (slot) => { const b = WP_BANDS.find((x) => x[0] === slot); return b ? b[1] : "Anytime"; };
@@ -4433,17 +4514,138 @@ function tlSegments(live) {
 function tlBlockHtml(g) {
   const n = g.jobs.length, nDone = g.jobs.filter((j) => j.done).length;
   const run = ftTimer && ftTimer.jobKey === g.key ? ftTimer : null;
-  const jobs = g.jobs.filter((j) => !j.done).concat(g.jobs.filter((j) => j.done));
+  const jobs = g.jobs;   // v341: in their own order, ticked ones where they were
   return '<div class="tl-block' + (g.done ? " done" : "") + '" data-hkey="' + esc(g.key) + '" data-htitle="' + esc(g.name) + '">' +
     '<div class="tl-bh"><span class="tl-bh-n">' + esc(g.name) + '</span>' +
-      '<span class="tl-bh-w">' + esc((g.when ? g.when + " · " : "") + nDone + " of " + n + " done") + '</span>' +
+      '<span class="tl-bh-w">' + esc((g.when && g.jobs[0] && g.when !== tlBandLabel(g.jobs[0].slot) ? g.when + " · " : "") + nDone + " of " + n + " done") + '</span>' +
       (run && !run.finished ? '<span class="tl-bh-run">' + (run.pausedRemaining != null ? "Paused" : "Running") + '</span>' : "") +
       (!g.done && !run ? '<button type="button" class="tl-a" data-tl="hfocus" aria-expanded="' + (tlFocusPick === g.key) + '">Focus</button>' : "") +
     '</div>' +
     (tlFocusPick === g.key && !g.done && !run ? '<div class="tl-sub">' + FT_PRESETS.map((m) =>
       '<button type="button" class="tl-min" data-tl="hmin" data-min="' + m + '">' + m + " min</button>").join("") + "</div>" : "") +
-    jobs.map((j) => tlRowHtml(j, false)).join("") +
+    jobs.map((j) => tlRowHtml(Object.assign({}, j, { inBlock: true }), false)).join("") +
   "</div>";
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest || !e.target.closest("[data-tl-jump]")) return;
+  const c = $("tlCard");
+  if (c) { c.scrollIntoView({ behavior: "smooth", block: "start" }); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); }
+});
+/* ---------- v341: the end of the day ----------
+   Ash: "when I tick that final job I want a little celebration on screen. A proper 'you've done
+   for today, well done' moment." Confetti from both sides, a big green tick, and the list of
+   what got done (he likes to see the day's wins). Click, Escape or the button closes it. */
+function celebrateDay(jobs) {
+  if (document.querySelector(".yay")) return;
+  const n = jobs.length;
+  const h = new Date().getHours();
+  const el = document.createElement("div");
+  el.className = "yay";
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Today’s done");
+  el.innerHTML = '<canvas></canvas><div class="yay-card"><div class="yay-tick"><svg class="ic"><use href="#ic-check"/></svg></div>' +
+    '<div class="yay-h">That’s today done.</div>' +
+    '<div class="yay-s">All ' + n + (n === 1 ? " job" : " jobs") + " ticked off. " + (h < 17 ? "The rest of the day is yours." : "Go and enjoy your evening.") + "</div>" +
+    '<ul class="yay-list">' + jobs.map((j) => '<li><svg class="ic"><use href="#ic-check"/></svg><span>' + esc(j.title) + "</span></li>").join("") + "</ul>" +
+    '<button type="button" class="abtn primary yay-go">Nice one</button></div>';
+  document.body.appendChild(el);
+  const close = () => { el.classList.remove("in"); document.removeEventListener("keydown", key); setTimeout(() => el.remove(), 260); };
+  const key = (e) => { if (e.key === "Escape" || e.key === "Enter") close(); };
+  document.addEventListener("keydown", key);
+  el.addEventListener("click", (e) => { if (e.target === el || e.target.closest(".yay-go")) close(); });
+  requestAnimationFrame(() => { el.classList.add("in"); el.querySelector(".yay-go").focus(); });
+  if (!window.matchMedia || !matchMedia("(prefers-reduced-motion: reduce)").matches) yayConfetti(el.querySelector("canvas"));
+}
+function yayConfetti(cv) {
+  const css = getComputedStyle(document.documentElement);
+  const cols = ["--orange", "--green", "--blue", "--amber", "--teal", "--red"].map((v) => css.getPropertyValue(v).trim()).filter(Boolean);
+  const dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const c = cv.getContext("2d"); c.scale(dpr, dpr);
+  const bits = [];
+  const burst = (x, dir) => { for (let i = 0; i < 90; i++) {
+    const a = (-60 - Math.random() * 35) * Math.PI / 180, v = 11 + Math.random() * 9;
+    bits.push({ x, y: H * .82, vx: Math.cos(a) * v * dir, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 9 + Math.random() * 8,
+      r: Math.random() * 6, vr: (Math.random() - .5) * .35, col: cols[i % cols.length], wob: Math.random() * 6 });
+  } };
+  burst(0, 1); burst(W, -1);
+  setTimeout(() => burst(W * .5, Math.random() < .5 ? 1 : -1), 350);
+  const t0 = performance.now();
+  (function frame(t) {
+    const age = t - t0;
+    c.clearRect(0, 0, W, H);
+    bits.forEach((b) => {
+      b.vy += .32; b.vx *= .985; b.vy *= .985; b.x += b.vx + Math.sin((age / 180) + b.wob) * .6; b.y += b.vy; b.r += b.vr;
+      c.save(); c.translate(b.x, b.y); c.rotate(b.r); c.globalAlpha = Math.max(0, 1 - Math.max(0, age - 2800) / 900);
+      c.fillStyle = b.col; c.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2))); c.restore();
+    });
+    if (age < 3800 && cv.isConnected) requestAnimationFrame(frame); else c.clearRect(0, 0, W, H);
+  })(t0);
+}
+/* ---------- v341: time blocks ---------- */
+const TB_SAYS = { any: "Any time", "6-9": "6 – 9am", "10-12": "9 – 11.30", "1-3": "12.30 – 3pm", "3-5": "3 – 5pm", "5-8": "5 – 8pm" };
+const TB_END = { "6-9": 9, "10-12": 11.5, "1-3": 15, "3-5": 17, "5-8": 20 };
+function tbSlotOf(j) {
+  if (j.source === "plan" && j.slot) return j.slot;
+  if (j.onDay && j.step && j.step.step) return j.step.step.slot || "any";
+  return "any";
+}
+const tbHourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+function tbNowSlot() {
+  const h = tbHourNow();
+  const b = WP_BANDS.find((x) => x[0] !== "any" && h >= x[2] && h < TB_END[x[0]]);
+  return b ? b[0] : "";
+}
+// a meeting goes in the block its start falls in; before 6 in the first, after 8 in the last
+function tbSlotForHour(h) {
+  const timed = WP_BANDS.filter((x) => x[0] !== "any");
+  let pick = timed[0][0];
+  timed.forEach((x) => { if (h >= x[2]) pick = x[0]; });
+  return pick;
+}
+let tlEvents = [];   // today's Google events, kept from this week's read whatever week the strip shows
+function tbEventHtml(e) {
+  const now = Date.now();
+  const live = !e.allDay && e.startAt.getTime() <= now && e.endAt.getTime() > now;
+  const past = e.endAt.getTime() < now;
+  const t = e.allDay ? "All day" : pad(e.startAt.getHours()) + ":" + pad(e.startAt.getMinutes()) + " – " + pad(e.endAt.getHours()) + ":" + pad(e.endAt.getMinutes());
+  const sub = [t, e.guests ? e.guests + (e.guests === 1 ? " guest" : " guests") : e.location].filter(Boolean).join(" · ");
+  return '<a class="tb-ev' + (live ? " now" : past ? " past" : "") + '" ' + (e.link ? 'href="' + esc(e.link) + '" target="_blank" rel="noopener"' : 'href="#"') + ">" +
+    '<span class="tb-evi"><svg class="ic"><use href="#ic-calendar"/></svg></span>' +
+    '<span class="tl-main"><span class="tl-t">' + esc(e.title) + '</span><span class="tl-w">' + esc(sub) + (live ? " · on now" : "") + "</span></span></a>";
+}
+function tlBandsHtml(segs) {
+  const nowSlot = tbNowSlot();
+  const bands = {};
+  const put = (slot, item) => { (bands[slot] = bands[slot] || []).push(item); };
+  segs.forEach((g) => put(tbSlotOf(g.block ? g.jobs[0] : g.job), g));
+  const todayKey = ymd(new Date());
+  tlEvents.filter((e) => ymd(e.startAt) === todayKey).forEach((e) =>
+    put(e.allDay ? "any" : tbSlotForHour(e.startAt.getHours() + e.startAt.getMinutes() / 60), { ev: e }));
+  const hourOf = (g) => g.ev ? (g.ev.allDay ? -1 : g.ev.startAt.getHours() + g.ev.startAt.getMinutes() / 60)
+    : ((g.block ? g.jobs[0] : g.job).hour || 0);
+  return WP_BANDS.filter((b) => bands[b[0]]).map(([slot]) => {
+    const items = bands[slot].map((g, i) => [g, i]).sort((a, b) => hourOf(a[0]) - hourOf(b[0]) || a[1] - b[1]).map((x) => x[0]);
+    const jobs = [];
+    items.forEach((g) => { if (g.block) jobs.push(...g.jobs); else if (g.job) jobs.push(g.job); });
+    const nDone = jobs.filter((j) => j.done).length;
+    const allDone = jobs.length && nDone === jobs.length;
+    const isNow = slot === nowSlot;
+    const gone = slot !== "any" && !isNow && tbHourNow() >= TB_END[slot];
+    const meta = isNow ? '<span class="tb-now">Now</span>' : "";
+    const count = jobs.length ? '<span class="tb-n' + (allDone ? " ok" : "") + '">' + (allDone ? "All done" : nDone + " of " + jobs.length + " done") + "</span>" : "";
+    return '<section class="tb' + (isNow ? " now" : "") + (allDone ? " done" : "") + (gone && !allDone ? " gone" : "") + '" data-slot="' + esc(slot) + '">' +
+      '<div class="tb-rail"><span class="tb-time">' + esc(TB_SAYS[slot] || slot) + "</span>" + meta + count + "</div>" +
+      '<div class="tb-jobs">' + items.map((g) => g.ev ? tbEventHtml(g.ev) : g.block ? tlBlockHtml(g) : tlRowHtml(g.job, false)).join("") + "</div></section>";
+  }).join("");
+}
+// how far through the day, said big enough to want to finish it
+function tlProgHtml(done, total) {
+  if (!total) return "";
+  const left = total - done, pct = Math.round(done / total * 100);
+  return '<div class="tl-score"><div class="tl-score-n"><b>' + done + '</b><span>of ' + total + ' done</span></div>' +
+    '<div class="tl-score-l">' + (left ? left + (left === 1 ? " job to go" : " jobs to go") : "Today’s done") + "</div></div>" +
+    '<div class="tl-prog" role="progressbar" aria-label="Done today" aria-valuemin="0" aria-valuemax="' + total +
+    '" aria-valuenow="' + done + '"><i style="width:' + pct + '%"></i></div>';
 }
 function renderTodayList() {
   if (typeof renderDayStats === "function") renderDayStats();
@@ -4452,8 +4654,7 @@ function renderTodayList() {
   tlWireOnce();
   const { live, parked, waiting } = tlJobs();
   const done = live.filter((j) => j.done).length;
-  if (sub) sub.textContent = (live.length ? done + " of " + live.length + " done" : "") +
-    (waiting.length ? (live.length ? " · " : "") + waiting.length + " waiting" : "");
+  if (sub) sub.textContent = waiting.length ? waiting.length + " waiting on someone else" : "";
   if (!live.length && !parked.length && !waiting.length) {
     body.innerHTML = tlUndoHtml() + wkUndoHtml() + wtBarHtml() + '<div class="tl-empty"><b>Nothing is planned for today.</b> ' +
       'Jobs come from the time blocks on your <a href="/index.html">weekly planner</a>, and from any ' +
@@ -4462,15 +4663,14 @@ function renderTodayList() {
       "</div>";
     return;
   }
-  // done sinks to the bottom, otherwise the order is the order they come in.
-  // v305: a project's steps in one time block of the plan sit under the project's name, and
-  // sink together only when every one of them is done.
+  // v341: THE DAY IN TIME BLOCKS. Ash: "the time blocks are not clear (a tiny little time text
+  // on the right)". Each block of the day is its own panel with its time big on the left, the
+  // block you are in now picked out, and the jobs as tiles inside it, the look of the week strip
+  // he preferred. Done jobs stay where they are, ticked: the list is the record of the day.
+  // v305's project blocks still sit inside their time block. Google meetings sit in theirs.
   const segs = tlSegments(live);
-  const order = segs.filter((g) => !g.done).concat(segs.filter((g) => g.done));
-  // v233: how far through the day, at a glance
-  body.innerHTML = tlUndoHtml() + wkUndoHtml() + wtBarHtml() + '<div class="tl-prog" role="progressbar" aria-label="Done today" aria-valuemin="0" aria-valuemax="' + live.length +
-      '" aria-valuenow="' + done + '"><i style="width:' + (live.length ? Math.round(done / live.length * 100) : 0) + '%"></i></div>' +
-    (live.length ? '<div class="tl-list">' + order.map((g) => g.block ? tlBlockHtml(g) : tlRowHtml(g.job, false)).join("") + "</div>"
+  body.innerHTML = tlUndoHtml() + wkUndoHtml() + wtBarHtml() + tlProgHtml(done, live.length) +
+    (live.length ? '<div class="tb-list">' + tlBandsHtml(segs) + "</div>"
       : '<div class="wt-none">Nothing else on your list today.</div>') +
     wtSectionHtml(waiting) +
     (parked.length
@@ -4596,6 +4796,11 @@ async function tlClick(e) {
 // tick or untick — and a job finished while its block is running ends the block
 async function tlTick(j) {
   const want = !j.done;
+  // v341: the last job of the day ticked: say so, properly
+  if (want) {
+    const { live } = tlJobs();
+    if (live.some((x) => x.key === j.key) && live.every((x) => x.done || x.key === j.key)) setTimeout(() => celebrateDay(live), 250);
+  }
   if (want && ftTimer && ftTimer.jobKey === j.key) ftReset();
   if (j.source === "back") return wtFinish(j.rec);
   if (j.source === "one") {
@@ -6017,26 +6222,21 @@ function calTodayHtml(events) {
     return '<div class="cal-today">' + head + '<div class="ct-none">Nothing booked or planned.</div></div>';
   }
 
-  const total = mine.length + todayTasks.length;
-  const sum = left
-    ? "<b>" + left + "</b> of " + total + " still to come" +
-      (todayTasks.length ? " · " + todayTasks.length + " planned, " + mine.length + " booked" : "")
-    : "All " + total + (total === 1 ? " thing" : " things") + " done.";
-
-  // v149: the plan's tasks sit in the same list as the appointments, ordered by when they
-  // start. An appointment is a commitment to somebody else; a task is a commitment to
-  // yourself. Both are the day, so both belong in it.
-  // The tick address and the row's place in the agenda have to come along, or the box has
-  // nothing to flip — which is exactly how the first version shipped, with today's tasks
-  // falling back to showing their band where the box should have been.
-  const tasks = agendaForDay(agendaDayKey(new Date())).map((t) => ({
-    task: true, title: t.title, kind: t.kind, done: t.done,
-    bandLabel: t.bandLabel, sortAt: t.hour,
-    tgt: t.tgt, cellKey: t.cellKey, idx: t.idx,
-  }));
-  const merged = mine.map((e) => ({
-    task: false, e, sortAt: e.allDay ? -1 : e.startAt.getHours() + e.startAt.getMinutes() / 60,
-  })).concat(tasks).sort((a, b) => a.sortAt - b.sortAt);
+  /* v341: ONE PLACE TO TICK TODAY. Ash ticked his jobs here because this column looked nicer,
+     while the Today list beside it is the one he means to use. Today's jobs now live only in
+     the Today list (in time blocks, in this look); this column keeps what is booked and says
+     how the jobs are going, with a way across. */
+  // the same count as the Today list, so the two never disagree
+  const tlLive = tlJobs().live, tDone = tlLive.filter((j) => j.done).length;
+  const evLeft = mine.filter((e) => e.endAt.getTime() > now).length;
+  const sum = mine.length ? (evLeft ? "<b>" + evLeft + "</b> of " + mine.length + (mine.length === 1 ? " meeting" : " meetings") + " still to come"
+    : mine.length === 1 ? "Today’s meeting is done." : "All " + mine.length + " meetings done.") : "Nothing booked.";
+  const merged = mine.map((e) => ({ task: false, e }));
+  const jobsRow = tlLive.length
+    ? '<button type="button" class="ct-jobs" data-tl-jump>' +
+        '<span class="ct-jobs-n"><b>' + tDone + "</b> of " + tlLive.length + " jobs done</span>" +
+        '<span class="ct-jobs-go"><svg class="ic"><use href="#ic-arrow-left"/></svg>Tick them off in Today</span></button>'
+    : "";
 
   const rows = merged.map((row) => {
     if (row.task) {
@@ -6072,8 +6272,8 @@ function calTodayHtml(events) {
       "</span></span></a>";
   }).join("");
 
-  return '<div class="cal-today">' + head + '<div class="ct-sum">' + sum + "</div>" +
-    '<div class="ct-list">' + rows + "</div></div>";
+  return '<div class="cal-today">' + head + jobsRow + '<div class="ct-sum">' + sum + "</div>" +
+    (rows ? '<div class="ct-list">' + rows + "</div>" : "") + "</div>";
 }
 
 function renderCalendar() {
@@ -6217,11 +6417,12 @@ async function calRefresh() {
   }).catch(() => {});
   if (!gcalClientId || !gcalReady()) { await agenda; return; }
   const evs = await calLoadWeek().then((v) => ({ ok: true, v }), (r) => ({ ok: false, r }));
-  if (evs.ok) calEvents = evs.v;
+  if (evs.ok) { calEvents = evs.v; if (calWeekOffset === 0) tlEvents = evs.v; }
   else calError = (evs.r && evs.r.message) || "Could not read the calendar.";
   await agenda;
   renderCalendar();
   renderStartDay();
+  if (dayReady) renderTodayList();      // v341: today's meetings sit in their time blocks
   if (fmOpen) fmRender();
 }
 

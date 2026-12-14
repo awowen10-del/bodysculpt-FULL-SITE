@@ -15,7 +15,8 @@ const row = DAILY.slice(DAILY.indexOf('<div class="day-row">'));
 assert.ok(row.indexOf('id="tlCard"') > 0 && row.indexOf('id="tlCard"') < row.indexOf('id="calCard"'),
   "Today and This week share one row, Today first");
 assert.ok(DAILY.indexOf('id="calCard"') < DAILY.indexOf('id="slCard"'), "the week sits above Team Slack");
-assert.ok(/\.day-row\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.35fr\)/.test(css), "side by side on a wide screen");
+// v341: Today, the list to use, takes the wider half
+assert.ok(/\.day-row\{display:grid;grid-template-columns:minmax\(0,1\.1fr\) minmax\(0,1fr\)/.test(css), "side by side on a wide screen");
 assert.ok(/@media\(max-width:1180px\)\{ \.day-row\{grid-template-columns:minmax\(0,1fr\);\} \}/.test(css), "…stacked when there is no room");
 
 // the strip: scrolls, snaps, fades only where there is more, arrows only for a mouse

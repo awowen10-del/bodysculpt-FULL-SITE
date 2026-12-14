@@ -177,10 +177,12 @@ function bodyOf(js, name) {
     assert.ok(/key: "one"/.test(jobs) && jobs.indexOf('key: "one"') < jobs.indexOf("fmBuildQueue(true)"),
       "the One Thing leads the list");
     const list = bodyOf(JS, "renderTodayList");
-    assert.ok(/done \+ " of " \+ live\.length \+ " done"/.test(list), "the header says how many are done");
+    // v341: the count moved from the small line under the heading to the big score under it
+    assert.ok(/tlProgHtml\(done, live\.length\)/.test(list) && /of ' \+ total \+ ' done/.test(bodyOf(JS, "tlProgHtml")), "the header says how many are done");
     // v305: rows come in groups now (a project's steps under one heading); a group sinks when it is done
-    assert.ok(/segs\.filter\(\(g\) => !g\.done\)\.concat\(segs\.filter\(\(g\) => g\.done\)\)/.test(list),
-      "done rows sink to the bottom rather than vanishing");
+    // v341: done rows stay where they were, ticked, rather than sinking or vanishing
+    assert.ok(/tlBandsHtml\(segs\)/.test(list) && !/filter\(\(g\) => !g\.done\)/.test(list),
+      "done rows stay in their place rather than vanishing");
     assert.ok(/Parked \(" \+ parked\.length \+ "\)/.test(list), "parked jobs fold into one line at the foot");
     assert.ok(/Nothing is planned for today\./.test(list) && /has not been opened since it last changed/.test(list),
       "an empty day says so, and says where jobs come from");

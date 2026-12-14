@@ -168,7 +168,8 @@ const POST = (h, body) => h(new Request("https://x/.netlify/functions/kpi-store"
   assert.deepStrictEqual(parsed.map((b) => b[2]), [6, 9, 12.5, 15, 17], "…each with the hour it starts, for ordering");
   assert.ok(/<span class="ct-t">' \+ esc\(row\.bandLabel\)/.test(djs),
     "a task shows its BAND where an appointment shows a clock time");
-  assert.ok(/sortAt: t\.hour/.test(djs) && /\.sort\(\(a, b\) => a\.sortAt - b\.sortAt\)/.test(djs),
+  // v341: today's jobs and meetings meet in the Today list's time blocks, ordered by start
+  assert.ok(/hour: t\.hour/.test(djs) && /\.sort\(\(a, b\) => hourOf\(a\[0\]\) - hourOf\(b\[0\]\)/.test(djs),
     "…and the two are interleaved by when they start");
   assert.ok(/\.ct-item\.ct-task\{border-left-color:var\(--teal\)/.test(DAILY),
     "a task is a different colour from an appointment");
@@ -177,7 +178,8 @@ const POST = (h, body) => h(new Request("https://x/.netlify/functions/kpi-store"
   // v276: a job being waited on is not "still to come" for him, so it is left out as well
   assert.ok(/todayTasks\.filter\(\(t\) => !t\.done && !wtForRow\(t\)\)\.length/.test(djs),
     "'still to come' counts unfinished tasks as well as coming appointments");
-  assert.ok(/planned, " \+ mine\.length \+ " booked/.test(djs), "…and says which is which");
+  // v341: the column keeps the meetings; the jobs are a line of their own that leads to Today
+  assert.ok(/ jobs done<\/span>/.test(djs) && / meetings" : " meeting"\)/.test(djs) || / meeting" : " meetings"\)/.test(djs), "…and says which is which");
   // a week whose plan was never opened says so rather than looking empty
   assert.ok(/no tasks yet — <a href="\/index\.html">open the weekly plan<\/a>/.test(djs),
     "an unpublished week says so, instead of implying there is nothing planned");

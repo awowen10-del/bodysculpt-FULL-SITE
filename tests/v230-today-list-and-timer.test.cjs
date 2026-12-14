@@ -225,6 +225,13 @@ function bootPage(storage, opts) {
       "const wtBackJob = (r) => r, wtBarHtml = () => '', wtSectionHtml = () => '', wtPanelHtml = () => '';\n" +
       // v290's done-for-today has its own test
       "const wkToday = () => [], wkUndoHtml = () => '', wkSays = () => '', tlStepOf = () => null;\n" +
+      // v341: the time blocks
+      "const pad = (n) => String(n).padStart(2, '0'), ymd = (d) => d.toISOString().slice(0, 10);\n" +
+      DJS.match(/\nconst WP_BANDS = \[[\s\S]*?\n\];/)[0] + "\n" +
+      ["TB_SAYS", "TB_END", "tbHourNow", "tlBandLabel"].map((n) => DJS.match(new RegExp("\nconst " + n + " = [^\n]*"))[0]).join("\n") + "\n" +
+      "let tlEvents = [];\n" +
+      [["tbSlotOf", "j"], ["tbNowSlot", ""], ["tbSlotForHour", "h"], ["tbEventHtml", "e"], ["tlBandsHtml", "segs"], ["tlProgHtml", "done, total"]]
+        .map(([n, a]) => "function " + n + "(" + a + ")" + bodyOf(DJS, n)).join("\n") + "\n" +
       ["tlJobs", "tlWhere", "tlDetailHtml", "tlRowHtml", "tlSegments", "tlBlockHtml", "renderTodayList"].map((n) => {
         const args = { tlJobs: "", tlWhere: "j", tlDetailHtml: "j", tlRowHtml: "j, isParked", tlSegments: "live", tlBlockHtml: "g", renderTodayList: "" }[n];
         return "function " + n + "(" + args + ")" + bodyOf(DJS, n);
@@ -237,9 +244,10 @@ function bootPage(storage, opts) {
     api.renderTodayList();
     const html = els.tlBody.innerHTML;
     const order = [...html.matchAll(/class="tl-t">([^<]*)</g)].map((m) => m[1]);
-    assert.deepStrictEqual(order, ["Ship the migration", "Reply to the leads", "Lead Generation", "Point the forms at GHL", "Ring the accountant"],
-      "One Thing first, then overdue, then the plan, then due today — and the done one sinks to the bottom");
-    assert.strictEqual(els.tlSub.textContent, "1 of 5 done", "the header counts what is done");
+    // v341: a done job stays where it was (Ash: "I like to see what I've achieved in a day")
+    assert.deepStrictEqual(order, ["Ship the migration", "Reply to the leads", "Lead Generation", "Ring the accountant", "Point the forms at GHL"],
+      "One Thing first, then overdue, then the plan, then due today — and the done one stays in its place");
+    assert.ok(/<b>1<\/b><span>of 5 done/.test(html), "the score counts what is done");
     assert.ok(/tl-row late[\s\S]*?Ads back on · 2 days late/.test(html), "an overdue row is red and says how late");
     assert.ok(/Lead Generation<\/span><span class="tl-w">9–11\.30/.test(html), "a planned row says its block");
     assert.ok(/Point the forms at GHL<\/span><span class="tl-w">Migrate to GHL · due today/.test(html), "a dated step says its project");
