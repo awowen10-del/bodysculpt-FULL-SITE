@@ -12,8 +12,8 @@
 // ONLY TAGS ARE WRITTEN TO GHL. 1) "whatsapp failed", on a new lead WhatsApp can't reach. The GHL
 // workflow "6WC Lead - Text when WhatsApp fails" sends them one text when it sees it (Ash, 15 Dec 2026:
 // "any new lead, who can't receive a WhatsApp, will get a text as a backup"). 2) "link 15 minutes" and "link 24 hours", on someone who has had the
-// payment link and not paid: two GHL workflows send the two messages his mentor recommends. OFF until
-// LINK_FROM has a date in it. Everything else is read-only.
+// payment link and not paid: two GHL workflows send the two messages his mentor recommends. ON since
+// 15 Dec 2026, only for links sent after LINK_FROM (0 switches them off). Everything else is read-only.
 //
 // WHERE IT LIVES
 //   bodysculpt-leads  scan            { at, fullAt, ok, problems[], count }   the last scan
@@ -38,7 +38,7 @@ const HOUR = 3600000, DAY = 24 * HOUR;
 export const TEXT_TAG = "whatsapp failed";
 export const TEXT_FROM = Date.parse("2026-12-15T11:00:00Z");   // nobody who came in before this is ever texted
 export const LINK_TAGS = { soon: "link 15 minutes", day: "link 24 hours" };
-export const LINK_FROM = 0;              // 0 = switched off. A date = only links sent after it are followed up
+export const LINK_FROM = Date.parse("2026-12-15T11:40:00Z");   // on since Ash said go, 15 Dec 2026. Only links sent after this are followed up (0 = off)
 const STALE_MS = 20 * 60000;             // a scan older than this is called out, never hidden
 const FULL_EVERY = HOUR;                 // every thread is read again from scratch this often
 export const REASONS = ["Money", "Time", "Injury or health", "Too far", "Wants 1-1", "Going elsewhere", "Not interested", "Never replied", "Wrong number", "Other"];

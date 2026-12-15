@@ -140,8 +140,8 @@ const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return 
     const ld = (msgs, more = {}) => { const l = { id: "k1", name: "Link Lead", source: "Facebook", phone: "+447700900000", added: at(3 * D), tags: ["6wc opt-in"], msgs, ...more }; l.ai = { of: L.chatKey(l), needsReply: false, ...(more.ai || {}) }; return l; };
     const k = (l, M, now = T) => L.linkNudge(l, M, now, from);
     const soon = [e("LEAD", 20 * MIN), e("BOT", 16 * MIN, url)], day = [e("LEAD", 26 * H), e("ASH", 25 * H, url)];
-    assert.strictEqual(L.LINK_FROM, 0, "switched off until Ash says go");
-    assert.strictEqual(L.linkNudge(ld(soon), null, T), "", "off means off");
+    assert.strictEqual(L.LINK_FROM, Date.parse("2026-12-15T11:40:00Z"), "only links sent after Ash said go");
+    assert.strictEqual(L.linkNudge(ld(soon), null, T, 0), "", "off means off"); assert.strictEqual(L.linkNudge(ld(soon), null, T), "soon", "and it is on");
     assert.strictEqual(k(ld(soon)), "soon"); assert.strictEqual(k(ld(day)), "day");
     assert.strictEqual(k(ld(soon), null, T - 5 * MIN), "", "not before 15 minutes");
     assert.strictEqual(L.linkNudge(ld(day), null, T, T), "", "never a link sent before it was switched on");
@@ -181,7 +181,7 @@ const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return 
         { id: "b", messageType: "TYPE_WHATSAPP", source: "app", direction: "outbound", userId: "u", status: "read", body: url, dateAdded: at(16 * MIN) }] } });
     };
     const store = mem(), go = (now, linkFrom) => L.scan({ GHL_API_KEY: "k", GHL_LOCATION_ID: "loc" }, { fx, store, now, pace: (x) => x, man: () => mem(), summarise: async () => ({ needsReply: false }), linkFrom });
-    await go(T); assert.deepStrictEqual(tagged, [], "off: a whole scan tags nobody");
+    await go(T, 0); assert.deepStrictEqual(tagged, [], "off: a whole scan tags nobody");
     await go(T + MIN, from); assert.deepStrictEqual(tagged, ['{"tags":["link 15 minutes"]}']);
     c.tags = ["6wc opt-in", "link 15 minutes"]; await go(T + 2 * MIN, from); assert.strictEqual(tagged.length, 1, "tagged once");
   }
