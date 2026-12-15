@@ -347,29 +347,45 @@
   .ld-warn{margin:0 0 14px;padding:12px 16px;border-radius:var(--r-md);background:rgba(var(--red-rgb),.08);color:var(--red);font-size:14.5px;font-weight:600;}
   .ld-warn.soft{background:rgba(var(--amber-rgb),.1);color:var(--tint-amber);font-weight:500;}
 
-  /* the top: what to do today, one line a job, and this month's funnel beside it */
-  .ld-top{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(250px,1fr);gap:16px;margin-bottom:20px;}
+  /* the top: ONE job at a time (Ash, 15 Dec: "I don't look at this and immediately know what to do"), the rest in a queue */
   .ld-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);}
-  .ld-todo,.ld-fun{margin:0;padding:18px 20px;}
-  .ld-top h2{font-size:19px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);display:flex;align-items:center;gap:9px;margin-bottom:10px;}
-  .ld-todo h2 b{font-size:14px;font-weight:700;letter-spacing:0;font-variant-numeric:tabular-nums;background:var(--red);color:var(--on-accent);border-radius:var(--r-pill);padding:2px 10px;}
-  .ld-todo.clear{background:rgba(var(--green-rgb),.08);border-color:rgba(var(--green-rgb),.25);}
-  .ld-todo.clear h2{color:var(--tint-green);font-size:22px;}
-  .ld-jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin:0 -8px;}
-  .ld-job{font:inherit;display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 8px;text-align:left;color:var(--ink);background:none;border:0;border-radius:var(--r-md);cursor:pointer;transition:background var(--tap);}
-  .ld-job:hover{background:var(--navy);}
-  .ld-job i{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:18px;background:rgba(var(--orange-rgb),.1);color:var(--orange);}
-  .ld-job span{min-width:0;}
-  .ld-job b{display:block;font-size:15.5px;font-weight:700;color:var(--ink-strong);line-height:1.25;}
-  .ld-job small{display:block;font-size:13px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .ld-then{display:flex;flex-wrap:wrap;gap:4px 18px;}
-  .ld-then button{font:inherit;font-size:14px;font-weight:600;color:var(--orange);background:none;border:0;padding:8px 0;min-height:40px;margin-top:4px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(var(--orange-rgb),.35);text-underline-offset:3px;}
-  .ld-then button:hover{text-decoration-color:currentColor;}
-  .ld-bar{display:grid;grid-template-columns:84px minmax(0,1fr) 34px;align-items:center;gap:10px;min-height:40px;}
-  .ld-bar span{font-size:14px;color:var(--ink-dim);font-weight:500;}
-  .ld-bar i{display:block;height:10px;border-radius:var(--r-pill);background:var(--navy-2);overflow:hidden;}
-  .ld-bar i::before{content:"";display:block;height:100%;width:var(--w);border-radius:var(--r-pill);background:var(--c);}
-  .ld-bar b{font-family:var(--font-display);font-size:21px;font-weight:800;letter-spacing:-.03em;text-align:right;color:var(--ink-strong);font-variant-numeric:tabular-nums;}
+  .ld-top{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);gap:16px;}
+  .ld-top.one{grid-template-columns:minmax(0,1fr);}
+  .ld-top section{margin:0;}
+  .ld-next{padding:24px 28px;display:flex;flex-direction:column;border-color:rgba(var(--orange-rgb),.4);}
+  .ld-nk{font-size:14px;font-weight:700;color:var(--orange);display:flex;align-items:center;gap:10px;}
+  .ld-nk b{background:var(--red);color:var(--on-accent);border-radius:var(--r-pill);font-size:13px;padding:2px 10px;font-variant-numeric:tabular-nums;}
+  .ld-next h2{font-size:34px;font-weight:800;letter-spacing:-.035em;line-height:1.15;color:var(--ink-strong);display:flex;align-items:center;gap:12px;margin:6px 0 6px;}
+  .ld-next h2 .ic{font-size:28px;color:var(--orange);}
+  .ld-nw{font-size:16.5px;line-height:1.45;color:var(--ink);max-width:62ch;}
+  .ld-say{margin-top:16px;background:var(--navy);border-radius:var(--r-md);padding:13px 16px 14px;max-width:660px;}
+  .ld-say span{font-size:13px;font-weight:600;color:var(--ink-dim);}
+  .ld-say p{font-size:16px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere;}
+  .ld-na{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:20px;}
+  .ld-na .ld-btn{min-height:46px;font-size:15px;} .ld-btn.done{color:var(--green);}
+  .ld-nd{margin-left:auto;display:flex;gap:8px;} .ld-nd .go{padding:9px 24px;}
+  .ld-btn.plain{background:none;border-color:transparent;color:var(--ink-dim);}
+  .ld-queue{padding:20px 14px 12px;}
+  .ld-queue h2{font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);padding:0 8px 6px;}
+  .ld-queue ol{list-style:none;}
+  .ld-queue button[data-pick]{font:inherit;width:100%;display:flex;align-items:center;gap:12px;min-height:48px;padding:5px 8px;text-align:left;color:var(--ink);background:none;border:0;border-radius:var(--r-md);cursor:pointer;transition:background var(--tap);}
+  .ld-queue button[data-pick]:hover{background:var(--navy);}
+  .ld-queue i{font-style:normal;font-size:13px;font-weight:700;color:var(--ink-dim);background:var(--navy-2);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-variant-numeric:tabular-nums;}
+  .ld-queue li span{min-width:0;} .ld-queue li b{display:block;font-size:14.5px;font-weight:650;color:var(--ink-strong);line-height:1.25;}
+  .ld-queue small{display:block;font-size:13px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ld-queue p{font-size:13.5px;color:var(--ink-dim);padding:4px 8px 0;}
+  .ld-more{font:inherit;font-weight:600;color:var(--orange);background:none;border:0;padding:8px 0;min-height:40px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+  .ld-clear{padding:26px 28px;background:rgba(var(--green-rgb),.08);border-color:rgba(var(--green-rgb),.25);}
+  .ld-clear h2{font-size:28px;font-weight:800;letter-spacing:-.03em;color:var(--tint-green);display:flex;align-items:center;gap:10px;} .ld-clear.bad{background:var(--card);} .ld-clear.bad h2{color:var(--red);}
+  .ld-clear p{font-size:15px;margin-top:4px;}
+  .ld-month{display:flex;flex-wrap:wrap;gap:4px 22px;margin:16px 4px 22px;font-size:14px;color:var(--ink-dim);}
+  .ld-month b{color:var(--ink-strong);font-variant-numeric:tabular-nums;}
+  .ld-tip{position:fixed;inset:auto;margin:0;border:0;max-width:260px;padding:9px 13px;border-radius:var(--r-md);background:var(--ink-strong);color:var(--on-accent);font-size:13.5px;font-weight:500;line-height:1.4;box-shadow:var(--shadow-lift);pointer-events:none;}
+  .ld-what{display:none;margin-top:14px;font-size:14px;} .ld-what summary{cursor:pointer;color:var(--orange);font-weight:600;min-height:40px;padding:8px 0;}
+  .ld-what dt{font-weight:700;color:var(--ink-strong);} .ld-what dd{margin:0 0 10px;color:var(--ink-dim);line-height:1.45;}
+  @media(hover:none){ .ld-what{display:block;} }
+  .ld-did{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:18px;background:var(--ink-strong);color:var(--on-accent);border-radius:var(--r-pill);padding:8px 12px 8px 20px;font-size:15px;font-weight:600;box-shadow:var(--shadow-lift);}
+  .ld-did span{display:flex;align-items:center;gap:8px;white-space:nowrap;} .ld-did button{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:0 10px;cursor:pointer;}
 
   /* the filters */
   .ld-bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px;}
@@ -510,7 +526,7 @@
     .ld-hide{margin-left:0;}
   }
   @media(max-width:560px){
-    .ld-jobs{grid-template-columns:minmax(0,1fr);} .ld-todo,.ld-fun{padding:16px;}
+    .ld-next{padding:18px;} .ld-next h2{font-size:28px;} .ld-na .ld-btn{flex:1 1 auto;justify-content:center;} .ld-nd{margin:0;width:100%;} .ld-nd .ld-btn{flex:1;}
     .ld-bar2{flex-wrap:nowrap;overflow-x:auto;margin:0 -20px 14px;padding:2px 20px;scrollbar-width:none;}
     .ld-phone{border-width:5px;border-radius:34px;}
   }
@@ -655,11 +671,13 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
 </div>
 <div id="ldWarn"></div>
 <main class="ld-main">
-  <div class="ld-top" id="ldTop"></div>
+  <div id="ldTop"></div>
   <div class="ld-bar2" id="ldTabs" role="group" aria-label="Which leads"></div>
   <div class="ld-card ld-table" id="ldList"></div>
   <div class="ld-key"><span><i class="r"></i>They're waiting on you</span><span><i class="g"></i>Warm, they've replied</span><span><i class="a"></i>Followed up, no reply</span><span><i class="b"></i>Time to go back to them</span></div>
 </main>
+<div class="ld-did" id="ldDid" hidden></div>
+<div class="ld-tip" id="ldTip" popover="manual" role="tooltip"></div>
 <dialog class="ld-pop" id="ldPop"></dialog>
 <div class="ld-log" id="ldSay" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
 
@@ -732,7 +750,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     ["link", "Link sent", function (r) { return r.steps.link && r.stage !== "won" && !gone(r); }],
     ["two", "2-week follow-up", function (r) { return is(r, BACK) && !today(r); }]
   ];
-  var data = null, view = "all", allJobs = false, openId = "", lastFocus = null, hideNo = false;
+  var data = null, view = "all", skipped = [], picked = "", openId = "", lastFocus = null, hideNo = false;
   try { hideNo = localStorage.getItem("bodysculpt:leads:hideNo") === "1"; } catch (e) {}
 
   var fmt = function (iso, o) { return new Date(iso).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/London" }, o)); };
@@ -810,33 +828,47 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     $("ldWarn").innerHTML = w;
     top_(); tabs(); list();
   }
-  // one job: [icon, what to do, why, which pop-up]
+  // One job, as an instruction. The server can send the exact words (r.plan); without them it's built from the rules.
   function job(r) {
-    var k = r.needs.kind, n = first(r), l = left(r), w = r.needs.why;
-    if (k === "reply") return ["mobile", "Reply to " + n, l > 0 ? hrs(l) + " left on WhatsApp" : "Wrote " + ago(r.lastIn), "chat"];
-    if (k === "handover") return ["mobile", "Take over from the bot with " + n, l > 0 ? hrs(l) + " left on WhatsApp" : "Handed over " + ago(r.needs.since), "chat"];
-    if (k === "promise") return /\b(call|ring|phone)\b/i.test(w) ? ["phone", "Call " + n, r.needs.time ? state(r)[2] : "You said you would", "notes"] : ["mobile", "Message " + n, "You said you would" + (r.needs.time ? ", " + r.needs.time : ""), "notes"];
-    if (k === "failed") return ["alert", "Try " + n + " again", "Your last message didn't arrive", "chat"];
-    if (k === "link") return ["link", "Chase " + n + " about the link", r.steps.link ? "Sent " + ago(r.steps.link.at) + ", not paid" : "Not paid", "chat"];
-    if (k === "date") return ["calendar", "Go back to " + n, r.next && r.next.why ? r.next.why.replace(/^./, function (c) { return c.toUpperCase(); }) : "Due " + day(r.next.date), "notes"];
-    return ["alert", "Try " + n + " another way", "Nothing's got through", "notes"];
+    var k = r.needs.kind, n = first(r), w = r.needs.why, p = r.plan || {}, how = p.how || (k === "promise" && /\b(call|ring|phone)\b/i.test(w) ? "Call" : left(r) > 0 ? "WhatsApp" : "Text");
+    var goal = { reply: "Answer their last message", handover: "The bot passed them to you", promise: "You said you would", failed: "Your last message didn't arrive", link: "They have the link and haven't paid", date: "You said you'd go back to them", unreached: "Nothing's got through yet" }[k];
+    return { how: how, title: (how === "Call" ? "Ring " : how + " ") + n, goal: p.goal || goal, why: p.why || w, say: p.say || "", time: r.needs.time ? "Due " + r.needs.time : (left(r) > 0 ? hrs(left(r)) + " left on WhatsApp" : "") };
   }
   function rank(r) {       // whoever runs out of time first, then set times, then people waiting, then the rest
     var k = r.needs.kind;
     return closing(r) ? left(r) / HR : k === "promise" ? 30 : { reply: 40, handover: 40, failed: 50, unreached: 50, link: 60, date: 70 }[k] || 80;
   }
+  function jobs() {
+    return data.rows.filter(today).sort(function (a, b) { return skipped.indexOf(a.id) - skipped.indexOf(b.id) || rank(a) - rank(b) || Date.parse(b.needs.since) - Date.parse(a.needs.since); });
+  }
   function top_() {
-    var jobs = data.rows.filter(today).sort(function (a, b) { return rank(a) - rank(b) || Date.parse(b.needs.since) - Date.parse(a.needs.since); }), rest = data.rows.filter(VIEWS[3][2]).length;
-    var m = ymd(Date.now()).slice(0, 7), rows = data.rows.filter(function (r) { return ymd(r.added).slice(0, 7) === m; }), ok = data.scan.ok, many = jobs.length > 8;
-    var n = [["New leads", rows.length, "--teal"], ["Replied", rows.filter(function (r) { return r.steps.replied; }).length, "--info"], ["Got the link", rows.filter(function (r) { return r.steps.link; }).length, "--orange"], ["Joined", rows.filter(function (r) { return r.stage === "won"; }).length, "--green"]];
-    $("ldTop").innerHTML = '<section class="ld-card ld-todo' + (!jobs.length && ok ? " clear" : "") + '"><h2>' + (jobs.length ? "Do today<b>" + jobs.length + "</b>" : ok ? ic("check") + "That's today done" : "The last check didn't finish. Press Check now.") + "</h2>"
-      + (jobs.length ? '<div class="ld-jobs">' + jobs.slice(0, many && !allJobs ? 8 : 99).map(function (r) {
-        var j = job(r); return '<button type="button" class="ld-job" data-pop="' + j[3] + '" data-id="' + esc(r.id) + '"><i>' + ic(j[0]) + "</i><span><b>" + esc(j[1]) + "</b><small>" + esc(j[2]) + "</small></span></button>";
-      }).join("") + "</div>" : "")
-      + '<div class="ld-then">' + (many ? '<button type="button" id="ldMore">' + (allJobs ? "Show fewer" : "Show all " + jobs.length) + "</button>" : "") + (rest ? '<button type="button" data-view="two">' + (jobs.length ? "Then your 2-week follow-ups, " : "Got a minute? 2-week follow-ups, ") + rest + "</button>" : "") + "</div></section>"
-      + '<section class="ld-card ld-fun"><h2>' + esc(fmt(Date.now(), { month: "long" })) + " so far</h2>" + n.map(function (x) {
-        return '<div class="ld-bar" style="--w:' + (rows.length ? Math.round(x[1] / rows.length * 100) : 0) + "%;--c:var(" + x[2] + ')"><span>' + x[0] + "</span><i></i><b>" + x[1] + "</b></div>";
-      }).join("") + "</section>";
+    var all = jobs(), rest = data.rows.filter(VIEWS[3][2]).length, ok = data.scan.ok, out;
+    var now = all.filter(function (r) { return r.id === picked; })[0] || all[0], queue = all.filter(function (r) { return r !== now; });
+    var two = rest ? '<button type="button" class="ld-more" data-view="two">' + rest + " 2-week follow-ups" + "</button>" : "";
+    if (!now) out = '<section class="ld-card ld-clear' + (ok ? "" : " bad") + '"><h2>' + (ok ? ic("check") + "That's today done" : "The last check didn't finish") + "</h2><p>" + (ok ? (rest ? "Got a minute? " + two : "Nobody needs you right now.") : "Press Check now.") + "</p></section>";
+    else {
+      var j = job(now);
+      out = '<section class="ld-card ld-next" aria-label="Do this next"><div class="ld-nk">Do this next' + (j.time ? "<b>" + esc(j.time) + "</b>" : "") + "</div>"
+        + "<h2>" + ic(j.how === "Call" ? "phone" : "mobile") + esc(j.title) + '</h2><p class="ld-nw">' + esc(j.why) + "</p>"
+        + (j.say ? '<div class="ld-say"><span>' + (j.how === "Call" ? "On the call" : "Send this") + "</span><p>" + esc(j.say) + "</p></div>" : "")
+        + '<div class="ld-na">' + (j.how === "Email" && now.plan.email ? '<button type="button" class="ld-btn" data-tel="' + esc(now.plan.email) + '"><span>Copy email</span>' + ic("copy") + "</button>" : now.phone ? '<button type="button" class="ld-btn" data-tip="number" data-tel="' + esc(tel(now.phone)) + '"><span>' + esc(telShow(now.phone)) + "</span>" + ic("copy") + "</button>" : "")
+        + (j.say && j.how !== "Call" ? '<button type="button" class="ld-btn" data-tip="say" data-tel="' + esc(j.say) + '"><span>Copy message</span>' + ic("copy") + "</button>" : "")
+        + '<button type="button" class="ld-btn" data-tip="chat" data-pop="chat" data-id="' + esc(now.id) + '">See the chat</button>'
+        + '<span class="ld-nd">' + (queue.length ? '<button type="button" class="ld-btn plain" data-tip="skip" data-skip="' + esc(now.id) + '">Skip for now</button>' : "") + '<button type="button" class="ld-btn go" data-tip="next" data-done="' + esc(now.id) + '" data-how="' + esc(j.how) + '">' + ic("check") + "Done</button></span></div></section>"
+        + '<section class="ld-card ld-queue"><h2>' + (queue.length ? "Then " + queue.length + " more" : "Last one") + "</h2><ol>" + queue.map(function (r, i) {
+          var q = job(r); return '<li><button type="button" data-pick="' + esc(r.id) + '"><i>' + (i + 2) + "</i><span><b>" + esc(q.title) + "</b><small>" + esc(q.goal) + "</small></span></button></li>";
+        }).join("") + "</ol>" + (two ? "<p>After that, " + two + "</p>" : "") + "</section>";
+    }
+    var m = ymd(Date.now()).slice(0, 7), rows = data.rows.filter(function (r) { return ymd(r.added).slice(0, 7) === m; }), c = function (f) { return rows.filter(f).length; };
+    $("ldTop").innerHTML = '<div class="ld-top' + (now ? "" : " one") + '">' + out + "</div>"
+      + '<div class="ld-month"><b>' + esc(fmt(Date.now(), { month: "long" })) + "</b>" + [[rows.length, "new leads"], [c(function (r) { return r.steps.replied; }), "replied"], [c(function (r) { return r.steps.link; }), "got the link"], [c(function (r) { return r.stage === "won"; }), "joined"]].map(function (x) { return "<span><b>" + x[0] + "</b> " + x[1] + "</span>"; }).join("") + "</div>";
+  }
+  function undoBar(id, text) {
+    $("ldDid").innerHTML = "<span>" + ic("check") + esc(text) + '</span><button type="button" data-undo="' + esc(id) + '">Undo</button>';
+    $("ldDid").hidden = false; clearTimeout(undoBar.t); undoBar.t = setTimeout(function () { $("ldDid").hidden = true; }, 9000);
+  }
+  function post(a) {
+    return fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(a) }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "That didn't save."); return load(true); });
   }
   function tabs() {
     var c = data.rows.filter(closing).length, no = data.rows.filter(gone).length;
@@ -878,17 +910,50 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       : '<div class="ld-none"><b>' + (q ? "No lead found" : none[0]) + "</b>" + (q ? "Try part of their name or number." : none[1]) + "</div>";
   }
 
+  /* ---------- what each button does: on hover, on keyboard focus, and as a list on a phone ---------- */
+  var TIPS = {
+    number: ["Copy number", "Copies their number, ready to paste into your phone."],
+    say: ["Copy message", "Copies the message so you can paste it and change it. Nothing gets sent."],
+    chat: ["See the chat", "Every message with them, on every channel."],
+    skip: ["Skip for now", "Moves them to the back of today's list. They're still there."],
+    next: ["Done", "You've rung or messaged them. Clears this job and shows the next one."],
+    note: ["Add a note", "Saves something worth remembering. It doesn't clear the job."],
+    contacted: ["I've been in touch", "You've rung, or messaged them outside GHL. Saves when and how, and clears the job. Messages sent in GHL clear it by themselves."],
+    comeback: ["Come back on…", "Pick a day. They leave today's list and come back on it that day."],
+    noreply: ["No reply needed", "Their last message doesn't need an answer. Clears the job."],
+    lost: ["Not interested", "They've said no. Pick why, and the job clears. If they message again, they come back."],
+    won: ["Joined", "They've signed up. Use it if they paid another way: paying on the link marks them as joined by itself."],
+    reopen: ["Put back on the list", "Opens them up again as a live lead."],
+    undo: ["Undo", "Takes back the last button pressed for them."],
+    ghl: ["Reply in GHL", "Opens them in GoHighLevel so you can reply there."]
+  };
+  function tipOn(b) {
+    var t = $("ldTip"), d = TIPS[b.getAttribute("data-tip")]; if (!d || !t.showPopover) return;
+    t.textContent = d[1]; if (!t.matches(":popover-open")) t.showPopover();
+    var q = b.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, up = q.top - h - 8;
+    t.style.left = Math.max(8, Math.min(q.left + q.width / 2 - w / 2, document.documentElement.clientWidth - w - 8)) + "px";
+    t.style.top = (up > 8 ? up : q.bottom + 8) + "px";
+  }
+  function tipOff() { clearTimeout(tipOn.t); var t = $("ldTip"); if (t.hidePopover && t.matches(":popover-open")) t.hidePopover(); }
+  document.addEventListener("pointerover", function (e) {
+    if (e.pointerType !== "mouse") return;
+    var b = e.target.closest("[data-tip]"); tipOff(); if (b) tipOn.t = setTimeout(function () { if (b.isConnected) tipOn(b); }, 250);
+  });
+  document.addEventListener("focusin", function (e) { tipOff(); if (e.target.matches("[data-tip]:focus-visible")) tipOn(e.target); });
+  ["click", "focusout", "keydown", "scroll"].forEach(function (x) { document.addEventListener(x, tipOff, true); });
+  var tips = function (keys) { return '<details class="ld-what"><summary>What do these buttons do?</summary><dl>' + keys.map(function (k) { return "<dt>" + esc(TIPS[k][0]) + "</dt><dd>" + esc(TIPS[k][1]) + "</dd>"; }).join("") + "</dl></details>"; };
+
   /* ---------- the two pop-ups ---------- */
   var find = function (id) { return data.rows.filter(function (x) { return x.id === id; })[0]; };
   var ghl = function (r) { return "https://app.gohighlevel.com/v2/location/I88mpb966qBRVCCDbEx5/contacts/detail/" + encodeURIComponent(r.id); };
-  var copyBtn = function (r) { return r.phone ? '<button type="button" class="ld-btn" data-tel="' + esc(tel(r.phone)) + '"><span>Copy number</span>' + ic("copy") + "</button>" : ""; };
+  var copyBtn = function (r) { return r.phone ? '<button type="button" class="ld-btn" data-tip="number" data-tel="' + esc(tel(r.phone)) + '"><span>Copy number</span>' + ic("copy") + "</button>" : ""; };
   function pop(id, kind) {
     var r = find(id), p = $("ldPop"); if (!r) return;
     if (!p.open) lastFocus = kind + ":" + id;
     openId = id; p.className = "ld-pop " + (kind === "chat" ? "ld-phone" : "ld-notes"); p.setAttribute("aria-label", (kind === "chat" ? "Messages with " : "Notes on ") + r.name);
     if (kind === "chat") {
       var l = left(r);
-      p.innerHTML = '<div class="ld-ph"><div class="ld-av" aria-hidden="true">' + esc(r.name.split(" ").map(function (x) { return x[0]; }).join("").slice(0, 2).toUpperCase()) + "</div><div><h2>" + esc(r.name) + "</h2><small>" + esc(l > 0 ? "WhatsApp open for " + hrs(l) : r.steps.windowEnds ? "WhatsApp window closed" : "Hasn't replied") + '</small></div><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + '</button></div><div class="ld-thread" id="ldThread" tabindex="0" aria-label="Messages">Loading…</div><div class="ld-pf">' + copyBtn(r) + '<a class="ld-btn go" target="_blank" rel="noopener" href="' + ghl(r) + '">Reply in GHL</a></div>';
+      p.innerHTML = '<div class="ld-ph"><div class="ld-av" aria-hidden="true">' + esc(r.name.split(" ").map(function (x) { return x[0]; }).join("").slice(0, 2).toUpperCase()) + "</div><div><h2>" + esc(r.name) + "</h2><small>" + esc(l > 0 ? "WhatsApp open for " + hrs(l) : r.steps.windowEnds ? "WhatsApp window closed" : "Hasn't replied") + '</small></div><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + '</button></div><div class="ld-thread" id="ldThread" tabindex="0" aria-label="Messages">Loading…</div><div class="ld-pf">' + copyBtn(r) + '<a class="ld-btn go" data-tip="ghl" target="_blank" rel="noopener" href="' + ghl(r) + '">Reply in GHL</a></div>';
     } else notes(r, "", null);
     if (!p.open) p.showModal();
     fetch("/api/leads?id=" + encodeURIComponent(id), { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) {
@@ -898,7 +963,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     }).catch(function () { var b = $("ldThread") || $("ldMine"); if (b) b.textContent = "That didn't load. Close this and try again."; });
   }
   function notes(r, form, log) {
-    var b = function (a, x, go) { return '<button type="button" class="ld-btn' + (go ? " go" : "") + '" data-act="' + a + '">' + x + "</button>"; };
+    var b = function (a, x, go) { return '<button type="button" class="ld-btn' + (go ? " go" : "") + '" data-tip="' + a + '" data-act="' + a + '">' + x + "</button>"; };
     var done = r.stage === "won" || gone(r), st = state(r);
     $("ldPop").innerHTML = '<div class="ld-pname"><h2>' + esc(r.name) + '</h2><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + "</button></div>"
       + '<div class="ld-need">' + esc(r.needs ? st[1] + ": " + r.needs.why : st[1] + (st[2] ? ", " + st[2].toLowerCase() : "") + (r.stage === "later" && r.next.why ? ": " + r.next.why : "")) + "</div>"
@@ -906,6 +971,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       + '<h3>Your notes</h3><ul id="ldMine">' + (log === null ? "<li>Loading…</li>" : log) + "</ul>"
       + '<div class="ld-acts">' + copyBtn(r) + b("note", "Add a note") + (done ? b("reopen", "Put back on the list") : b("contacted", "I've been in touch", true) + b("comeback", "Come back on…")
         + (is(r, ["reply"]) ? b("noreply", "No reply needed") : "") + b("lost", "Not interested") + b("won", "Joined")) + (r.canUndo ? b("undo", "Undo") : "") + "</div>"
+      + tips((r.phone ? ["number"] : []).concat("note", done ? "reopen" : ["contacted", "comeback"].concat(is(r, ["reply"]) ? "noreply" : [], "lost", "won"), r.canUndo ? "undo" : []))
       + (form ? '<form class="ld-form" id="ldForm" data-form="' + form + '">' + FORMS[form] + '<div class="ld-err" id="ldErr" role="alert"></div><div><button class="ld-btn go">Save</button></div></form>' : "");
   }
   function mine(log) {
@@ -949,8 +1015,14 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   document.addEventListener("click", function (e) {
     var c = function (s) { return e.target.closest(s); }, v = c("[data-view]"), p = c("[data-pop]"), a = c("[data-act]"), n = c("[data-tel]");
     if (n) copy(n);
-    else if (v) { view = v.getAttribute("data-view"); $("ldFind").value = ""; tabs(); list(); var on = document.querySelector('.ld-chip[aria-pressed="true"]'); if (on) { on.focus({ preventScroll: true }); if (c(".ld-then")) on.scrollIntoView({ block: "start", behavior: "smooth" }); } }
-    else if (c("#ldMore")) { allJobs = !allJobs; top_(); $("ldMore").focus({ preventScroll: true }); }
+    else if (v) { view = v.getAttribute("data-view"); $("ldFind").value = ""; tabs(); list(); var on = document.querySelector('.ld-chip[aria-pressed="true"]'); if (on) { on.focus({ preventScroll: true }); if (c(".ld-more")) on.scrollIntoView({ block: "start", behavior: "smooth" }); } }
+    else if (c("[data-pick]")) { picked = c("[data-pick]").getAttribute("data-pick"); top_(); $("ldTop").scrollIntoView({ block: "nearest" }); }
+    else if (c("[data-skip]")) { var sk = c("[data-skip]").getAttribute("data-skip"); skipped = skipped.filter(function (x) { return x !== sk; }).concat(sk); picked = ""; top_(); }
+    else if (c("[data-done]")) {
+      var d = c("[data-done]"), did = d.getAttribute("data-done"), who = first(find(did)); d.disabled = true;
+      post({ id: did, action: "contacted", how: d.getAttribute("data-how"), note: "" }).then(function () { picked = ""; top_(); var left_ = jobs().length; $("ldSay").textContent = "Done"; undoBar(did, who + " done. " + (left_ ? left_ + " left" : "That's the lot")); }).catch(function (er) { d.disabled = false; alert(er.message); });
+    }
+    else if (c("[data-undo]")) { var u = c("[data-undo]").getAttribute("data-undo"); $("ldDid").hidden = true; post({ id: u, action: "undo" }).then(function () { picked = u; top_(); }).catch(function (er) { alert(er.message); }); }
     else if (c("#ldHide")) { hideNo = !hideNo; try { localStorage.setItem("bodysculpt:leads:hideNo", hideNo ? "1" : "0"); } catch (x) {} tabs(); list(); $("ldHide").focus({ preventScroll: true }); }
     else if (p) pop(p.getAttribute("data-id"), p.getAttribute("data-pop"));
     else if (c("[data-close]") || e.target === $("ldPop")) $("ldPop").close();

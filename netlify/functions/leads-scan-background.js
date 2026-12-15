@@ -5,6 +5,7 @@
 // anything a quick read could miss is picked up. It also tags new leads WhatsApp can't reach, so GHL texts them. Asked for by
 // leads-scan-scheduled, or by the page's "Check now" ({ full: true }).
 import { scan, leadStore } from "../lib/leads.js";
+import { writePlans } from "../lib/leads-plan.js";
 
 export default async (req) => {
   const log = (e) => console.log("[leads-scan] " + JSON.stringify(e));
@@ -17,6 +18,8 @@ export default async (req) => {
   try {
     const r = await scan(process.env, { forceFull: full });
     log({ count: r.count, read: r.read, full: r.full, problems: r.problems.length });
+    // The reason and message for each of today's jobs. Drafts only, and never allowed to spoil the scan.
+    try { log({ plans: await writePlans(process.env) }); } catch (e) { log({ plansError: String((e && e.message) || e).slice(0, 200) }); }
   } catch (e) {
     // the last good scan keeps its own time, so the page and Grok both say it has gone stale
     log({ error: String((e && e.message) || e).slice(0, 300) });
