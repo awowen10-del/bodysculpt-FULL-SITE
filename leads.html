@@ -510,19 +510,34 @@
 
   /* these two go by the room the table has, not the screen, because the side menu folds */
   @container (max-width:1105px){
-    .ld-row,.ld-cols{grid-template-columns:minmax(126px,1.4fr) minmax(400px,4fr) minmax(156px,1fr) 136px 88px;padding:0 12px;}
+    .ld-row,.ld-cols{grid-template-columns:minmax(164px,1.5fr) minmax(340px,3.4fr) 156px 140px 88px;padding:0 14px;}
+    .ld-track{grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);}
+  }
+  /* half a screen, with Grok in the other half (Ash, 15 Dec): still one line a lead, just tighter */
+  @container (max-width:915px){
+    .ld-row,.ld-cols{grid-template-columns:minmax(150px,1.4fr) minmax(0,3fr) 142px 124px 80px;padding:0 14px;}
+    .ld-name{font-size:14.5px;} .ld-src{font-size:12px;}
+    .ld-track{margin-left:-4px;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);} .ld-chip,.ld-hide{padding-left:13px;padding-right:13px;font-size:13.5px;} .ld-bar2{gap:7px;}
+    .ld-st i{width:24px;height:24px;font-size:13px;} .ld-st::before{top:11px;} .ld-st::after{font-size:11px;} .ld-st.no i{min-width:28px;padding:0 5px;font-size:11px;}
+    .ld-where{padding:0 2px 0 6px;} .ld-pill{font-size:12.5px;padding:5px 10px;} .ld-where small{font-size:12px;}
+    .ld-tel{font-size:13.5px;padding:0 4px;} .ld-tel .ic{margin-left:3px;} .ld-ics{gap:0;} .ld-ic{width:40px;}
+  }
+  /* tighter again: the number folds down to its copy button */
+  @container (max-width:780px){
+    .ld-row,.ld-cols{grid-template-columns:minmax(136px,1.4fr) minmax(0,3fr) 138px 40px 80px;}
+    .ld-tel span{display:none;} .ld-tel{text-align:center;} .ld-tel .ic{margin:0;font-size:18px;} .ld-cols>:nth-child(4){font-size:0;}
   }
   /* on a phone each lead is a card: name and icons, the ticks with their names in two rows of five, then where they are and the number */
   @media(max-width:960px){
     .ld-top{grid-template-columns:minmax(0,1fr);}
     .ld-tools{margin-left:0;width:100%;} .ld-find{flex:1;width:auto;font-size:16px;}
   }
-  @container (max-width:915px){
+  @container (max-width:640px){
     .ld-cols{display:none;}
     .ld-row{grid-template-columns:repeat(10,minmax(0,1fr));padding:12px 14px;row-gap:8px;}
     .ld-who{grid-column:1/8;padding:0;} .ld-ics{grid-column:8/11;grid-row:1;}
-    .ld-track{grid-column:1/11;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:8px;margin:0;padding:2px 0;} .ld-st:nth-child(5n+1)::before{display:none;}
-    .ld-where{grid-column:1/6;padding:0;} .ld-tel{grid-column:6/11;text-align:right;padding:0;}
+    .ld-track{grid-column:1/11;grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:8px;margin:0;padding:2px 0;} .ld-st:nth-child(5n+1)::before{display:none;}
+    .ld-where{grid-column:1/6;padding:0;} .ld-tel{grid-column:6/11;text-align:right;padding:0;font-size:14.5px;} .ld-tel span{display:inline;} .ld-tel .ic{margin-left:5px;font-size:inherit;} .ld-ic{width:44px;}
     .ld-hide{margin-left:0;}
   }
   @media(max-width:560px){
@@ -881,7 +896,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     return '<div class="ld-row ' + st[0] + '" role="listitem"><div class="ld-who"><div class="ld-name">' + esc(r.name) + '</div><div class="ld-src">' + esc(r.source) + ", " + esc(fresh ? fmt(r.added, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : fmt(r.added, { day: "numeric", month: "short" })) + "</div></div>"
       + '<div class="ld-track">' + track(r).map(function (k) { var s = step(r, k); return '<div class="ld-st ' + s[0] + '" data-s="' + STEPS[k][1] + '" title="' + esc(s[2]) + '" role="img" aria-label="' + esc(s[2]) + '"><i>' + s[1] + "</i></div>"; }).join("") + "</div>"
       + '<div class="ld-where"><span class="ld-pill">' + esc(st[1]) + "</span>" + (st[2] ? "<small>" + esc(st[2]) + "</small>" : "") + "</div>"
-      + (num ? '<button type="button" class="ld-tel" data-tel="' + esc(tel(r.phone)) + '" title="Copy ' + esc(first(r)) + '\'s number" aria-label="Copy ' + esc(r.name) + "'s number, " + esc(num) + '"><span>' + esc(num) + "</span>" + ic("copy") + "</button>" : '<span class="ld-tel"></span>')
+      + (num ? '<button type="button" class="ld-tel" data-tel="' + esc(tel(r.phone)) + '" title="Copy ' + esc(num) + '" aria-label="Copy ' + esc(r.name) + "'s number, " + esc(num) + '"><span>' + esc(num) + "</span>" + ic("copy") + "</button>" : '<span class="ld-tel"></span>')
       + '<div class="ld-ics"><button type="button" class="ld-ic" data-pop="notes" data-id="' + esc(r.id) + '" title="Notes" aria-label="Notes on ' + esc(r.name) + (r.steps.notes ? ", " + r.steps.notes + " of yours" : "") + '">' + ic("note") + (r.steps.notes ? "<u></u>" : "") + "</button>"
       + '<button type="button" class="ld-ic" data-pop="chat" data-id="' + esc(r.id) + '" title="Messages" aria-label="Messages with ' + esc(r.name) + '">' + ic("mobile") + "</button></div></div>";
   }
