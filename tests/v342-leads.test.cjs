@@ -106,8 +106,14 @@ const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return 
     assert.ok(/Still waiting/.test(await g("2026-12-15T10:10:00Z")), "still undone after 2 hours: told again");
     assert.ok(/^SEND ASH NOTHING/.test(await g("2026-12-15T18:00:00Z")), "nothing from 6pm");
     assert.ok(/Sam Test/.test(await g("2026-12-16T08:00:00Z")), "the whole list again at 8 the next day");
+    // someone there's no rush on: written out once, then only named in the morning
+    store.s.leads.c2 = { ...lead([m("AUTO", D, "msg 1", { failed: true })]), id: "c2", name: "Kim Slow" };
+    assert.ok(/Kim Slow\. Can't reach/.test(await g("2026-12-16T08:30:00Z")));
+    assert.ok(/^SEND ASH NOTHING/.test(await g("2026-12-16T09:00:00Z")));
+    const next = await g("2026-12-17T08:00:00Z");
+    assert.ok(/Sam Test\. Needs a reply/.test(next) && /still on the Leads page \(1\): Kim Slow\./.test(next) && !/Kim Slow\. Can't/.test(next));
     store.s.scan.at = "2026-12-16T08:00:00Z";
-    assert.ok(/stopped updating/.test(await L.forGrok(Date.parse("2026-12-16T09:00:00Z"), store, man)), "a dead scan is never 'nobody needs you'");
+    assert.ok(/stopped updating/.test(await L.forGrok(Date.parse("2026-12-17T09:00:00Z"), store, man)), "a dead scan is never 'nobody needs you'");
     // 8am in British Summer Time is 7am UTC
     store.s.grok = undefined;
     assert.ok(/^SEND ASH THIS/.test(await g("2027-06-15T07:05:00Z")), "UK time, not UTC");

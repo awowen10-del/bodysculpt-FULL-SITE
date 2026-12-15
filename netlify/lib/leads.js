@@ -496,7 +496,7 @@ export async function one(id, now = Date.now(), ls = leadStore(), ms = manualSto
 // The site decides what is worth telling Ash, so Grok passes it on rather than judging it:
 //   new       not given to Grok before                                  every check
 //   still     hot, given 2 hours or more ago and still not done         every 2 hours
-//   the lot   everything on the list                                    first check of the day
+//   the lot   everything on the list, no-rush ones by name only         first check of the day
 // Outside 8am to 6pm it says to send nothing. Nothing is lost: it is all in the 8am list.
 export const GROK_FROM = 8, GROK_TO = 18;
 const WORD = { reply: "Needs a reply", promise: "You promised", handover: "Waiting on you", failed: "Didn't arrive", date: "Due", link: "Chase the link", unreached: "Can't reach on WhatsApp", quiet: "Two-week message" };
@@ -534,7 +534,10 @@ export function grokText(b, told, now) {
   const fresh = hot.filter((p) => p.tag === "new"), still = hot.filter((p) => p.tag === "still");
   if (fresh.length) { if (!first) out.push("New:"); for (const p of fresh) out.push(line(p.r, ++n)); }
   if (still.length) { out.push(first ? "Still waiting from before:" : "Still waiting:"); for (const p of still) out.push(line(p.r, ++n)); }
-  if (slow.length) { out.push(hot.length ? "When you've got a minute:" : "No rush on these:"); for (const p of slow) out.push(line(p.r, ++n)); }
+  // the slow ones are written out once; after that the morning list just names them
+  const slowNew = slow.filter((p) => p.tag === "new"), slowOld = slow.filter((p) => p.tag === "still");
+  if (slowNew.length) { out.push(hot.length ? "When you've got a minute:" : "No rush on these:"); for (const p of slowNew) out.push(line(p.r, ++n)); }
+  if (slowOld.length) out.push("No rush, still on the Leads page (" + slowOld.length + "): " + slowOld.map((p) => p.r.name.trim()).join(", ") + ".");
   if (b.note) out.push("", "Check: " + b.note);
   out.push("", "(" + b.scan.words + ")");
   return { text: out.join("\n"), next };
