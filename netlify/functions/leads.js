@@ -6,6 +6,7 @@
 //   POST { id, action } one change from the page (netlify/lib/leads.js, applyAction)
 //   POST { action:"scan" }  read everything again now
 import { board, one, change } from "../lib/leads.js";
+import { withSteps } from "../lib/leads-view.js";
 import { internalHeaders } from "../lib/internal.js";
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -13,7 +14,7 @@ export default async (req) => {
   try {
     if (req.method === "GET") {
       const id = new URL(req.url).searchParams.get("id");
-      if (!id) return json({ ok: true, ...(await board()) });
+      if (!id) return json({ ok: true, ...(await withSteps(await board())) });
       const l = await one(id);
       return l ? json({ ok: true, lead: l }) : json({ ok: false, error: "That lead isn't on the list." }, 404);
     }

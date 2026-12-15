@@ -376,7 +376,10 @@ export function cleanRead(j) {
 
 /* ---------- 3. the rules: where each lead is, and whether they need Ash ---------- */
 const LINK = /bodysculptwarrington\.com\/join\/pay/i;
-const HANDOVER = /(come straight back to you|hand this over to my colleague|pick this up with you personally|i'll give you a ring|what time's best for a quick call|check that and i'll come)/i;
+// The bot's own hand-over lines, as they're set in GHL (6wc-bot-review/history/2026-12-13-settings-after.txt).
+// v345: three of them weren't here, so an injury or a complaint looked like a warm chat with nothing to do.
+const ADDED_THAT = /\badded that\b[\s\S]*speak soon/i;      // "coming back later": a hand-over too, but normally the date does the job
+const HANDOVER = /(come straight back to you|come back to you myself|pick this up with you myself|hand this over to my colleague|pick this up with you personally|i'll give you a ring|what time's best for a quick call|check that and i'll come)/i;
 const SIGN_OFF = /^(ok(ay)?|thanks?( you)?( very much| so much)?|thank you|cheers|no problem|perfect|great|lovely|will do|yeah|yes|sound|nice one|oh ok|👍|😊|🙏|[\s!.,👍🏻🏼😊😂🙏❤️]|mate|pal|bro)+$/iu;
 export const HOT = ["reply", "handover", "promise", "failed", "date", "link"];
 
@@ -439,6 +442,9 @@ export function judge(lead, manual = {}, now = Date.now(), linkFrom = LINK_FROM)
   if (M.next && isDay(M.next.date)) next = { date: M.next.date, why: M.next.why || "", by: "ash" };
   else if (ins.length && ai.comeBack) next = { date: ai.comeBack, why: ai.waitingFor, by: "lead" };
   else if (ins.length && ai.waitingFor && lastIn) next = { date: addDays(ukDay(t(lastIn)), 14), why: ai.waitingFor, by: "guess" };
+  if (!next && lastOut && lastOut.who === "BOT" && ADDED_THAT.test(lastOut.text) && t(lastOut) > handled) {
+    return is("talking", { needs: need("handover", "The bot said you'd be in touch, but there's no clear day", t(lastOut)) });
+  }
   if (next) {
     const from = Date.parse(next.date + "T00:00:00Z");
     if (next.date > today) return is("later", { next });
