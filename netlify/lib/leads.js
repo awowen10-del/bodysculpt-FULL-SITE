@@ -9,9 +9,11 @@
 // summary and picks out dates and promises; the rules decide what goes on the list, and when
 // Claude can't be reached the lead still shows.
 //
-// ONE THING IS WRITTEN TO GHL: the tag "whatsapp failed", on a new lead WhatsApp can't reach. The GHL
+// ONLY TAGS ARE WRITTEN TO GHL. 1) "whatsapp failed", on a new lead WhatsApp can't reach. The GHL
 // workflow "6WC Lead - Text when WhatsApp fails" sends them one text when it sees it (Ash, 15 Dec 2026:
-// "any new lead, who can't receive a WhatsApp, will get a text as a backup"). Everything else is read-only.
+// "any new lead, who can't receive a WhatsApp, will get a text as a backup"). 2) "link 15 minutes" and "link 24 hours", on someone who has had the
+// payment link and not paid: two GHL workflows send the two messages his mentor recommends. OFF until
+// LINK_FROM has a date in it. Everything else is read-only.
 //
 // WHERE IT LIVES
 //   bodysculpt-leads  scan            { at, fullAt, ok, problems[], count }   the last scan
@@ -35,6 +37,8 @@ export const LEAD_TAGS = ["6wc opt-in", "6wc website", "free december", "6wc sig
 const HOUR = 3600000, DAY = 24 * HOUR;
 export const TEXT_TAG = "whatsapp failed";
 export const TEXT_FROM = Date.parse("2026-12-15T11:00:00Z");   // nobody who came in before this is ever texted
+export const LINK_TAGS = { soon: "link 15 minutes", day: "link 24 hours" };
+export const LINK_FROM = 0;              // 0 = switched off. A date = only links sent after it are followed up
 const STALE_MS = 20 * 60000;             // a scan older than this is called out, never hidden
 const FULL_EVERY = HOUR;                 // every thread is read again from scratch this often
 export const REASONS = ["Money", "Time", "Injury or health", "Too far", "Wants 1-1", "Going elsewhere", "Not interested", "Never replied", "Wrong number", "Other"];
@@ -221,8 +225,29 @@ export function wantsText(l, M, now) {
   return ms.length > 0 && ms.every((m) => m.who === "AUTO" && m.ch === "WhatsApp" && m.failed) && now - Date.parse(ms[0].at) >= 10 * 60000;
 }
 
+// They have the payment link and haven't paid. "soon" = 15 minutes on, "day" = 24 hours on, "" = leave them.
+// Only someone who has gone quiet: never anyone who paid, opted out, gave a date, is waiting on a reply or
+// a call from Ash, or has been written to since. Each goes once per person, because the tag stays on.
+export function linkNudge(l, M, now, from = LINK_FROM) {
+  if (!from || l.gone || l.dnd || l.paidAt || !l.phone) return "";
+  if (l.tags.includes("6wc signed up") || l.tags.includes("stop bot")) return "";
+  const t = (m) => Date.parse(m.at), ms = l.msgs || [], ours = (m) => (m.who === "ASH" || m.who === "BOT") && !m.failed;
+  const link = ms.filter((m) => ours(m) && LINK.test(m.text)).pop(), lastIn = ms.filter((m) => m.who === "LEAD").pop();
+  if (!link || t(link) < from || !lastIn || lastIn.ch !== "WhatsApp") return "";
+  if (M && ((M.outcome && M.outcome.kind !== "open") || M.next || (M.handledAt && Date.parse(M.handledAt) > t(link)))) return "";
+  if (ms.some((m) => ours(m) && t(m) - t(link) > 5 * 60000)) return "";
+  const age = now - t(link), h = ukHour(now), wrote = t(lastIn) > t(link);
+  if (age < HOUR) {        // an ordinary WhatsApp, so they must have written in the last 24 hours
+    return age >= 15 * 60000 && !wrote && link.ch === "WhatsApp" && now - t(lastIn) < 23 * HOUR && h >= 7 && h < 22 && !l.tags.includes(LINK_TAGS.soon) ? "soon" : "";
+  }
+  const quiet = now - Math.max(t(link), t(lastIn)), ai = l.ai || {};
+  if (quiet < DAY || quiet > 2 * DAY || h < 8 || h >= 20 || l.tags.includes(LINK_TAGS.day)) return "";
+  if (ai.of !== chatKey(l) || ai.comeBack || ai.waitingFor || ai.promise || ai.saidNo || (wrote && ai.needsReply !== false)) return "";
+  return "day";
+}
+
 // The whole scan. Never throws for one bad lead: it keeps what it had, and says so.
-export async function scan(env, { fx = fetch, store = leadStore(), now = Date.now(), forceFull = false, summarise = claudeRead, pace = steady, man = manualStore } = {}) {
+export async function scan(env, { fx = fetch, store = leadStore(), now = Date.now(), forceFull = false, summarise = claudeRead, pace = steady, man = manualStore, linkFrom = LINK_FROM } = {}) {
   const ghl = ghlClient(env, pace(fx));
   if (!ghl) throw new Error("GHL isn't connected");
   const prev = (await store.get("scan", { type: "json" })) || {};
@@ -287,6 +312,22 @@ export async function scan(env, { fx = fetch, store = leadStore(), now = Date.no
   });
   if (aiFailed) problems.push(aiFailed + (aiFailed === 1 ? " chat has" : " chats have") + " no fresh summary yet.");
 
+  // The payment link went and they haven't paid: tag them, and GHL sends the message. Payments are
+  // looked up again first, so nobody who paid a minute ago is asked about it.
+  const toNudge = list.map((c) => leads[c.id]).filter((l) => !unread.includes(l.name) && linkNudge(l, null, now, linkFrom));
+  if (toNudge.length) {
+    try {
+      const M = (await man().get(MANUAL_KEY, { type: "json" })) || {}, justPaid = paid || (await paidMap(ghl, now));
+      for (const l of toNudge) {
+        if (justPaid[l.id]) { l.paidAt = justPaid[l.id]; continue; }
+        const which = linkNudge(l, M[l.id], now, linkFrom);
+        if (!which) continue;
+        await ghl.call("POST", `/contacts/${l.id}/tags`, { body: { tags: [LINK_TAGS[which]] } });
+        l.tags = l.tags.concat(LINK_TAGS[which]);
+      }
+    } catch (e) { problems.push("Couldn't set off a payment link message. Trying again in 5 minutes."); }
+  }
+
   const hard = unread.length > 0;
   if (hard) problems.unshift("Couldn't read the messages of " + (unread.length > 6 ? unread.length + " leads" : unread.join(", ")) + " this time. Trying again in 5 minutes.");
   const done = { at: new Date(now).toISOString(), fullAt: full ? new Date(now).toISOString() : prev.fullAt, ok: !hard, full, count: list.length, read, problems };
@@ -339,7 +380,7 @@ const HANDOVER = /(come straight back to you|hand this over to my colleague|pick
 const SIGN_OFF = /^(ok(ay)?|thanks?( you)?( very much| so much)?|thank you|cheers|no problem|perfect|great|lovely|will do|yeah|yes|sound|nice one|oh ok|👍|😊|🙏|[\s!.,👍🏻🏼😊😂🙏❤️]|mate|pal|bro)+$/iu;
 export const HOT = ["reply", "handover", "promise", "failed", "date", "link"];
 
-export function judge(lead, manual = {}, now = Date.now()) {
+export function judge(lead, manual = {}, now = Date.now(), linkFrom = LINK_FROM) {
   const M = manual || {}, ai = lead.ai || {}, today = ukDay(now);
   const t = (m) => Date.parse(m.at);
   const logged = (M.log || []).filter((e) => e.how).map((e) => ({ at: e.at, who: "ASH", ch: e.how, text: e.note || "", outside: true }));
@@ -409,11 +450,15 @@ export function judge(lead, manual = {}, now = Date.now()) {
   // The payment link went and they haven't paid
   const link = outs.filter((m) => LINK.test(m.text)).pop();
   if (link) {
-    const due = Math.max(t(link), lastTalk, handled) + (lastOut && lastOut !== link && t(lastOut) - t(link) > 12 * HOUR ? 3 * DAY : DAY);
+    let due = Math.max(t(link), lastTalk, handled) + (lastOut && lastOut !== link && t(lastOut) - t(link) > 12 * HOUR ? 3 * DAY : DAY);
     const chased = outs.filter((m) => t(m) > t(link) + 12 * HOUR && (!lastIn || t(m) > t(lastIn))).length;
+    // the 24 hour message goes first (8am to 8pm), so it's only a job for Ash two days after that
+    const auto = autos.filter((m) => !m.failed && t(m) - t(link) > 12 * HOUR).pop();
+    if (auto) due = Math.max(due, t(auto) + 2 * DAY);
+    else if (linkFrom && t(link) >= linkFrom && !chased) due += 14 * HOUR;
     if (now < due) return is("link");
     if (chased < 2 && now - t(link) < 21 * DAY) {
-      return is("link", { needs: need("link", "Had the payment link " + ukWhen(t(link)) + ", hasn't paid" + (chased ? ". Chased once, no answer" : ""), due) });
+      return is("link", { needs: need("link", "Had the payment link " + ukWhen(t(link)) + ", hasn't paid" + (chased || auto ? ". Chased once, no answer" : ""), due) });
     }
   }
 

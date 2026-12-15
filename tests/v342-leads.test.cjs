@@ -132,6 +132,56 @@ const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return 
     c.tags = ["6wc opt-in", L.TEXT_TAG]; await go(T + 120000); assert.strictEqual(tagged.length, 1, "tagged once");
   }
 
+  /* ---- v344: the two messages after the payment link ---- */
+  {
+    const MIN = 60000, T = Date.parse("2026-12-16T13:00:00Z"), from = T - 10 * D, at = (ms) => new Date(T - ms).toISOString();
+    const e = (who, ms, text = "hi", more) => ({ id: "k" + ++n, at: at(ms), who, ch: "WhatsApp", text, ...more });
+    const url = "here you go https://bodysculptwarrington.com/join/pay";
+    const ld = (msgs, more = {}) => { const l = { id: "k1", name: "Link Lead", source: "Facebook", phone: "+447700900000", added: at(3 * D), tags: ["6wc opt-in"], msgs, ...more }; l.ai = { of: L.chatKey(l), needsReply: false, ...(more.ai || {}) }; return l; };
+    const k = (l, M, now = T) => L.linkNudge(l, M, now, from);
+    const soon = [e("LEAD", 20 * MIN), e("BOT", 16 * MIN, url)], day = [e("LEAD", 26 * H), e("ASH", 25 * H, url)];
+    assert.strictEqual(L.LINK_FROM, 0, "switched off until Ash says go");
+    assert.strictEqual(L.linkNudge(ld(soon), null, T), "", "off means off");
+    assert.strictEqual(k(ld(soon)), "soon"); assert.strictEqual(k(ld(day)), "day");
+    assert.strictEqual(k(ld(soon), null, T - 5 * MIN), "", "not before 15 minutes");
+    assert.strictEqual(L.linkNudge(ld(day), null, T, T), "", "never a link sent before it was switched on");
+    assert.strictEqual(k(ld([...soon, e("LEAD", 5 * MIN, "thanks")])), "", "they've answered");
+    assert.strictEqual(k(ld([...soon, e("ASH", 15.5 * MIN, "any questions just shout")])), "soon", "a second line straight after the link is the same message");
+    assert.strictEqual(k(ld([...day, e("BOT", 5 * H, "still there?")])), "", "already followed up");
+    assert.strictEqual(k(ld([...day, e("AUTO", 24.7 * H, "Did the link work okay for you?")])), "day", "the 15 minute one doesn't stop it");
+    assert.strictEqual(k(ld([e("LEAD", 27 * H), e("ASH", 26 * H, url), e("LEAD", 25 * H, "nice one cheers")])), "day");
+    assert.strictEqual(k(ld([e("LEAD", 27 * H), e("ASH", 26 * H, url), e("LEAD", 25 * H, "is it free?")], { ai: { needsReply: true } })), "", "owed an answer first");
+    for (const ai of [{ comeBack: "2026-12-20" }, { waitingFor: "payday" }, { saidNo: true }, { promise: { what: "call", day: "2026-12-17" } }, { of: "old" }]) assert.strictEqual(k(ld(day, { ai })), "", JSON.stringify(ai));
+    for (const more of [{ dnd: true }, { paidAt: at(H) }, { phone: "" }, { tags: ["6wc signed up"] }, { tags: ["stop bot"] }, { tags: [L.LINK_TAGS.day] }]) assert.strictEqual(k(ld(day, more)), "", JSON.stringify(more));
+    assert.strictEqual(k(ld(soon, { tags: [L.LINK_TAGS.soon] })), "", "once only");
+    assert.strictEqual(k(ld(day), L.applyAction({}, { action: "contacted", how: "Call" }, T - H)), "", "Ash has rung them");
+    assert.strictEqual(k(ld(day), L.applyAction({}, { action: "lost", reason: "Other" }, T - H)), "");
+    assert.strictEqual(k(ld(day), null, T + 8 * H), "", "not at 9pm"); assert.strictEqual(k(ld(day), null, T + 19.5 * H), "day", "8:30 the next morning");
+    assert.strictEqual(k(ld(day), null, T + 2 * D), "", "too late, it's Ash's job");
+    const jn = (l, ms = 0) => L.judge(l, {}, T + ms, from).needs;
+    assert.ok(!jn(ld(day)), "the message is on its way, so it isn't his job");
+    assert.ok(jn(ld(day), 15 * H), "unless it never goes");
+    const sent = ld([...day, e("AUTO", H, "are you still looking to get started?")]);
+    assert.ok(!jn(sent, D) && /Chased once/.test(jn(sent, 2 * D).why));
+    // through a whole scan: off tags nobody, on tags once
+    const tagged = [];
+    const c = { id: "k1", firstName: "Link", phone: "+447700900000", tags: ["6wc opt-in"], dateAdded: at(3 * D) };
+    const fx = async (u, o) => {
+      const p = new URL(u), ok = (j) => ({ ok: true, status: 200, json: async () => j });
+      if (/\/tags$/.test(p.pathname)) { tagged.push(o.body); return ok({}); }
+      if (p.pathname.startsWith("/contacts/search")) return ok({ contacts: /6wc opt-in/.test(o.body || "") ? [c] : [] });
+      if (p.pathname.startsWith("/payments")) return ok({ data: [] });
+      if (p.pathname === "/conversations/search") return ok({ conversations: p.searchParams.get("contactId") ? [{ id: "v", contactId: "k1", lastMessageDate: T }] : [] });
+      return ok({ messages: { nextPage: false, messages: [
+        { id: "a", messageType: "TYPE_WHATSAPP", source: "app", direction: "inbound", status: "delivered", body: "send the link", dateAdded: at(20 * MIN) },
+        { id: "b", messageType: "TYPE_WHATSAPP", source: "app", direction: "outbound", userId: "u", status: "read", body: url, dateAdded: at(16 * MIN) }] } });
+    };
+    const store = mem(), go = (now, linkFrom) => L.scan({ GHL_API_KEY: "k", GHL_LOCATION_ID: "loc" }, { fx, store, now, pace: (x) => x, man: () => mem(), summarise: async () => ({ needsReply: false }), linkFrom });
+    await go(T); assert.deepStrictEqual(tagged, [], "off: a whole scan tags nobody");
+    await go(T + MIN, from); assert.deepStrictEqual(tagged, ['{"tags":["link 15 minutes"]}']);
+    c.tags = ["6wc opt-in", "link 15 minutes"]; await go(T + 2 * MIN, from); assert.strictEqual(tagged.length, 1, "tagged once");
+  }
+
   /* ---- what Grok is told ---- */
   {
     const store = mem({ scan: { at: ago(60000), ok: true, count: 1, problems: [] }, leads: { c1: lead([m("LEAD", 20 * H, "what time are classes?")]) } });
