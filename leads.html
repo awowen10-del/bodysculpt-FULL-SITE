@@ -331,8 +331,10 @@
   /* ===================== v342: LEADS =====================
      Who needs Ash, then everyone else. One list, one panel with the whole thread. The only
      strong colour is orange on something waiting for him, and red when the scan has stopped. */
-  .ld-main{max-width:1180px;margin:0 auto;padding:0 2px 80px;}
-  .ld-head{max-width:1180px;margin:22px auto 16px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;}
+  /* Ash, 15 Dec: "Wider the better". This page drops the suite's 1500px shell and fills the screen. */
+  body{max-width:none;padding-left:clamp(20px,2vw,40px);padding-right:clamp(20px,2vw,40px);}
+  .ld-main{margin:0;padding:0 2px 80px;}
+  .ld-head{margin:22px 0 16px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;}
   .ld-title{font-family:var(--font-display);font-size:28px;font-weight:700;letter-spacing:-.028em;line-height:1.1;color:var(--ink-strong);}
   .ld-read{font-size:13.5px;color:var(--ink-dim);margin-top:5px;}
   .ld-tools{margin-left:auto;display:flex;gap:8px;align-items:center;}
@@ -341,7 +343,7 @@
   .ld-btn:hover{border-color:var(--ink-faint);}
   .ld-btn.go{background:var(--orange);border-color:var(--orange);color:var(--on-accent);}
   .ld-btn[disabled]{opacity:.55;cursor:default;}
-  .ld-warn{max-width:1180px;margin:0 auto 14px;padding:12px 16px;border-radius:var(--r-md);background:rgba(var(--red-rgb),.08);color:var(--red);font-size:14.5px;font-weight:600;}
+  .ld-warn{margin:0 0 14px;padding:12px 16px;border-radius:var(--r-md);background:rgba(var(--red-rgb),.08);color:var(--red);font-size:14.5px;font-weight:600;}
   .ld-warn.soft{background:rgba(var(--amber-rgb),.1);color:var(--tint-amber);font-weight:500;}
   .ld-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;margin-bottom:6px;}
   .ld-tabs button{font:inherit;font-size:14.5px;font-weight:500;color:var(--ink-dim);background:none;border:0;border-bottom:2px solid transparent;padding:12px 12px 10px;cursor:pointer;white-space:nowrap;}
@@ -349,7 +351,7 @@
   .ld-tabs button[aria-selected="true"]{color:var(--ink-strong);font-weight:600;border-bottom-color:var(--orange);}
   .ld-tabs button[aria-selected="true"] b{color:var(--orange);}
   .ld-cap{font-size:13px;font-weight:600;color:var(--ink-faint);padding:20px 4px 6px;}
-  .ld-row{display:grid;grid-template-columns:190px minmax(0,1fr) 250px;gap:4px 22px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-top-width:0;padding:14px 18px;cursor:pointer;}
+  .ld-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,4.6fr) minmax(220px,2fr);gap:4px clamp(22px,2.4vw,48px);width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-top-width:0;padding:14px 18px;cursor:pointer;}
   .ld-cap + .ld-row,.ld-row.first{border-top-width:1px;border-radius:var(--r-lg) var(--r-lg) 0 0;}
   .ld-row.last{border-radius:0 0 var(--r-lg) var(--r-lg);}
   .ld-row.first.last{border-radius:var(--r-lg);}
