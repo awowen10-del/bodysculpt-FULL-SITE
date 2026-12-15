@@ -37,6 +37,7 @@ const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return 
   assert.strictEqual(J(jan).stage, "later"); assert.strictEqual(J(jan).needs, null);
   assert.strictEqual(kind(jan, {}, Date.parse("2027-01-11T09:00:00Z")), "date", "it comes back on the day");
   assert.strictEqual(kind(jan, {}, Date.parse("2027-01-20T09:00:00Z")), "date", "…and stays until somebody does it");
+  assert.strictEqual(J(jan, {}, Date.parse("2027-02-01T09:00:00Z")).needs.hot, false, "three weeks past it is no longer today's job");
   assert.strictEqual(J(jan, { next: { date: "2026-12-20", why: "payday" } }).next.date, "2026-12-20", "Ash's date beats theirs");
 
   // the payment link

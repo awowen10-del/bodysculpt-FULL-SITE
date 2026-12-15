@@ -376,7 +376,7 @@ export function judge(lead, manual = {}, now = Date.now()) {
     const from = Date.parse(next.date + "T00:00:00Z");
     if (next.date > today) return is("later", { next });
     if (!(lastOut && t(lastOut) >= from) && handled < from) {
-      return is("later", { next, needs: need("date", (next.date === today ? "Today's the day" : "Due " + niceDay(next.date)) + (next.why ? ": " + next.why : ""), from + 8 * HOUR) });
+      return is("later", { next, needs: need("date", (next.date === today ? "Today's the day" : "Due " + niceDay(next.date)) + (next.why ? ": " + next.why : ""), from + 8 * HOUR, now - from > 14 * DAY ? { hot: false } : {}) });
     }
   }
 
