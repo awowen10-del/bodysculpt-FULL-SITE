@@ -22,7 +22,7 @@ const BASE = "https://services.leadconnectorhq.com";
 
 // Test contacts that must never count. Ash's own contact re-enters the 6WC funnel whenever he
 // tests the lead form.
-const EXCLUDE_IDS = new Set(["pNBWl8D7hJcgLUSMBlrs"]);
+export const EXCLUDE_IDS = new Set(["pNBWl8D7hJcgLUSMBlrs"]);
 const EXCLUDE_TAGS = new Set(["ai test"]);
 
 // The two live 6WC payment links (pay in full £195, pay in two 2 × £99). A payment also counts

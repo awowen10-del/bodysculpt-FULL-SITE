@@ -12,6 +12,7 @@
 // it already had one. An undated step is not handed a deadline.
 import { lastWeekEnding, numbersText } from "./weekly-numbers.js";
 import { chatsText, bookText, withScore, withChange } from "./bot-chats.js";
+import { findLead, threadText, REASONS } from "./leads.js";
 import { FINANCE_TOOLS, financeTool, undoFinance, isFinanceTool } from "./finance-tools.js";
 
 export const WEEK_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -81,6 +82,15 @@ export const TOOLS = [
     tested: { type: "string", description: "What the bot replied in Test your agent" },
     ashSaidYes: { type: "boolean", description: "True only if Ash said yes to these exact words" },
   }, ["where", "oldText", "newText", "why", "ashSaidYes"])),
+  // v342: the Leads page. The site reads GoHighLevel and decides who needs Ash; Grok passes it on.
+  tool("check_leads", "Who needs Ash right now among the 6 Week Challenge leads. Call this every time, never work it out from memory or from GoHighLevel. It answers SEND ASH THIS with the words to send, or SEND ASH NOTHING. Do exactly what it says. Calling it marks those leads as told, so only call it when you are about to pass the answer on.", obj({})),
+  tool("get_lead", "One lead's whole story: where they are, what is next, and every message on every channel with the automatic emails taken out. Use it whenever Ash asks about a person, and before drafting a reply to them.", obj({ name: { type: "string", description: "The lead's name" } }, ["name"]), true),
+  tool("update_lead", "Changes a lead on the Leads page, from what Ash says. contacted = he has rung or messaged them. comeback = go back to them on a day. noreply = nothing to answer. lost needs a reason. won = they've paid. reopen = back on the list. note = just a note. undo = put back the last change to this lead. Sends nothing to the lead.", obj({
+    name: { type: "string", description: "The lead's name" },
+    action: { type: "string", enum: ["contacted", "comeback", "noreply", "lost", "won", "reopen", "note", "undo"] },
+    how: { type: "string", enum: ["WhatsApp", "Call", "Text", "Email", "Instagram", "In person", "Other"] },
+    date: { type: "string", description: "For comeback: YYYY-MM-DD" }, why: { type: "string", description: "For comeback: payday, back from holiday" },
+    reason: { type: "string", enum: REASONS }, note: { type: "string", description: "What was said, in Ash's words" }, confirmed: P.confirmed }, ["name", "action"])),
   tool("undo_last_change", "Puts back the last change made through Grok. Say what was undone.", obj({})),
   ...FINANCE_TOOLS,
 ];
@@ -99,6 +109,8 @@ export const INSTRUCTIONS = "Ash's Bodysculpt dashboard. He talks to you, often 
   + "When he has done what he can on a step today but it isn't finished, use done_for_today with the day he will carry on: it counts as done today and the step moves. Only tick_step finishes a step. "
   + "When you say what he got done, count the jobs marked done for today as done on that day, and say which are still carrying on. "
   + "Never set confirmed true on your own say-so. Never say something is saved until the tool says so. If he says undo, use undo_last_change. "
+  + "When he asks about leads, or on your leads check: use check_leads and send exactly what it says, nothing added and nobody left out. For one person use get_lead. Never use GoHighLevel itself to work out who needs a reply: it hides email replies. "
+  + "When he tells you he has rung, messaged or lost a lead, save it with update_lead so he isn't told about them again. "
   + "When he asks about money, the Finance page, a statement, a category, a pot or a debt: use get_finances, and get_finance_transactions when a single line needs changing. "
   + "Import, categories, debts, pots and notes follow the same yes-then-confirmed rule. A deleted transaction stays stored so the next statement does not bring it back.";
 
@@ -179,6 +191,12 @@ function checkDay(day, today) {
 }
 const notYet = (what) => "NOT DONE YET. Read this to Ash and wait for his yes: " + what + ". If he says yes, call this tool again with exactly the same details and confirmed true.";
 
+async function pickLead(api, name) {
+  const hits = findLead((await api.leads()).rows, name);
+  if (!hits.length) throw new Say("There's no lead called " + name + " on the Leads page.");
+  if (hits.length > 1) throw new Say("That could be " + hits.map((h) => h.name + " (came in " + String(h.added).slice(0, 10) + ")").join(" or ") + ". Which one?");
+  return hits[0];
+}
 async function remember(api, label, ops) {
   const stack = (await api.undoLoad()) || [];
   stack.push({ label, ops, at: new Date().toISOString() });
@@ -803,6 +821,25 @@ export async function callTool(name, a, api, today) {
       if (saved && saved.week && saved.week.weekEnding === want) return numbersText(saved);
       if (typeof api.refreshNumbers === "function") await api.refreshNumbers().catch(() => {});
       return "Last week's numbers (week ending " + want + ") aren't worked out yet. I've started the job now: ask again in two minutes. Don't guess any numbers.";
+    }
+    case "check_leads": return api.leadsCheck();
+    case "get_lead": {
+      const l = await pickLead(api, a.name);
+      return threadText(await api.lead(l.id));
+    }
+    case "update_lead": {
+      const l = await pickLead(api, a.name);
+      const what = { contacted: "you've been in touch with " + l.name + (a.how ? " (" + a.how + ")" : ""), comeback: "go back to " + l.name + " on " + (a.date || "?") + (a.why ? ", " + a.why : ""),
+        noreply: l.name + " doesn't need a reply", lost: l.name + " is lost: " + (a.reason || "?"), won: l.name + " has signed up", reopen: l.name + " goes back on the list",
+        note: "a note on " + l.name + ": " + (a.note || ""), undo: "undo the last change to " + l.name }[a.action];
+      if (!what) throw new Say("That isn't something I can change on a lead.");
+      if (a.action === "comeback") checkDay(a.date, today);
+      if (a.action === "lost" && !REASONS.includes(a.reason)) throw new Say("What's the reason? " + REASONS.join(", ") + ".");
+      // closing a lead takes his yes; saving what he has just said he did doesn't, and can be undone
+      if ((a.action === "lost" || a.action === "won") && a.confirmed !== true) return notYet(what);
+      try { await api.leadChange({ id: l.id, action: a.action, how: a.how, date: a.date, why: a.why, reason: a.reason, note: a.note }); }
+      catch (e) { throw new Say(String((e && e.message) || "That didn't save.")); }
+      return "Saved on the Leads page: " + what + ".";
     }
     case "get_bot_chats": {
       const want = lastWeekEnding(Date.parse(today + "T12:00:00Z"));

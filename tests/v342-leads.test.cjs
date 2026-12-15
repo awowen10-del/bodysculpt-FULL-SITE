@@ -1,0 +1,128 @@
+// v342: the Leads page. The rules that decide who needs Ash, what GHL hides, and what Grok is
+// told. Every case here happened to a real lead in autumn 2026 (names changed).
+const assert = require("assert");
+const path = require("path");
+const fs = require("fs");
+const root = path.join(__dirname, "..");
+const NOW = Date.parse("2026-12-15T10:00:00Z"), H = 3600000, D = 24 * H;
+const ago = (ms) => new Date(NOW - ms).toISOString();
+let n = 0;
+const m = (who, ms, text, more) => ({ id: "m" + ++n, at: ago(ms), who, ch: "WhatsApp", text, ...more });
+const lead = (msgs, more) => ({ id: "c1", name: "Sam Test", source: "Facebook", added: ago(5 * D), tags: ["6wc opt-in"], msgs, ...more });
+const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return { s, get: async (k) => (s[k] === undefined ? null : JSON.parse(JSON.stringify(s[k]))), setJSON: async (k, v) => { s[k] = JSON.parse(JSON.stringify(v)); }, delete: async (k) => { delete s[k]; } }; };
+
+(async () => {
+  const L = await import("file://" + path.join(root, "netlify/lib/leads.js"));
+  const J = (l, M, now = NOW) => L.judge(l, M, now);
+  const kind = (l, M, now) => { const r = J(l, M, now); return r.needs ? r.needs.kind : r.stage; };
+  const ai = (l, a) => { l.ai = { summary: "", comeBack: "", waitingFor: "", promise: null, saidNo: false, noReason: "", needsReply: true, ...a, of: L.chatKey(l) }; return l; };
+
+  /* ---- the rules ---- */
+  assert.strictEqual(kind(lead([m("AUTO", 2 * D, "hi"), m("LEAD", 20 * H, "what time are classes?")])), "reply", "an unanswered message needs a reply");
+  assert.strictEqual(kind(lead([m("LEAD", 5 * 60000, "hiya")])), "talking", "the bot gets 15 minutes first");
+  assert.strictEqual(kind(ai(lead([m("ASH", 2 * H, "no rush"), m("LEAD", H, "Thanks")]), { needsReply: false })), "talking", "a sign-off isn't a job");
+  assert.strictEqual(kind(lead([m("LEAD", 2 * D, "ok"), ])), "reply", "…but without Claude's read it still shows, rather than being dropped");
+  assert.strictEqual(J(lead([m("LEAD", 30 * D, "where do I start?")])).needs.hot, false, "an old one is still owed a reply, but isn't today's");
+  assert.strictEqual(kind(lead([m("LEAD", D, "do you do 1-1?"), m("BOT", D - 60000, "I'll check that and I'll come straight back to you")])), "handover");
+  assert.strictEqual(kind(lead([m("LEAD", 2 * D, "hi"), m("ASH", D, "hello", { failed: true })])), "reply", "a failed answer is not an answer");
+  assert.strictEqual(kind(lead([m("LEAD", 3 * D, "hi"), m("BOT", 3 * D - 1000, "hello"), m("ASH", D, "still keen?", { failed: true })])), "failed");
+  assert.strictEqual(kind(lead([m("AUTO", D, "msg 1", { failed: true })])), "unreached");
+  assert.strictEqual(kind(lead([m("AUTO", D, "msg 1")])), "messaged");
+  const call = ai(lead([m("LEAD", 2 * D, "call me tues 1pm"), m("ASH", 2 * D - 1000, "will do")]), { promise: { what: "ring them", day: "2026-12-15", time: "13:00" } });
+  assert.strictEqual(kind(call), "promise");
+  assert.strictEqual(kind(call, L.applyAction({}, { action: "contacted", how: "Call" }, NOW - H)), "talking", "logging the call clears it");
+
+  // dates: theirs, Ash's, and waiting on something with no date
+  const jan = ai(lead([m("LEAD", 20 * D, "second week of january"), m("ASH", 20 * D - 1000, "sound")]), { comeBack: "2027-01-11", waitingFor: "new year" });
+  assert.strictEqual(J(jan).stage, "later"); assert.strictEqual(J(jan).needs, null);
+  assert.strictEqual(kind(jan, {}, Date.parse("2027-01-11T09:00:00Z")), "date", "it comes back on the day");
+  assert.strictEqual(kind(jan, {}, Date.parse("2027-01-20T09:00:00Z")), "date", "…and stays until somebody does it");
+  assert.strictEqual(J(jan, { next: { date: "2026-12-20", why: "payday" } }).next.date, "2026-12-20", "Ash's date beats theirs");
+
+  // the payment link
+  const pay = (ms) => m("BOT", ms, "here you go https://bodysculptwarrington.com/join/pay");
+  assert.strictEqual(kind(lead([m("LEAD", 3 * H, "how do I pay"), pay(3 * H - 1000)])), "link", "a day's grace: stage link, no job");
+  assert.strictEqual(J(lead([m("LEAD", 3 * H, "how do I pay"), pay(3 * H - 1000)])).needs, null);
+  assert.strictEqual(J(lead([m("LEAD", 2 * D, "how do I pay"), pay(2 * D - 1000)])).needs.kind, "link");
+  assert.strictEqual(J(lead([m("LEAD", 2 * D, "how"), pay(2 * D - 1000)], { paidAt: ago(H) })).stage, "won");
+
+  // quiet, lost, back again
+  assert.strictEqual(kind(lead([m("LEAD", 16 * D, "sounds good"), m("BOT", 16 * D - 1000, "when suits?")])), "quiet", "two weeks after a good chat");
+  const lost = L.applyAction({}, { action: "lost", reason: "Money" }, NOW - 2 * D);
+  assert.strictEqual(J(lead([m("LEAD", 3 * D, "too dear"), m("ASH", 3 * D - 1000, "no worries")]), lost).reason, "Money");
+  assert.strictEqual(kind(lead([m("LEAD", H, "actually, go on then")]), lost), "reply", "a lost lead who writes again is back");
+  assert.throws(() => L.applyAction({}, { action: "lost", reason: "dunno" }), /reason/);
+  assert.throws(() => L.applyAction({}, { action: "comeback", date: "2020-01-01" }, NOW), /after today/);
+  const u = L.applyAction(lost, { action: "undo" }, NOW); assert.strictEqual(u.outcome, undefined, "undo puts it back");
+
+  /* ---- what GHL hides ---- */
+  assert.deepStrictEqual(L.cleanMsg({ messageType: "TYPE_EMAIL", source: "workflow", direction: "outbound", dateAdded: ago(D), meta: { email: { messageIds: ["a", "b"] } } }), { folded: ["a", "b"] }, "a folded email conversation is opened");
+  assert.ok(L.cleanMsg({ messageType: "TYPE_EMAIL", source: "workflow", direction: "outbound", dateAdded: ago(D), userId: "x", meta: { email: { messageIds: ["a"] } } }).autoEmail, "an automatic email is never Ash's");
+  assert.strictEqual(L.cleanMsg({ messageType: "TYPE_SMS", body: "HANDOVER: Sam needs you", direction: "outbound", dateAdded: ago(D) }), null, "alerts to Ash aren't the chat");
+  const mail = L.cleanEmail({ id: "b", direction: "inbound", source: "app", dateAdded: ago(D), body: "<div>Any places in the new year?</div><br><div>On Fri, 11 Dec 2026, 18:30 Ash, &lt;a@b.c&gt; wrote:</div><blockquote>old</blockquote>" });
+  assert.strictEqual(mail.text, "Any places in the new year?"); assert.strictEqual(mail.who, "LEAD");
+
+  /* ---- the scan: a bad read is said, kept and tried again ---- */
+  {
+    let broken = true;
+    const contacts = [{ id: "c1", firstName: "Sam", tags: ["6wc opt-in"], dateAdded: ago(3 * D) }, { id: "c2", firstName: "Jo", tags: ["6wc opt-in"], dateAdded: ago(3 * D) }];
+    const fx = async (url, o) => {
+      const p = new URL(url), ok = (j) => ({ ok: true, status: 200, json: async () => j, text: async () => JSON.stringify(j), headers: new Map() });
+      if (p.pathname.startsWith("/contacts/search")) return ok({ contacts: /6wc opt-in/.test(o.body || "") ? contacts : [], total: 2 });
+      if (p.pathname.startsWith("/payments")) return ok({ data: [] });
+      if (p.pathname === "/conversations/search") {
+        const c = p.searchParams.get("contactId");
+        if (c === "c2" && broken) return { ok: false, status: 500, json: async () => ({}), text: async () => "no", headers: new Map() };
+        return ok({ conversations: c ? [{ id: "v" + c, contactId: c, lastMessageDate: NOW - D }] : [] });
+      }
+      return ok({ messages: { nextPage: false, messages: [{ id: "x" + p.pathname, messageType: "TYPE_WHATSAPP", direction: "inbound", body: "hi", dateAdded: ago(D) }] } });
+    };
+    const store = mem(), env = { GHL_API_KEY: "k", GHL_LOCATION_ID: "loc" };
+    const summarise = async () => { throw new Error("no"); };
+    const a = await L.scan(env, { fx, store, now: NOW, summarise });
+    assert.strictEqual(a.ok, false); assert.ok(a.problems.some((x) => /Couldn't read Jo/.test(x)), "it names who it couldn't read");
+    assert.ok(a.problems.some((x) => /no fresh summary/.test(x)), "…and says when Claude didn't answer");
+    broken = false;
+    const b = await L.scan(env, { fx, store, now: NOW + 5 * 60000, summarise });
+    assert.ok(b.ok && b.full, "after a bad scan the next one reads everything again");
+    const bd = await L.board(NOW + 6 * 60000, store, mem());
+    assert.strictEqual(bd.rows.filter((r) => r.needs && r.needs.kind === "reply").length, 2, "both show with no summary at all");
+    assert.ok((await L.board(NOW + H, store, mem())).scan.late, "a scan that has stopped is called out");
+  }
+
+  /* ---- what Grok is told ---- */
+  {
+    const store = mem({ scan: { at: ago(60000), ok: true, count: 1, problems: [] }, leads: { c1: lead([m("LEAD", 20 * H, "what time are classes?")]) } });
+    const man = mem();
+    const g = async (iso) => { const t = Date.parse(iso); store.s.scan.at = new Date(t - 60000).toISOString(); return L.forGrok(t, store, man); };
+    assert.ok(/^SEND ASH NOTHING/.test(await g("2026-12-15T07:30:00Z")), "nothing before 8");
+    const first = await g("2026-12-15T08:05:00Z");
+    assert.ok(/^SEND ASH THIS/.test(first) && /Sam Test/.test(first) && /what time are classes/.test(first));
+    assert.ok(/^SEND ASH NOTHING/.test(await g("2026-12-15T08:35:00Z")), "not told twice in half an hour");
+    assert.ok(/Still waiting/.test(await g("2026-12-15T10:10:00Z")), "still undone after 2 hours: told again");
+    assert.ok(/^SEND ASH NOTHING/.test(await g("2026-12-15T18:00:00Z")), "nothing from 6pm");
+    assert.ok(/Sam Test/.test(await g("2026-12-16T08:00:00Z")), "the whole list again at 8 the next day");
+    store.s.scan.at = "2026-12-16T08:00:00Z";
+    assert.ok(/stopped updating/.test(await L.forGrok(Date.parse("2026-12-16T09:00:00Z"), store, man)), "a dead scan is never 'nobody needs you'");
+    // 8am in British Summer Time is 7am UTC
+    store.s.grok = undefined;
+    assert.ok(/^SEND ASH THIS/.test(await g("2027-06-15T07:05:00Z")), "UK time, not UTC");
+  }
+
+  /* ---- Grok's tools ---- */
+  {
+    const { callTool } = await import("file://" + path.join(root, "netlify/lib/grok-connector.js"));
+    const done = [], rows = [{ id: "1", name: "Emma Goulden", added: ago(D) }, { id: "2", name: "Emma Thompson", added: ago(D) }, { id: "3", name: "Paige H", added: ago(D) }];
+    const api = { leads: async () => ({ rows }), leadChange: async (a) => { done.push(a); } };
+    const said = async (args) => { try { return await callTool("update_lead", args, api, "2026-12-15"); } catch (e) { return e.message; } };
+    assert.ok(/Goulden.*Thompson/.test(await said({ name: "Emma", action: "contacted" })), "two Emmas: it asks");
+    assert.ok(/NOT DONE YET/.test(await said({ name: "Paige", action: "lost", reason: "Money" })) && !done.length, "closing a lead takes his yes");
+    assert.ok(/Saved/.test(await said({ name: "Paige", action: "contacted", how: "Call" })) && done.length === 1);
+  }
+
+  /* ---- the page and the wiring ---- */
+  const html = fs.readFileSync(path.join(root, "leads.html"), "utf8"), toml = fs.readFileSync(path.join(root, "netlify.toml"), "utf8");
+  for (const r of L.REASONS) assert.ok(html.includes('"' + r + '"'), "the page offers " + r);
+  assert.ok(toml.includes('from = "/api/leads"') && /leads-scan-scheduled"\]\n  schedule = "\*\/5 /.test(toml));
+  console.log("v342 leads: OK");
+})().catch((e) => { console.error(e); process.exit(1); });

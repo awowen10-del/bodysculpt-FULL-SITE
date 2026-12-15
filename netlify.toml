@@ -192,3 +192,22 @@
 # v316: Monday 06:10 UTC, last week's WhatsApp bot chats for Rapport's /6wc-bot-review at 9:00.
 [functions."bot-chats-scheduled"]
   schedule = "10 6 * * 1"
+
+# ===================== v342: the Leads page =====================
+# /leads is the page, /api/leads its data (netlify/lib/leads.js). Every 5 minutes the site reads
+# what moved in GoHighLevel, and once an hour every thread from scratch. Grok reads the result.
+[[redirects]]
+  from = "/api/leads"
+  to = "/.netlify/functions/leads"
+  status = 200
+
+[[redirects]]
+  from = "/leads"
+  to = "/leads.html"
+  status = 200
+
+[functions."leads"]
+  timeout = 26
+
+[functions."leads-scan-scheduled"]
+  schedule = "*/5 * * * *"

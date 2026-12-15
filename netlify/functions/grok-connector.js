@@ -14,6 +14,7 @@ import { internalHeaders } from "../lib/internal.js";
 import { handleRpc } from "../lib/grok-connector.js";
 import { readSummary } from "../lib/weekly-numbers.js";
 import { readChats, readBook, saveBook } from "../lib/bot-chats.js";
+import { board as leadsBoard, one as oneLead, change as changeLead, forGrok } from "../lib/leads.js";
 
 const UNDO_KEY = "grok-undo";
 function keyOk(given) {
@@ -95,6 +96,11 @@ function makeApi(base) {
     botBook: () => readBook(),
     saveBotBook: (book) => saveBook(book),
     refreshBotChats: () => fetch(fn("bot-chats-background"), { method: "POST", headers: { ...internalHeaders(), "Content-Type": "application/json" }, body: "{}" }),
+    // v342: the Leads page
+    leads: () => leadsBoard(),
+    lead: (id) => oneLead(id),
+    leadChange: (a) => changeLead(a),
+    leadsCheck: () => forGrok(),
     // Finance page. Same routes finances.html uses, so a write shows up there.
     finMonths: async () => (await get("kpi-store?finmonths=1")).months || [],
     finTxns: async (ym) => {
