@@ -56,6 +56,11 @@ const assert = require("assert"), fs = require("fs"), path = require("path"), ro
   const grok = fs.readdirSync(path.join(root, "netlify/functions")).filter((f) => /leads/.test(f) && f !== "leads.js").map((f) => fs.readFileSync(path.join(root, "netlify/functions", f), "utf8")).join("");
   assert.ok(!/leads-view/.test(grok), "only the page reads the ticks");
   const html = fs.readFileSync(path.join(root, "leads.html"), "utf8");
-  assert.ok(html.includes('var data = null, view = "all"') && html.includes("bodysculpt:leads:hideNo"), "opens on all leads, and remembers the switch");
+  assert.ok(html.includes('var data = null, view = "all"') && /\["all", "Leads", function \(r\) \{ return !off\(r\); \}\]/.test(html), "opens on live leads");
+  // v348: who leaves the main list. Never anyone with a job to do, or anyone who was never sent a message
+  const off = new Function("gone", "DAY", "return " + html.match(/var off = (function[^\n]+);\n/)[1])((r) => r.stage === "lost", 864e5), F = { first: {} }, sent = (d) => ({ first: {}, two: { at: new Date(Date.now() - d * 864e5).toISOString() } });
+  assert.ok(!off({ stage: "quiet", steps: sent(1) }) && off({ stage: "quiet", steps: sent(3) }), "two days to answer the 2-week message");
+  for (const r of [{ stage: "lost", steps: {} }, { stage: "noreply", steps: F }, { stage: "quiet", steps: F }]) assert.ok(off(r), r.stage);
+  for (const r of [{ stage: "noreply", steps: {} }, { stage: "messaged", steps: F }, { stage: "quiet", steps: F, needs: { kind: "quiet" } }, { stage: "talking", steps: F }, { stage: "won", steps: F }, { stage: "later", steps: F }]) assert.ok(!off(r), "still live: " + r.stage);
   console.log("v345 leads view: OK");
 })().catch((e) => { console.error(e); process.exit(1); });

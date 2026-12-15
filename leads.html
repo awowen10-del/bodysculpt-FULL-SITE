@@ -396,11 +396,7 @@
   .ld-chip[aria-pressed="true"]{background:var(--ink-strong);border-color:var(--ink-strong);color:var(--on-accent);}
   .ld-chip[aria-pressed="true"] b{color:var(--on-accent);}
   .ld-chip .soon{background:var(--red);color:var(--on-accent);border-radius:var(--r-pill);font-size:12px;padding:2px 8px;}
-  .ld-hide{margin-left:auto;}
-  .ld-sw{width:34px;height:20px;border-radius:var(--r-pill);background:rgba(var(--ink-faint-rgb),.4);position:relative;flex:none;transition:background var(--tap);}
-  .ld-sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--card);transition:transform var(--tap);}
-  [aria-checked="true"] .ld-sw{background:var(--green);}
-  [aria-checked="true"] .ld-sw::after{transform:translateX(14px);}
+  .ld-off{margin-left:auto;}
 
   /* the table */
   .ld-table{overflow:clip;}
@@ -517,7 +513,7 @@
   @container (max-width:915px){
     .ld-row,.ld-cols{grid-template-columns:minmax(150px,1.4fr) minmax(0,3fr) 142px 124px 80px;padding:0 14px;}
     .ld-name{font-size:14.5px;} .ld-src{font-size:12px;}
-    .ld-track{margin-left:-4px;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);} .ld-chip,.ld-hide{padding-left:13px;padding-right:13px;font-size:13.5px;} .ld-bar2{gap:7px;}
+    .ld-track{margin-left:-4px;grid-template-columns:repeat(8,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);} .ld-chip{padding-left:13px;padding-right:13px;font-size:13.5px;} .ld-bar2{gap:7px;}
     .ld-st i{width:24px;height:24px;font-size:13px;} .ld-st::before{top:11px;} .ld-st::after{font-size:11px;} .ld-st.no i{min-width:28px;padding:0 5px;font-size:11px;}
     .ld-where{padding:0 2px 0 6px;} .ld-pill{font-size:12.5px;padding:5px 10px;} .ld-where small{font-size:12px;}
     .ld-tel{font-size:13.5px;padding:0 4px;} .ld-tel .ic{margin-left:3px;} .ld-ics{gap:0;} .ld-ic{width:40px;}
@@ -538,7 +534,7 @@
     .ld-who{grid-column:1/8;padding:0;} .ld-ics{grid-column:8/11;grid-row:1;}
     .ld-track{grid-column:1/11;grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:8px;margin:0;padding:2px 0;} .ld-st:nth-child(5n+1)::before{display:none;}
     .ld-where{grid-column:1/6;padding:0;} .ld-tel{grid-column:6/11;text-align:right;padding:0;font-size:14.5px;} .ld-tel span{display:inline;} .ld-tel .ic{margin-left:5px;font-size:inherit;} .ld-ic{width:44px;}
-    .ld-hide{margin-left:0;}
+    .ld-off{margin-left:0;}
   }
   @media(max-width:560px){
     .ld-next{padding:18px;} .ld-next h2{font-size:28px;} .ld-na .ld-btn{flex:1 1 auto;justify-content:center;} .ld-nd{margin:0;width:100%;} .ld-nd .ld-btn{flex:1;}
@@ -757,16 +753,19 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   var WAIT = ["reply", "handover"], BACK = ["quiet", "date"];
   var is = function (r, list) { return !!r.needs && list.indexOf(r.needs.kind) > -1; };
   var gone = function (r) { return r.stage === "lost"; };
+  // Off the main list (Ash, 15 Dec): said no, or had every follow-up and never answered, or stayed quiet after the
+  // 2-week message (two days to answer it first). Any reply changes their stage, so they come back by themselves. Never anyone with a job to do.
+  var off = function (r) { return gone(r) || (!r.needs && ((r.stage === "noreply" && !!r.steps.first) || (r.stage === "quiet" && !(r.steps.two && Date.now() - Date.parse(r.steps.two.at) < 2 * DAY)))); };
   // Today's jobs are the server's call (hot). Plus a new lead nothing got through to, now there's a backup text.
   var today = function (r) { return !!r.needs && (r.needs.hot || (r.needs.kind === "unreached" && r.added > "2026-12-15T11")); };
   var VIEWS = [
-    ["all", "All leads", function (r) { return !(hideNo && gone(r)); }],
+    ["all", "Leads", function (r) { return !off(r); }],
     ["reply", "Needs a reply", function (r) { return is(r, WAIT); }],
     ["link", "Link sent", function (r) { return r.steps.link && r.stage !== "won" && !gone(r); }],
-    ["two", "2-week follow-up", function (r) { return is(r, BACK) && !today(r); }]
+    ["two", "2-week follow-up", function (r) { return is(r, BACK) && !today(r); }],
+    ["off", "Not interested", off]
   ];
-  var data = null, view = "all", skipped = [], picked = "", openId = "", lastFocus = null, hideNo = false;
-  try { hideNo = localStorage.getItem("bodysculpt:leads:hideNo") === "1"; } catch (e) {}
+  var data = null, view = "all", skipped = [], picked = "", openId = "", lastFocus = null;
 
   var fmt = function (iso, o) { return new Date(iso).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/London" }, o)); };
   var ymd = function (x) { return new Date(x).toLocaleDateString("en-CA", { timeZone: "Europe/London" }); };
@@ -786,6 +785,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   function state(r) {
     var k = r.needs && r.needs.kind, s = r.steps, l;
     if (r.stage === "won") return ["green joined", "Joined", ""];
+    if (off(r) && !gone(r)) return ["out", r.stage === "quiet" ? "Gone quiet" : "Never replied", r.lastTalk ? "Spoke " + ago(r.lastTalk) : ""];
     if (r.stage === "lost") return ["out", (r.reason || "Not interested").replace("Opted out of messages", "Opted out"), ""];
     if (k === "reply" || k === "handover") { l = left(r); return ["red", "Reply", l > 0 ? hrs(l) + " left" : l !== null ? "Window closed" : r.lastIn ? "Wrote " + ago(r.lastIn) : ""]; }
     if (k === "failed") return ["red", "Didn't arrive", "Try a text"];
@@ -815,7 +815,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     var s = r.steps, won = r.stage === "won", at = function (k) { return k === "link" ? s.link.from : s[k].at; };
     var done = ["first", "f1", "f2", "f3", "replied", "link", "n15", "n24", "two"].filter(function (k) { return s[k]; });
     done.sort(function (a, b) { return Date.parse(at(a)) - Date.parse(at(b)); });
-    var next = won ? ["paid"] : [].concat(s.replied ? [] : (gone(r) ? [] : ["first", "f1", "f2", "f3"]).filter(function (k) { return !s[k]; }).concat("replied"), gone(r) ? [] : (s.link ? [] : ["link"]).concat("paid"));
+    var next = won ? ["paid"] : [].concat(s.replied ? [] : (off(r) ? [] : ["first", "f1", "f2", "f3"]).filter(function (k) { return !s[k]; }).concat("replied"), off(r) ? [] : (s.link ? [] : ["link"]).concat("paid"));
     return done.concat(next);
   }
   // one step: [look, what's in the dot, what it says when you hover]
@@ -886,10 +886,10 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     return fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(a) }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "That didn't save."); return load(true); });
   }
   function tabs() {
-    var c = data.rows.filter(closing).length, no = data.rows.filter(gone).length;
+    var c = data.rows.filter(closing).length;
     $("ldTabs").innerHTML = VIEWS.map(function (v) {
-      return '<button type="button" class="ld-chip" data-view="' + v[0] + '" aria-pressed="' + (v[0] === view) + '">' + v[1] + "<b>" + data.rows.filter(v[2]).length + "</b>" + (v[0] === "reply" && c ? '<span class="soon">' + c + " closing</span>" : "") + "</button>";
-    }).join("") + '<button type="button" class="ld-chip ld-hide" id="ldHide" role="switch" aria-checked="' + hideNo + '"><span class="ld-sw"></span>Hide not interested<b>' + no + "</b></button>";
+      return '<button type="button" class="ld-chip' + (v[0] === "off" ? " ld-off" : "") + '" data-view="' + v[0] + '" aria-pressed="' + (v[0] === view) + '">' + v[1] + "<b>" + data.rows.filter(v[2]).length + "</b>" + (v[0] === "reply" && c ? '<span class="soon">' + c + " closing</span>" : "") + "</button>";
+    }).join("");
   }
   function rowHtml(r) {
     var st = state(r), num = telShow(r.phone), fresh = Date.now() - Date.parse(r.added) < 7 * DAY;
@@ -919,7 +919,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       if (!q && view === "all" && c !== last) { out += '<div class="ld-day-cap">' + c + "<span>" + count[c] + "</span></div>"; last = c; }
       out += rowHtml(r);
     });
-    var none = { reply: ["All replied to", "Nobody's waiting on you."], link: ["No links out", "Nobody has the link without paying."], two: ["Nobody due", "They'll show here two weeks after they go quiet."], all: ["No leads yet", ""] }[view];
+    var none = { reply: ["All replied to", "Nobody's waiting on you."], link: ["No links out", "Nobody has the link without paying."], two: ["Nobody due", "They'll show here two weeks after they go quiet."], all: ["No leads yet", ""], off: ["Nobody here", "People who say no or never reply end up here."] }[view];
     if (!q && view === "reply" && !data.scan.ok) none = ["Not sure yet", "The last check didn't finish. Press Check now."];
     $("ldList").innerHTML = rows.length ? '<div class="ld-cols" aria-hidden="true"><span>Lead</span><span class="l" style="padding-left:0">What\'s happened</span><span class="l">Where they are</span><span class="l" style="padding-left:10px">Number</span><span></span></div><div role="list">' + out + "</div>"
       : '<div class="ld-none"><b>' + (q ? "No lead found" : none[0]) + "</b>" + (q ? "Try part of their name or number." : none[1]) + "</div>";
@@ -1038,7 +1038,6 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       post({ id: did, action: "contacted", how: d.getAttribute("data-how"), note: "" }).then(function () { picked = ""; top_(); var left_ = jobs().length; $("ldSay").textContent = "Done"; undoBar(did, who + " done. " + (left_ ? left_ + " left" : "That's the lot")); }).catch(function (er) { d.disabled = false; alert(er.message); });
     }
     else if (c("[data-undo]")) { var u = c("[data-undo]").getAttribute("data-undo"); $("ldDid").hidden = true; post({ id: u, action: "undo" }).then(function () { picked = u; top_(); }).catch(function (er) { alert(er.message); }); }
-    else if (c("#ldHide")) { hideNo = !hideNo; try { localStorage.setItem("bodysculpt:leads:hideNo", hideNo ? "1" : "0"); } catch (x) {} tabs(); list(); $("ldHide").focus({ preventScroll: true }); }
     else if (p) pop(p.getAttribute("data-id"), p.getAttribute("data-pop"));
     else if (c("[data-close]") || e.target === $("ldPop")) $("ldPop").close();
     else if (a) {
