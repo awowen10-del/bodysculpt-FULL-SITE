@@ -187,14 +187,34 @@ async function inBatches(list, size, fn) {
   for (let i = 0; i < list.length; i += size) await Promise.all(list.slice(i, i + size).map(fn));
 }
 
+// GHL allows 100 calls in 10 seconds for the whole account, and the bot and workflows share it. So:
+// one call every 170ms at most, and a call that is refused (or drops) waits and tries again.
+// Found on the first live scan, 15 Dec 2026, when dozens of threads were refused at once.
+export function steady(fx, gap = 170, waits = [2000, 5000, 11000]) {
+  let slot = 0;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  return async (url, o) => {
+    for (let i = 0; ; i++) {
+      const now = Date.now(), at = Math.max(now, slot);
+      slot = at + gap;
+      if (at > now) await sleep(at - now);
+      let res, err;
+      try { res = await fx(url, o); } catch (e) { err = e; }
+      if (res && res.status !== 429 && res.status < 500) return res;
+      if (i >= waits.length) { if (err) throw err; return res; }
+      await sleep(waits[i]);
+    }
+  };
+}
+
 // The whole scan. Never throws for one bad lead: it keeps what it had, and says so.
-export async function scan(env, { fx = fetch, store = leadStore(), now = Date.now(), forceFull = false, summarise = claudeRead } = {}) {
-  const ghl = ghlClient(env, fx);
+export async function scan(env, { fx = fetch, store = leadStore(), now = Date.now(), forceFull = false, summarise = claudeRead, pace = steady } = {}) {
+  const ghl = ghlClient(env, pace(fx));
   if (!ghl) throw new Error("GHL isn't connected");
   const prev = (await store.get("scan", { type: "json" })) || {};
   const leads = (await store.get("leads", { type: "json" })) || {};
   let full = forceFull || !prev.fullAt || now - Date.parse(prev.fullAt) >= FULL_EVERY || prev.ok === false;
-  const problems = [];
+  const problems = [], unread = [];
 
   const lists = await Promise.all(LEAD_TAGS.map((t) => searchAll(ghl, [{ field: "tags", operator: "eq", value: t }])));
   const contacts = new Map();
@@ -224,7 +244,7 @@ export async function scan(env, { fx = fetch, store = leadStore(), now = Date.no
         if (t.cut) problems.push(c.name + "'s thread is too long to read in full.");
       } catch (e) {
         lead.msgs = lead.msgs || [];
-        problems.push("Couldn't read " + c.name + "'s messages this time.");
+        unread.push(c.name);
       }
     }
     leads[c.id] = lead;
@@ -241,7 +261,8 @@ export async function scan(env, { fx = fetch, store = leadStore(), now = Date.no
   });
   if (aiFailed) problems.push(aiFailed + (aiFailed === 1 ? " chat has" : " chats have") + " no fresh summary yet.");
 
-  const hard = problems.some((p) => /^Couldn't read/.test(p));
+  const hard = unread.length > 0;
+  if (hard) problems.unshift("Couldn't read the messages of " + (unread.length > 6 ? unread.length + " leads" : unread.join(", ")) + " this time. Trying again in 5 minutes.");
   const done = { at: new Date(now).toISOString(), fullAt: full ? new Date(now).toISOString() : prev.fullAt, ok: !hard, full, count: list.length, read, problems };
   await store.setJSON("leads", leads);
   await store.setJSON("scan", done);

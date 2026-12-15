@@ -649,7 +649,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
         out = group(Object.keys(by).sort(function (a, b) { return by[b] - by[a]; }).map(function (k) { return esc(k) + " " + by[k]; }).join(", "), rows);
       } else out = '<div style="height:12px"></div>' + group("", rows);
     }
-    $("ldList").innerHTML = out || '<div class="ld-none">' + (q ? "No lead by that name." : tab === "you" ? "Nobody needs you right now." : "Nobody here.") + "</div>";
+    $("ldList").innerHTML = out || '<div class="ld-none">' + (q ? "No lead by that name." : tab === "you" ? (data.scan.ok ? "Nobody needs you right now." : "Nobody on the list, but the last check didn't finish.") : "Nobody here.") + "</div>";
   }
 
   /* ---------- one lead ---------- */

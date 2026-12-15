@@ -12,7 +12,7 @@ export default async (req) => {
   try { full = (await req.json()).full === true; } catch (e) {}
   const s = leadStore();
   const lock = await s.get("lock", { type: "json" });
-  if (lock && Date.now() - Date.parse(lock.at) < 4 * 60000) { log({ skipped: "one is already running" }); return; }
+  if (lock && Date.now() - Date.parse(lock.at) < 10 * 60000) { log({ skipped: "one is already running" }); return; }
   await s.setJSON("lock", { at: new Date().toISOString() });
   try {
     const r = await scan(process.env, { forceFull: full });
