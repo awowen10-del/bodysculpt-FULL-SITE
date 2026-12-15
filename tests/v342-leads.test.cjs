@@ -162,7 +162,11 @@ const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return 
     assert.ok(!jn(ld(day)), "the message is on its way, so it isn't his job");
     assert.ok(jn(ld(day), 15 * H), "unless it never goes");
     const sent = ld([...day, e("AUTO", H, "are you still looking to get started?")]);
-    assert.ok(!jn(sent, D) && /Chased once/.test(jn(sent, 2 * D).why));
+    assert.ok(!jn(sent, 2 * D) && !jn(sent, 13 * D), "both messages sent: nothing to do until the two weeks are up");
+    assert.ok(jn(sent, 14 * D).kind === "quiet" && /both messages/.test(jn(sent, 14 * D).why), "then the two-week follow-up, not chase the link");
+    assert.strictEqual(jn(ld([...day, e("AUTO", 2 * H, "are you still looking to get started?"), e("LEAD", H, "yes, how much is it again?")], { ai: { needsReply: true } })).kind, "reply", "they answered it");
+    const eve = (hhmm) => { const N = Date.parse("2026-12-16T" + hhmm + ":00Z"), a = (m) => new Date(N - m * MIN).toISOString(); const l = ld([{ ...soon[0], at: a(20) }, { ...soon[1], at: a(16) }]); return L.linkNudge(l, null, N, from); };
+    assert.strictEqual(eve("20:30"), "soon"); assert.strictEqual(eve("20:31"), "", "8:30pm is the latest"); assert.strictEqual(eve("06:59"), ""); assert.strictEqual(eve("07:00"), "soon");
     // through a whole scan: off tags nobody, on tags once
     const tagged = [];
     const c = { id: "k1", firstName: "Link", phone: "+447700900000", tags: ["6wc opt-in"], dateAdded: at(3 * D) };

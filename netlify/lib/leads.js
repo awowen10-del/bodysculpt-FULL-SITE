@@ -236,12 +236,12 @@ export function linkNudge(l, M, now, from = LINK_FROM) {
   if (!link || t(link) < from || !lastIn || lastIn.ch !== "WhatsApp") return "";
   if (M && ((M.outcome && M.outcome.kind !== "open") || M.next || (M.handledAt && Date.parse(M.handledAt) > t(link)))) return "";
   if (ms.some((m) => ours(m) && t(m) - t(link) > 5 * 60000)) return "";
-  const age = now - t(link), h = ukHour(now), wrote = t(lastIn) > t(link);
+  const age = now - t(link), hm = ukTime(now), wrote = t(lastIn) > t(link);
   if (age < HOUR) {        // an ordinary WhatsApp, so they must have written in the last 24 hours
-    return age >= 15 * 60000 && !wrote && link.ch === "WhatsApp" && now - t(lastIn) < 23 * HOUR && h >= 7 && h < 22 && !l.tags.includes(LINK_TAGS.soon) ? "soon" : "";
+    return age >= 15 * 60000 && !wrote && link.ch === "WhatsApp" && now - t(lastIn) < 23 * HOUR && hm >= "07:00" && hm <= "20:30" && !l.tags.includes(LINK_TAGS.soon) ? "soon" : "";
   }
   const quiet = now - Math.max(t(link), t(lastIn)), ai = l.ai || {};
-  if (quiet < DAY || quiet > 2 * DAY || h < 8 || h >= 20 || l.tags.includes(LINK_TAGS.day)) return "";
+  if (quiet < DAY || quiet > 2 * DAY || hm < "08:00" || hm >= "20:00" || l.tags.includes(LINK_TAGS.day)) return "";
   if (ai.of !== chatKey(l) || ai.comeBack || ai.waitingFor || ai.promise || ai.saidNo || (wrote && ai.needsReply !== false)) return "";
   return "day";
 }
@@ -449,24 +449,26 @@ export function judge(lead, manual = {}, now = Date.now(), linkFrom = LINK_FROM)
 
   // The payment link went and they haven't paid
   const link = outs.filter((m) => LINK.test(m.text)).pop();
+  let askedAt = 0;                                  // when the 24 hour message went, if they haven't answered it
   if (link) {
+    const asked = autos.filter((m) => !m.failed && t(m) - t(link) > 12 * HOUR && t(m) > lastTalk).pop();
+    if (asked) askedAt = t(asked);
     let due = Math.max(t(link), lastTalk, handled) + (lastOut && lastOut !== link && t(lastOut) - t(link) > 12 * HOUR ? 3 * DAY : DAY);
     const chased = outs.filter((m) => t(m) > t(link) + 12 * HOUR && (!lastIn || t(m) > t(lastIn))).length;
-    // the 24 hour message goes first (8am to 8pm), so it's only a job for Ash two days after that
-    const auto = autos.filter((m) => !m.failed && t(m) - t(link) > 12 * HOUR).pop();
-    if (auto) due = Math.max(due, t(auto) + 2 * DAY);
-    else if (linkFrom && t(link) >= linkFrom && !chased) due += 14 * HOUR;
+    // the 24 hour message goes first (8am to 8pm), so it's only a job for Ash if that never goes. Once it
+    // has, they wait for the two-week message below (Ash, 15 Dec 2026)
+    if (linkFrom && t(link) >= linkFrom && !chased) due += 14 * HOUR;
     if (now < due) return is("link");
-    if (chased < 2 && now - t(link) < 21 * DAY) {
-      return is("link", { needs: need("link", "Had the payment link " + ukWhen(t(link)) + ", hasn't paid" + (chased || auto ? ". Chased once, no answer" : ""), due) });
+    if (!asked && chased < 2 && now - t(link) < 21 * DAY) {
+      return is("link", { needs: need("link", "Had the payment link " + ukWhen(t(link)) + ", hasn't paid" + (chased ? ". Chased once, no answer" : ""), due) });
     }
   }
 
   if (ins.length) {
     const tries = outs.filter((m) => t(m) - t(lastIn) > 7 * DAY).length;
-    const quietFor = now - Math.max(lastTalk, handled);
+    const since = Math.max(lastTalk, handled, askedAt), quietFor = now - since;
     if (quietFor < 14 * DAY) return is(link ? "link" : "talking");
-    if (!tries && now - t(lastIn) < 90 * DAY) return is("quiet", { needs: need("quiet", "Good chat, then quiet since " + ukWhen(lastTalk), Math.max(lastTalk, handled) + 14 * DAY) });
+    if (!tries && now - t(lastIn) < 90 * DAY) return is("quiet", { needs: need("quiet", askedAt ? "Had the payment link and both messages, no answer" : "Good chat, then quiet since " + ukWhen(lastTalk), since + 14 * DAY) });
     return is("quiet");
   }
 
