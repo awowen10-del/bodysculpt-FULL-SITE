@@ -2,7 +2,7 @@
 //
 // Reads the 6 Week Challenge leads out of GoHighLevel for the Leads page (netlify/lib/leads.js).
 // Every 5 minutes it reads what moved; once an hour it reads every thread again from scratch, so
-// anything a quick read could miss is picked up. Read-only towards GHL. Asked for by
+// anything a quick read could miss is picked up. It also tags new leads WhatsApp can't reach, so GHL texts them. Asked for by
 // leads-scan-scheduled, or by the page's "Check now" ({ full: true }).
 import { scan, leadStore } from "../lib/leads.js";
 

@@ -94,6 +94,44 @@ const mem = (seed = {}) => { const s = JSON.parse(JSON.stringify(seed)); return 
     assert.ok((await L.board(NOW + H, store, mem())).scan.late, "a scan that has stopped is called out");
   }
 
+  /* ---- v343: the backup text for new leads WhatsApp can't reach ---- */
+  {
+    const T = L.TEXT_FROM + 2 * H, at = (ms) => new Date(T - ms).toISOString();
+    const f = (ms, more) => ({ id: "t" + ++n, at: at(ms), who: "AUTO", ch: "WhatsApp", text: "msg 1", failed: true, ...more });
+    const nl = (msgs, more) => ({ id: "n1", name: "New Lead", source: "Facebook", phone: "+447700900000", added: at(H), tags: ["6wc opt-in"], msgs, ...more });
+    const w = (l, M) => L.wantsText(l, M, T);
+    assert.ok(w(nl([f(H)])), "new lead, WhatsApp failed: text them");
+    assert.ok(!w(nl([f(H)], { added: new Date(L.TEXT_FROM - 1000).toISOString() })), "never anyone from before it was switched on");
+    assert.ok(!w(nl([f(5 * 60000)])), "ten minutes first, in case it arrives late");
+    assert.ok(!w(nl([])), "nothing sent yet (came in overnight)");
+    assert.ok(!w(nl([f(H, { failed: undefined })])) && !w(nl([f(H, { failed: undefined }), f(H / 2)])), "WhatsApp has reached them");
+    assert.ok(!w(nl([f(H), f(H / 2, { who: "LEAD", failed: undefined })])) && !w(nl([f(H), f(H / 2, { who: "ASH", ch: "Call", failed: undefined })])), "someone is already talking");
+    assert.ok(!w(nl([f(H), f(H / 2, { ch: "Text", failed: undefined })])) && !w(nl([f(H)], { tags: ["6wc opt-in", L.TEXT_TAG] })), "one text only");
+    assert.ok(!w(nl([f(H)], { dnd: true })) && !w(nl([f(H)], { paidAt: at(0) })) && !w(nl([f(H)], { phone: "" })));
+    assert.ok(!w(nl([f(H)]), L.applyAction({}, { action: "lost", reason: "Other" }, T)), "Ash has closed them");
+    const jt = (l, ms = 0) => L.judge(l, {}, T + ms);
+    assert.ok(jt(nl([f(H)])).stage === "unreached" && !jt(nl([f(H)])).needs, "the text is on its way, so it isn't his job");
+    assert.ok(/hasn't gone/.test(jt(nl([f(H)]), 15 * H).needs.why), "…unless it never goes");
+    assert.ok(/Neither/.test(jt(nl([f(H), f(H / 2, { ch: "Text" })])).needs.why));
+    assert.strictEqual(jt(nl([f(H), f(H / 2, { ch: "Text", failed: undefined })])).stage, "messaged");
+    // through a whole scan: tagged once, and a refused tag is said and tried again
+    let refuse = true; const tagged = [];
+    const c = { id: "n1", firstName: "New", phone: "+447700900000", tags: ["6wc opt-in"], dateAdded: at(H) };
+    const fx = async (url, o) => {
+      const p = new URL(url), ok = (j) => ({ ok: true, status: 200, json: async () => j });
+      if (/\/tags$/.test(p.pathname)) { if (refuse) return { ok: false, status: 400 }; tagged.push(p.pathname + o.body); return ok({}); }
+      if (p.pathname.startsWith("/contacts/search")) return ok({ contacts: /6wc opt-in/.test(o.body || "") ? [c] : [] });
+      if (p.pathname.startsWith("/payments")) return ok({ data: [] });
+      if (p.pathname === "/conversations/search") return ok({ conversations: p.searchParams.get("contactId") ? [{ id: "v", contactId: "n1", lastMessageDate: T - H }] : [] });
+      return ok({ messages: { nextPage: false, messages: [{ id: "x", messageType: "TYPE_WHATSAPP", source: "workflow", direction: "outbound", status: "failed", body: "hi", dateAdded: at(H) }] } });
+    };
+    const store = mem(), go = (now) => L.scan({ GHL_API_KEY: "k", GHL_LOCATION_ID: "loc" }, { fx, store, now, pace: (x) => x, man: () => mem() });
+    assert.ok((await go(T)).problems.some((x) => /backup text/.test(x)) && !tagged.length);
+    refuse = false; c.tags = ["6wc opt-in"]; await go(T + 60000);
+    assert.deepStrictEqual(tagged, ['/contacts/n1/tags{"tags":["whatsapp failed"]}']);
+    c.tags = ["6wc opt-in", L.TEXT_TAG]; await go(T + 120000); assert.strictEqual(tagged.length, 1, "tagged once");
+  }
+
   /* ---- what Grok is told ---- */
   {
     const store = mem({ scan: { at: ago(60000), ok: true, count: 1, problems: [] }, leads: { c1: lead([m("LEAD", 20 * H, "what time are classes?")]) } });

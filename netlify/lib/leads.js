@@ -9,7 +9,9 @@
 // summary and picks out dates and promises; the rules decide what goes on the list, and when
 // Claude can't be reached the lead still shows.
 //
-// READ-ONLY towards GHL. Nothing here sends a message, changes a tag or touches a workflow.
+// ONE THING IS WRITTEN TO GHL: the tag "whatsapp failed", on a new lead WhatsApp can't reach. The GHL
+// workflow "6WC Lead - Text when WhatsApp fails" sends them one text when it sees it (Ash, 15 Dec 2026:
+// "any new lead, who can't receive a WhatsApp, will get a text as a backup"). Everything else is read-only.
 //
 // WHERE IT LIVES
 //   bodysculpt-leads  scan            { at, fullAt, ok, problems[], count }   the last scan
@@ -31,6 +33,8 @@ export const MANUAL_KEY = "leads-manual";
 
 export const LEAD_TAGS = ["6wc opt-in", "6wc website", "free december", "6wc signed up", "6wc referral"];
 const HOUR = 3600000, DAY = 24 * HOUR;
+export const TEXT_TAG = "whatsapp failed";
+export const TEXT_FROM = Date.parse("2026-12-15T11:00:00Z");   // nobody who came in before this is ever texted
 const STALE_MS = 20 * 60000;             // a scan older than this is called out, never hidden
 const FULL_EVERY = HOUR;                 // every thread is read again from scratch this often
 export const REASONS = ["Money", "Time", "Injury or health", "Too far", "Wants 1-1", "Going elsewhere", "Not interested", "Never replied", "Wrong number", "Other"];
@@ -207,8 +211,18 @@ export function steady(fx, gap = 170, waits = [2000, 5000, 11000]) {
   };
 }
 
+// A new lead who has only ever been sent WhatsApps that failed, and hasn't been texted: they get the
+// tag that sends the text. Anyone who has replied, been spoken to, paid, opted out or been closed doesn't.
+export function wantsText(l, M, now) {
+  if (l.gone || l.dnd || l.paidAt || !l.phone || !(Date.parse(l.added) >= TEXT_FROM)) return false;
+  if (l.tags.includes(TEXT_TAG) || l.tags.includes("6wc signed up") || l.tags.includes("stop bot")) return false;
+  if (M && (M.outcome || M.handledAt)) return false;
+  const ms = l.msgs || [];
+  return ms.length > 0 && ms.every((m) => m.who === "AUTO" && m.ch === "WhatsApp" && m.failed) && now - Date.parse(ms[0].at) >= 10 * 60000;
+}
+
 // The whole scan. Never throws for one bad lead: it keeps what it had, and says so.
-export async function scan(env, { fx = fetch, store = leadStore(), now = Date.now(), forceFull = false, summarise = claudeRead, pace = steady } = {}) {
+export async function scan(env, { fx = fetch, store = leadStore(), now = Date.now(), forceFull = false, summarise = claudeRead, pace = steady, man = manualStore } = {}) {
   const ghl = ghlClient(env, pace(fx));
   if (!ghl) throw new Error("GHL isn't connected");
   const prev = (await store.get("scan", { type: "json" })) || {};
@@ -251,6 +265,18 @@ export async function scan(env, { fx = fetch, store = leadStore(), now = Date.no
   });
   // Someone whose tags were taken off keeps their record; they are only marked as not found.
   for (const id of Object.keys(leads)) leads[id].gone = !contacts.has(id);
+
+  // WhatsApp can't reach them: tag them, and GHL sends the text. A failed tag is said and tried next time.
+  const toText = list.map((c) => leads[c.id]).filter((l) => !unread.includes(l.name) && wantsText(l, null, now));
+  if (toText.length) {
+    try {
+      const M = (await man().get(MANUAL_KEY, { type: "json" })) || {};
+      for (const l of toText) if (wantsText(l, M[l.id], now)) {
+        await ghl.call("POST", `/contacts/${l.id}/tags`, { body: { tags: [TEXT_TAG] } });
+        l.tags = l.tags.concat(TEXT_TAG);
+      }
+    } catch (e) { problems.push("Couldn't set off the backup text for a lead WhatsApp can't reach. Trying again in 5 minutes."); }
+  }
 
   // Claude's read of the chat, only when something a person said has changed
   const want = Object.values(leads).filter((l) => !l.gone && needsRead(l));
@@ -405,6 +431,12 @@ export function judge(lead, manual = {}, now = Date.now()) {
   if (firstAuto && !got) {
     const at = t(firstAuto);
     if (now - Math.max(at, handled) < 10 * 60000) return is("messaged");
+    // a new lead gets a text instead (8am to 8pm), so it's only a job for Ash if that doesn't get there
+    const backup = lead.phone && Date.parse(lead.added) >= TEXT_FROM, texted = autos.some((m) => m.ch === "Text");
+    if (backup && !texted && now - at < 14 * HOUR) return is("unreached");
+    if (backup && handled <= at) return is("unreached", { needs: need("unreached", texted
+      ? "Neither WhatsApp nor a text got through. Try their email"
+      : "WhatsApp can't reach this number and the backup text hasn't gone. Text them", at) });
     if (handled <= at) return is("unreached", { needs: need("unreached", lead.source === "Website form"
       ? "WhatsApp can't reach this number. Text or email them (the form promised no surprise calls)"
       : "WhatsApp can't reach this number. Ring or text them", at) });
