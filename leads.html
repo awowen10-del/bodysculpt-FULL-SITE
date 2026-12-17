@@ -395,6 +395,11 @@
   .ld-chip b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink-faint);}
   .ld-chip[aria-pressed="true"]{background:var(--ink-strong);border-color:var(--ink-strong);color:var(--on-accent);}
   .ld-chip[aria-pressed="true"] b{color:var(--on-accent);}
+  /* the three "finished" filters: light colour, solid when picked (Ash, 17 Dec) */
+  .ld-chip[data-view="off"]{background:rgba(var(--red-rgb),.13);border-color:rgba(var(--red-rgb),.3);color:var(--red);color:color-mix(in srgb,var(--red) 78%,var(--ink-strong));} .ld-chip[data-view="off"] b{color:inherit;} .ld-chip[data-view="off"][aria-pressed="true"]{background:var(--red);border-color:var(--red);color:var(--on-accent);}
+  .ld-chip[data-view="missed"]{background:rgba(var(--amber-rgb),.13);border-color:rgba(var(--amber-rgb),.3);color:var(--amber);color:color-mix(in srgb,var(--amber) 78%,var(--ink-strong));} .ld-chip[data-view="missed"] b{color:inherit;} .ld-chip[data-view="missed"][aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--on-accent);}
+  .ld-chip[data-view="won"]{background:rgba(var(--green-rgb),.13);border-color:rgba(var(--green-rgb),.3);color:var(--green);color:color-mix(in srgb,var(--green) 78%,var(--ink-strong));} .ld-chip[data-view="won"] b{color:inherit;} .ld-chip[data-view="won"][aria-pressed="true"]{background:var(--green);border-color:var(--green);color:var(--on-accent);}
+  @supports (color:hsl(from red h s l)){ .ld-chip[data-view="missed"]:not([aria-pressed="true"]){background:hsl(from var(--amber) h 96% 88%);} }
   .ld-chip .soon{background:var(--red);color:var(--on-accent);border-radius:var(--r-pill);font-size:12px;padding:2px 8px;}
   .ld-off{margin-left:14px;}
 
