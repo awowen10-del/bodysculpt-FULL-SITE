@@ -499,6 +499,7 @@
   .ld-thread{flex:1;overflow-y:auto;padding:8px 14px 20px;background:var(--navy);}
   .ld-pf{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px 16px;border-top:1px solid var(--line);}
   .ld-pf .no{background:rgba(var(--red-rgb),.1);border-color:rgba(var(--red-rgb),.3);color:var(--red);} .ld-pf .yes{background:rgba(var(--green-rgb),.13);border-color:rgba(var(--green-rgb),.35);color:color-mix(in srgb,var(--green) 78%,var(--ink-strong));}
+  .ld-pf [data-quick]{flex:1 1 auto!important;font-size:14px;gap:5px;white-space:nowrap;}
   .ld-pf .ld-btn{flex:1 1 40%;justify-content:center;min-height:44px;padding:9px 8px;}
   .ld-send{padding:12px 16px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;max-height:52%;overflow-y:auto;flex:none;}
   .ld-send.wide{max-height:72%;}
@@ -900,7 +901,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
         + '<div class="ld-na">' + (j.how === "Email" && now.plan.email ? '<button type="button" class="ld-btn" data-tel="' + esc(now.plan.email) + '"><span>Copy email</span>' + ic("copy") + "</button>" : now.phone ? '<button type="button" class="ld-btn" data-tip="number" data-tel="' + esc(tel(now.phone)) + '"><span>' + esc(telShow(now.phone)) + "</span>" + ic("copy") + "</button>" : "")
         + (j.say && j.how !== "Call" ? '<button type="button" class="ld-btn" data-tip="say" data-tel="' + esc(j.say) + '"><span>Copy message</span>' + ic("copy") + "</button>" : "")
         + '<button type="button" class="ld-btn" data-tip="chat" data-pop="chat" data-id="' + esc(now.id) + '">See the chat</button>'
-        + '<span class="ld-nd">' + (queue.length ? '<button type="button" class="ld-btn plain" data-tip="skip" data-skip="' + esc(now.id) + '">Skip for now</button>' : "") + '<button type="button" class="ld-btn go" data-tip="next" data-done="' + esc(now.id) + '" data-how="' + esc(j.how) + '">' + ic("check") + "Done</button></span></div></section>"
+        + '<span class="ld-nd">' + (queue.length ? '<button type="button" class="ld-btn plain" data-tip="skip" data-skip="' + esc(now.id) + '">Skip for now</button>' : "") + '<button type="button" class="ld-btn" data-tip="park" data-quick="park" data-id="' + esc(now.id) + '">Park for a week</button>' + '<button type="button" class="ld-btn go" data-tip="next" data-done="' + esc(now.id) + '" data-how="' + esc(j.how) + '">' + ic("check") + "Done</button></span></div></section>"
         + '<section class="ld-card ld-queue"><h2>' + (queue.length ? "Then " + queue.length + " more" : "Last one") + "</h2><ol>" + queue.map(function (r, i) {
           var q = job(r); return '<li><button type="button" data-pick="' + esc(r.id) + '"><i>' + (i + 2) + "</i><span><b>" + esc(q.title) + "</b><small>" + esc(q.goal) + "</small></span></button></li>";
         }).join("") + "</ol>" + (two ? "<p>After that, " + two + "</p>" : "") + "</section>";
@@ -972,6 +973,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     reopen: ["Put back on the list", "Opens them up again as a live lead."],
     undo: ["Undo", "Takes back the last button pressed for them."],
     sent: ["Sent", "You or Grok have sent it. Saves it and clears the job. It doesn't send anything."],
+    park: ["Park for a week", "Takes them off today's list. They come back on it in 7 days, or sooner if they message."],
     nope: ["Not interested", "Moves them to Not interested. If they message again, they come back."],
     ghl: ["Reply in GHL", "Opens them in GoHighLevel so you can reply there."]
   };
@@ -1002,7 +1004,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     if (kind === "chat") {
       var l = left(r);
       p.innerHTML = '<div class="ld-ph"><div class="ld-av" aria-hidden="true">' + esc(r.name.split(" ").map(function (x) { return x[0]; }).join("").slice(0, 2).toUpperCase()) + "</div><div><h2>" + esc(r.name) + "</h2><small>" + esc(l > 0 ? "WhatsApp open for " + hrs(l) : r.steps.windowEnds ? "WhatsApp window closed" : "Hasn't replied") + '</small></div><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + '</button></div><div class="ld-thread" id="ldThread" tabindex="0" aria-label="Messages">Loading…</div><div class="ld-send" id="ldSend" hidden></div><div class="ld-pf">' + copyBtn(r) + '<a class="ld-btn go" data-tip="ghl" target="_blank" rel="noopener" href="' + ghl(r) + '">Reply in GHL</a>'
-        + (r.stage === "won" || gone(r) ? "" : '<button type="button" class="ld-btn no" data-tip="nope" data-quick="lost">Not interested</button><button type="button" class="ld-btn yes" data-tip="sent" data-quick="contacted">' + ic("check") + "Sent</button>") + "</div>";
+        + (r.stage === "won" || gone(r) ? "" : '<button type="button" class="ld-btn no" data-tip="nope" data-quick="lost">Not interested</button><button type="button" class="ld-btn park" data-tip="park" data-quick="park">Park for a week</button><button type="button" class="ld-btn yes" data-tip="sent" data-quick="contacted">' + ic("check") + "Sent</button>") + "</div>";
     } else notes(r, "", null);
     if (!p.open) p.showModal();
     fetch("/api/leads?id=" + encodeURIComponent(id), { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) {
@@ -1109,10 +1111,10 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       post({ id: did, action: "contacted", how: d.getAttribute("data-how"), note: "" }).then(function () { picked = ""; top_(); var left_ = jobs().length; $("ldSay").textContent = "Done"; undoBar(did, who + " done. " + (left_ ? left_ + " left" : "That's the lot")); }).catch(function (er) { d.disabled = false; alert(er.message); });
     }
     else if (c("[data-quick]")) {
-      var qb = c("[data-quick]"), qid = openId, qn = first(find(qid)), sent = qb.getAttribute("data-quick") === "contacted"; qb.disabled = true;
-      post(sent ? { id: qid, action: "contacted", how: "WhatsApp", note: "" } : { id: qid, action: "lost", reason: "Not interested" }).then(function () {
+      var qb = c("[data-quick]"), qid = qb.getAttribute("data-id") || openId, qn = first(find(qid)), q = qb.getAttribute("data-quick"), back = ymd(Date.now() + 7 * DAY); qb.disabled = true;
+      post(q === "contacted" ? { id: qid, action: "contacted", how: "WhatsApp", note: "" } : q === "park" ? { id: qid, action: "comeback", date: back, why: "you parked them for a week" } : { id: qid, action: "lost", reason: "Not interested" }).then(function () {
         if (openId === qid) $("ldPop").close();
-        picked = ""; top_(); $("ldSay").textContent = "Saved"; undoBar(qid, sent ? qn + " marked as sent" : qn + " moved to Not interested");
+        picked = ""; top_(); $("ldSay").textContent = "Saved"; undoBar(qid, q === "contacted" ? qn + " marked as sent" : q === "park" ? qn + " parked until " + day(back) : qn + " moved to Not interested");
       }).catch(function (er) { qb.disabled = false; alert(er.message); });
     }
     else if (c("[data-undo]")) { var u = c("[data-undo]").getAttribute("data-undo"); $("ldDid").hidden = true; post({ id: u, action: "undo" }).then(function () { picked = u; top_(); }).catch(function (er) { alert(er.message); }); }

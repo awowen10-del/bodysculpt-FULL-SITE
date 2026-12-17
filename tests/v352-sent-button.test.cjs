@@ -11,7 +11,14 @@ const assert = require("assert"), fs = require("fs"), path = require("path");
   const no = L.applyAction({}, { action: "lost", reason: "Not interested" }, now);
   assert.strictEqual(L.judge(lead, no, now, 0).stage, "lost");
   assert.notStrictEqual(L.judge(lead, L.applyAction(no, { action: "undo" }, now), now, 0).stage, "lost");
+  // v353: parked for a week: off the list, back on the day, and a reply brings them back sooner. Amuche's case.
+  const D = 864e5, am = { ...lead, ai: { comeBack: "2026-12-29", waitingFor: "back from work travel" }, msgs: [m(8, "LEAD", "Hi"), m(7, "ASH", "Still keen?")] };
+  assert.ok(L.judge(am, {}, now, 0).needs, "due before parking");
+  const pk = L.applyAction({}, { action: "comeback", date: L.ukDay(now + 7 * D), why: "you parked them for a week" }, now);
+  for (const d of [0, 6]) { const x = L.judge(am, pk, now + d * D, 0); assert.ok(x.stage === "later" && !x.needs, "day " + d); }
+  assert.strictEqual(L.judge(am, pk, now + 7 * D, 0).needs.kind, "date");
+  assert.strictEqual(L.judge({ ...am, msgs: am.msgs.concat(m(-1, "LEAD", "Hi, can I start?")) }, pk, now + 2 * D, 0).needs.kind, "reply");
   const html = fs.readFileSync(path.join(__dirname, "../leads.html"), "utf8");
-  assert.ok(/data-quick="lost"/.test(html) && /data-quick="contacted"/.test(html));
+  assert.ok(/data-quick="lost"/.test(html) && /data-quick="contacted"/.test(html) && /data-quick="park"/.test(html));
   console.log("v352 sent button: OK");
 })().catch((e) => { console.error(e); process.exit(1); });
