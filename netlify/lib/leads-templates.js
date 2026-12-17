@@ -7,9 +7,10 @@ export async function rawTemplates(env, fx = fetch) {
   const ghl = ghlClient(env, fx);
   if (!ghl) throw new Error("GHL isn't connected");
   const out = {};
-  for (const type of ["whatsapp", "sms"]) {
-    try { out[type] = await ghl.call("GET", `/locations/${ghl.loc}/templates`, { query: { originId: ghl.loc, type, limit: 100, skip: 0, deleted: false } }); }
-    catch (e) { out[type] = { error: String(e.message) }; }
+  const tries = { all: [`/locations/${ghl.loc}/templates`, { originId: ghl.loc, limit: 100, skip: 0 }], wa2: [`/locations/${ghl.loc}/templates`, { originId: ghl.loc, type: "whatsapp", limit: 25 }],
+    svc: ["/whatsapp/templates", { locationId: ghl.loc }], svc2: [`/whatsapp/template/${ghl.loc}`, {}], svc3: [`/phone-system/whatsapp/location/${ghl.loc}/template`, {}], svc4: ["/conversations/templates", { locationId: ghl.loc, type: "whatsapp" }] };
+  for (const [k, [path, query]] of Object.entries(tries)) {
+    try { out[k] = JSON.stringify(await ghl.call("GET", path, { query })).slice(0, 3000); } catch (e) { out[k] = String(e.message); }
   }
   return out;
 }
