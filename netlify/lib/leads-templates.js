@@ -37,7 +37,7 @@ const fill = (t, name) => t.text.replace(/\{\{1\}\}/g, name || "[name]").replace
 export function templates(now = Date.now(), lead = null) {
   return TEMPLATES.filter((t) => !t.until || ukDay(now) <= t.until).map((t) => {
     const had = lead && (lead.msgs || []).filter((m) => m.who !== "LEAD" && !m.failed && shape(t).test(flat(m.text))).pop();
-    return { name: t.name, when: t.when, auto: !!t.auto, text: fill(t, lead && firstName(lead.name)), ...(t.ask ? { ask: t.ask } : {}), ...(had ? { had: had.at } : {}) };
+    return { name: t.name, when: t.when, auto: !!t.auto, text: fill(t, lead && firstName(lead.name)), ...(lead ? { first: firstName(lead.name) } : {}), ...(t.ask ? { ask: t.ask } : {}), ...(had ? { had: had.at } : {}) };
   });
 }
 

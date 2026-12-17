@@ -494,13 +494,19 @@
   .ld-thread{flex:1;overflow-y:auto;padding:8px 14px 20px;background:var(--navy);}
   .ld-pf{display:flex;gap:8px;padding:12px 14px 16px;border-top:1px solid var(--line);}
   .ld-pf .ld-btn{flex:1;justify-content:center;min-height:44px;padding:9px 8px;}
-  .ld-send{padding:12px 16px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;max-height:46%;overflow-y:auto;flex:none;}
-  .ld-send blockquote{margin:8px 0;padding:10px 12px;border-radius:var(--r-md);background:rgba(var(--teal-rgb),.13);color:var(--ink);white-space:pre-wrap;}
-  .ld-send b{overflow-wrap:anywhere;color:var(--ink-strong);} .ld-send .ld-more{margin-top:4px;}
+  .ld-send{padding:12px 16px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;max-height:52%;overflow-y:auto;flex:none;}
+  .ld-send.wide{max-height:72%;}
+  .ld-tn{display:inline-block;font-size:16px;font-weight:700;color:var(--ink-strong);overflow-wrap:anywhere;line-height:1.35;}
+  .ld-send p+.ld-tn{margin-top:6px;}
+  .ld-send blockquote,.ld-tl blockquote{margin:8px 0;padding:10px 12px;border-radius:var(--r-md);background:rgba(var(--teal-rgb),.13);color:var(--ink);white-space:pre-wrap;line-height:1.45;}
+  .ld-send em,.ld-tl em{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ink-dim);margin:0 0 8px;}
+  .ld-tb{display:flex;flex-wrap:wrap;gap:8px;} .ld-send .ld-tb .ld-btn{flex:1;justify-content:center;padding:9px 8px;white-space:nowrap;}
+  .ld-tq{margin-top:10px;} .ld-tq summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:44px;} .ld-tq summary::-webkit-details-marker{display:none;}
+  .ld-tq>summary{justify-content:center;border:1px solid var(--line);border-radius:var(--r-md);font-size:15px;font-weight:600;color:var(--ink-strong);}
+  .ld-tq summary .ic{flex:none;transition:transform .15s;} .ld-tq[open]>summary .ic,.ld-tq details[open]>summary .ic{transform:rotate(180deg);}
+  .ld-tq details{border-bottom:1px solid var(--line);padding:8px 0;} .ld-tq details:last-child{border-bottom:0;} .ld-tq details .ld-tn{font-size:15px;} .ld-tq small,.ld-tl small{display:block;font-size:13px;color:var(--ink-dim);}
   .ld-th{font-size:14.5px;color:var(--ink-dim);margin:12px 0 4px;line-height:1.5;}
-  .ld-tl{list-style:none;margin:0;padding:0;} .ld-tl li{padding:16px 0;border-top:1px solid var(--line);} .ld-tl li:first-child{border-top:0;}
-  .ld-tl h4{font-size:15px;font-weight:700;color:var(--ink-strong);margin:0 0 5px;} .ld-tl p{font-size:15px;line-height:1.5;white-space:pre-wrap;margin:0;}
-  .ld-tl div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:9px;} .ld-tl code{font-size:13px;color:var(--ink-dim);} .ld-tl em{font-style:normal;font-size:13px;font-weight:600;color:var(--ink-dim);} .ld-tl .ld-btn{margin-left:auto;}
+  .ld-tl{list-style:none;margin:0;padding:0;} .ld-tl li{padding:16px 0;border-top:1px solid var(--line);font-size:15px;} .ld-tl li:first-child{border-top:0;} .ld-tl .ld-tn{font-size:18px;} .ld-tl small{font-size:14px;}
   .ld-day{text-align:center;font-size:12.5px;font-weight:600;color:var(--ink-dim);margin:16px 0 8px;}
   .ld-msg{max-width:86%;width:fit-content;margin:8px 0;}
   .ld-msg p{padding:9px 13px;border-radius:17px 17px 17px 5px;font-size:15px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);}
@@ -997,36 +1003,40 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     }).catch(function () { var b = $("ldThread") || $("ldMine"); if (b) b.textContent = "That didn't load. Close this and try again."; });
   }
   /* ---------- what you can send once WhatsApp's 24 hours are up ---------- */
-  var sendInfo = null;
+  // what Ash pastes to Grok, who sends it: who, which template, and what goes in the gaps
+  function forGrok(r, t) {
+    return "Send " + r.name + (r.phone ? " (" + tel(r.phone) + ")" : "") + " the WhatsApp template " + t.name + " in GHL. {{1}} is " + (t.first || first(r)) + "." + (t.ask ? " {{2}} is [" + t.ask + "]." : "");
+  }
+  var cp = function (text, label, go) { return '<button type="button" class="ld-btn' + (go ? " go" : "") + '" data-tel="' + esc(text) + '"><span>' + label + "</span>" + ic("copy") + "</button>"; };
+  var tplBody = function (t, r) {
+    return "<blockquote>" + esc(t.text) + "</blockquote>" + (t.had ? "<em>They had this " + esc(when(t.had)) + "</em>" : "") + (r && t.ask ? "<em>Change [" + esc(t.ask) + "] before you send it to Grok</em>" : "")
+      + '<div class="ld-tb">' + (r ? cp(forGrok(r, t), "Copy for Grok", true) : cp(t.name, "Copy name", true)) + cp(t.text, "Copy message") + "</div>";
+  };
   function sendBox(s) {
-    var b = $("ldSend"); sendInfo = s; if (!b || !s) return;
-    var all = '<button type="button" class="ld-more" data-tpl="' + esc(openId) + '">See all templates</button>', t = s.best;
-    b.innerHTML = s.state === "open" ? "<p>WhatsApp's open, so you can write anything you like.</p>"
-      : s.state === "none" ? "<p>" + esc(s.why) + " " + all + "</p>"
-      : "<p>Over 24 hours, so WhatsApp only allows a template. " + (t ? "Send this one:" : "They've had the ones that fit, so text or ring them instead.") + "</p>"
-        + (t ? "<blockquote>" + esc(t.text) + "</blockquote><p>In GHL it's called <b>" + esc(t.name) + "</b>" + (t.ask ? ". Fill in " + esc(t.ask) : "") + "</p>" : "") + all;
+    var b = $("ldSend"), r = find(openId); if (!b || !s || !r) return;
+    var t = s.best;
+    b.innerHTML = (s.state === "open" ? "<p>WhatsApp's open, so you can write anything you like.</p>"
+      : s.state === "none" ? "<p>" + esc(s.why) + "</p>"
+      : "<p>Over 24 hours, so WhatsApp only allows a template. " + (t ? "Send this one:" : "They've had the ones that fit, so text or ring them instead.") + "</p>" + (t ? '<code class="ld-tn">' + esc(t.name) + "</code>" + tplBody(t, r) : ""))
+      + '<details class="ld-tq"><summary>' + (t ? "Other templates" : "Templates") + ic("chevron") + "</summary>" + s.list.filter(function (x) { return x !== t && (!t || x.name !== t.name); }).map(function (x) {
+        return '<details name="ld-tq1"><summary><span><code class="ld-tn">' + esc(x.name) + "</code><small>" + esc(x.when) + (x.auto ? ". Goes by itself" : "") + "</small></span>" + ic("chevron") + "</summary>" + tplBody(x, r) + "</details>";
+      }).join("") + "</details>";
     b.hidden = false;
+    b.querySelector(".ld-tq").addEventListener("toggle", function () { b.classList.toggle("wide", this.open); if (this.open) this.scrollIntoView({ block: "start" }); });
   }
-  function tplHtml(t) {
-    return '<li><h4>' + esc(t.when) + "</h4><p>" + esc(t.text) + '</p><div><code>' + esc(t.name) + "</code>" + (t.had ? "<em>They had this " + esc(when(t.had)) + "</em>" : "")
-      + '<button type="button" class="ld-btn" data-tel="' + esc(t.text) + '"><span>Copy message</span>' + ic("copy") + "</button></div></li>";
-  }
-  function tplPop(id) {
-    var p = $("ldPop"), r = id && find(id);
-    var show = function (list) {
-      var mine = list.filter(function (t) { return !t.auto; }), auto = list.filter(function (t) { return t.auto; });
-      $("ldTpl").innerHTML = '<ul class="ld-tl">' + mine.map(tplHtml).join("") + '</ul><h3>These go by themselves</h3><ul class="ld-tl">' + auto.map(tplHtml).join("") + "</ul>";
-    };
-    openId = id ? id : "templates"; if (!p.open) lastFocus = "tpl:";
-    p.className = "ld-pop ld-notes ld-tpls"; p.setAttribute("aria-label", "WhatsApp templates");
+  function tplHtml(t) { return '<li><code class="ld-tn">' + esc(t.name) + "</code><small>" + esc(t.when) + "</small>" + tplBody(t) + "</li>"; }
+  function tplPop() {
+    var p = $("ldPop");
+    openId = "templates"; if (!p.open) lastFocus = "tpl:";
+    p.className = "ld-pop ld-notes"; p.setAttribute("aria-label", "WhatsApp templates");
     p.innerHTML = '<div class="ld-pname"><h2>WhatsApp templates</h2><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + "</button></div>"
-      + (r ? '<button type="button" class="ld-btn" data-pop="chat" data-id="' + esc(id) + '">' + ic("arrow-left") + "Back to " + esc(first(r)) + "'s chat</button>" : "")
-      + '<p class="ld-th">If they haven\'t messaged you on WhatsApp in the last 24 hours, only these will go through. In GHL, pick the one with the same name.</p><div id="ldTpl">Loading…</div>';
+      + '<p class="ld-th">If they haven\'t messaged you on WhatsApp in the last 24 hours, only these will go through. Give Grok the name in bold, or pick it in GHL.</p><div id="ldTpl">Loading…</div>';
     if (!p.open) p.showModal();
-    p.scrollTop = 0;
-    if (r && sendInfo) return show(sendInfo.list);
-    fetch("/api/leads?templates=1", { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) { if (!j.ok) throw new Error(); if ($("ldTpl")) show(j.templates); })
-      .catch(function () { if ($("ldTpl")) $("ldTpl").textContent = "That didn't load. Close this and try again."; });
+    fetch("/api/leads?templates=1", { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(); if (!$("ldTpl")) return;
+      var part = function (auto) { return '<ul class="ld-tl">' + j.templates.filter(function (t) { return t.auto === auto; }).map(tplHtml).join("") + "</ul>"; };
+      $("ldTpl").innerHTML = part(false) + "<h3>These go by themselves</h3>" + part(true);
+    }).catch(function () { if ($("ldTpl")) $("ldTpl").textContent = "That didn't load. Close this and try again."; });
   }
   function notes(r, form, log) {
     var b = function (a, x, go) { return '<button type="button" class="ld-btn' + (go ? " go" : "") + '" data-tip="' + a + '" data-act="' + a + '">' + x + "</button>"; };
@@ -1081,7 +1091,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   document.addEventListener("click", function (e) {
     var c = function (s) { return e.target.closest(s); }, v = c("[data-view]"), p = c("[data-pop]"), a = c("[data-act]"), n = c("[data-tel]");
     if (n) copy(n);
-    else if (c("[data-tpl]")) tplPop(c("[data-tpl]").getAttribute("data-tpl"));
+    else if (c("[data-tpl]")) tplPop();
     else if (v) { view = v.getAttribute("data-view"); $("ldFind").value = ""; tabs(); list(); var on = document.querySelector('.ld-chip[aria-pressed="true"]'); if (on) { on.focus({ preventScroll: true }); if (c(".ld-more")) on.scrollIntoView({ block: "start", behavior: "smooth" }); } }
     else if (c("[data-pick]")) { picked = c("[data-pick]").getAttribute("data-pick"); top_(); $("ldTop").scrollIntoView({ block: "nearest" }); }
     else if (c("[data-skip]")) { var sk = c("[data-skip]").getAttribute("data-skip"); skipped = skipped.filter(function (x) { return x !== sk; }).concat(sk); picked = ""; top_(); }
