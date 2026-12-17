@@ -396,7 +396,7 @@
   .ld-chip[aria-pressed="true"]{background:var(--ink-strong);border-color:var(--ink-strong);color:var(--on-accent);}
   .ld-chip[aria-pressed="true"] b{color:var(--on-accent);}
   .ld-chip .soon{background:var(--red);color:var(--on-accent);border-radius:var(--r-pill);font-size:12px;padding:2px 8px;}
-  .ld-off{margin-left:auto;}
+  .ld-off{margin-left:14px;}
 
   /* the table */
   .ld-table{overflow:clip;}
@@ -494,6 +494,13 @@
   .ld-thread{flex:1;overflow-y:auto;padding:8px 14px 20px;background:var(--navy);}
   .ld-pf{display:flex;gap:8px;padding:12px 14px 16px;border-top:1px solid var(--line);}
   .ld-pf .ld-btn{flex:1;justify-content:center;min-height:44px;padding:9px 8px;}
+  .ld-send{padding:12px 16px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;max-height:46%;overflow-y:auto;flex:none;}
+  .ld-send blockquote{margin:8px 0;padding:10px 12px;border-radius:var(--r-md);background:rgba(var(--teal-rgb),.13);color:var(--ink);white-space:pre-wrap;}
+  .ld-send b{overflow-wrap:anywhere;color:var(--ink-strong);} .ld-send .ld-more{margin-top:4px;}
+  .ld-th{font-size:14.5px;color:var(--ink-dim);margin:12px 0 4px;line-height:1.5;}
+  .ld-tl{list-style:none;margin:0;padding:0;} .ld-tl li{padding:16px 0;border-top:1px solid var(--line);} .ld-tl li:first-child{border-top:0;}
+  .ld-tl h4{font-size:15px;font-weight:700;color:var(--ink-strong);margin:0 0 5px;} .ld-tl p{font-size:15px;line-height:1.5;white-space:pre-wrap;margin:0;}
+  .ld-tl div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:9px;} .ld-tl code{font-size:13px;color:var(--ink-dim);} .ld-tl em{font-style:normal;font-size:13px;font-weight:600;color:var(--ink-dim);} .ld-tl .ld-btn{margin-left:auto;}
   .ld-day{text-align:center;font-size:12.5px;font-weight:600;color:var(--ink-dim);margin:16px 0 8px;}
   .ld-msg{max-width:86%;width:fit-content;margin:8px 0;}
   .ld-msg p{padding:9px 13px;border-radius:17px 17px 17px 5px;font-size:15px;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);}
@@ -677,6 +684,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   </div>
   <div class="ld-tools">
     <input class="ld-find" id="ldFind" type="search" placeholder="Find a lead" aria-label="Find a lead">
+    <button type="button" class="ld-btn" data-tpl="">Templates</button>
     <button type="button" class="ld-btn" id="ldScan">Check now</button>
   </div>
 </div>
@@ -756,14 +764,24 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   // Off the main list (Ash, 15 Dec): said no, or had every follow-up and never answered, or stayed quiet after the
   // 2-week message (two days to answer it first). Any reply changes their stage, so they come back by themselves. Never anyone with a job to do.
   var off = function (r) { return gone(r) || (!r.needs && ((r.stage === "noreply" && !!r.steps.first) || (r.stage === "quiet" && !(r.steps.two && Date.now() - Date.parse(r.steps.two.at) < 2 * DAY)))); };
+  // Nothing ever reached them: every message failed, and they've never been spoken to (Ash, 17 Dec). Their own filter, so
+  // "Not interested" is only people who said no or had the messages and didn't answer.
+  var missed = function (r) {
+    var a = ["first", "f1", "f2", "f3"].map(function (k) { return r.steps[k]; }).filter(Boolean);
+    return !r.needs && r.stage !== "won" && !r.lastIn && !r.lastTalk && a.length > 0 && a.every(function (x) { return x.failed; })
+      && (gone(r) ? !r.reason || /^(Never replied|Wrong number|Other)$/.test(r.reason) : Date.now() - Date.parse(r.added) > DAY);
+  };
+  var won = function (r) { return r.stage === "won"; };
   // Today's jobs are the server's call (hot). Plus a new lead nothing got through to, now there's a backup text.
   var today = function (r) { return !!r.needs && (r.needs.hot || (r.needs.kind === "unreached" && r.added > "2026-12-15T11")); };
   var VIEWS = [
-    ["all", "Leads", function (r) { return !off(r); }],
+    ["all", "Leads", function (r) { return !off(r) && !missed(r) && !won(r); }],
     ["reply", "Needs a reply", function (r) { return is(r, WAIT); }],
     ["link", "Link sent", function (r) { return r.steps.link && r.stage !== "won" && !gone(r); }],
     ["two", "2-week follow-up", function (r) { return is(r, BACK) && !today(r); }],
-    ["off", "Not interested", off]
+    ["off", "Not interested", function (r) { return off(r) && !missed(r); }],
+    ["missed", "Didn't get through", missed],
+    ["won", "Joined", won]
   ];
   var data = null, view = "all", skipped = [], picked = "", openId = "", lastFocus = null;
 
@@ -785,6 +803,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   function state(r) {
     var k = r.needs && r.needs.kind, s = r.steps, l;
     if (r.stage === "won") return ["green joined", "Joined", ""];
+    if (missed(r)) return ["out", "Didn't get through", r.phone ? "Try a text" : ""];
     if (off(r) && !gone(r)) return ["out", r.stage === "quiet" ? "Gone quiet" : "Never replied", r.lastTalk ? "Spoke " + ago(r.lastTalk) : ""];
     if (r.stage === "lost") return ["out", (r.reason || "Not interested").replace("Opted out of messages", "Opted out"), ""];
     if (k === "reply" || k === "handover") { l = left(r); return ["red", "Reply", l > 0 ? hrs(l) + " left" : l !== null ? "Window closed" : r.lastIn ? "Wrote " + ago(r.lastIn) : ""]; }
@@ -919,7 +938,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       if (!q && view === "all" && c !== last) { out += '<div class="ld-day-cap">' + c + "<span>" + count[c] + "</span></div>"; last = c; }
       out += rowHtml(r);
     });
-    var none = { reply: ["All replied to", "Nobody's waiting on you."], link: ["No links out", "Nobody has the link without paying."], two: ["Nobody due", "They'll show here two weeks after they go quiet."], all: ["No leads yet", ""], off: ["Nobody here", "People who say no or never reply end up here."] }[view];
+    var none = { reply: ["All replied to", "Nobody's waiting on you."], link: ["No links out", "Nobody has the link without paying."], two: ["Nobody due", "They'll show here two weeks after they go quiet."], all: ["No leads yet", ""], off: ["Nobody here", "People who say no or never reply end up here."], missed: ["Nobody here", "Anyone none of our messages reached ends up here."], won: ["Nobody yet", "People who pay show here."] }[view];
     if (!q && view === "reply" && !data.scan.ok) none = ["Not sure yet", "The last check didn't finish. Press Check now."];
     $("ldList").innerHTML = rows.length ? '<div class="ld-cols" aria-hidden="true"><span>Lead</span><span class="l" style="padding-left:0">What\'s happened</span><span class="l">Where they are</span><span class="l" style="padding-left:10px">Number</span><span></span></div><div role="list">' + out + "</div>"
       : '<div class="ld-none"><b>' + (q ? "No lead found" : none[0]) + "</b>" + (q ? "Try part of their name or number." : none[1]) + "</div>";
@@ -968,14 +987,46 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     openId = id; p.className = "ld-pop " + (kind === "chat" ? "ld-phone" : "ld-notes"); p.setAttribute("aria-label", (kind === "chat" ? "Messages with " : "Notes on ") + r.name);
     if (kind === "chat") {
       var l = left(r);
-      p.innerHTML = '<div class="ld-ph"><div class="ld-av" aria-hidden="true">' + esc(r.name.split(" ").map(function (x) { return x[0]; }).join("").slice(0, 2).toUpperCase()) + "</div><div><h2>" + esc(r.name) + "</h2><small>" + esc(l > 0 ? "WhatsApp open for " + hrs(l) : r.steps.windowEnds ? "WhatsApp window closed" : "Hasn't replied") + '</small></div><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + '</button></div><div class="ld-thread" id="ldThread" tabindex="0" aria-label="Messages">Loading…</div><div class="ld-pf">' + copyBtn(r) + '<a class="ld-btn go" data-tip="ghl" target="_blank" rel="noopener" href="' + ghl(r) + '">Reply in GHL</a></div>';
+      p.innerHTML = '<div class="ld-ph"><div class="ld-av" aria-hidden="true">' + esc(r.name.split(" ").map(function (x) { return x[0]; }).join("").slice(0, 2).toUpperCase()) + "</div><div><h2>" + esc(r.name) + "</h2><small>" + esc(l > 0 ? "WhatsApp open for " + hrs(l) : r.steps.windowEnds ? "WhatsApp window closed" : "Hasn't replied") + '</small></div><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + '</button></div><div class="ld-thread" id="ldThread" tabindex="0" aria-label="Messages">Loading…</div><div class="ld-send" id="ldSend" hidden></div><div class="ld-pf">' + copyBtn(r) + '<a class="ld-btn go" data-tip="ghl" target="_blank" rel="noopener" href="' + ghl(r) + '">Reply in GHL</a></div>';
     } else notes(r, "", null);
     if (!p.open) p.showModal();
     fetch("/api/leads?id=" + encodeURIComponent(id), { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) {
       if (openId !== id) return;
       if (!j.ok) throw new Error();
-      if (kind === "chat") thread(j.lead); else mine(j.lead.log || []);
+      if (kind === "chat") { sendBox(j.lead.send); thread(j.lead); } else mine(j.lead.log || []);
     }).catch(function () { var b = $("ldThread") || $("ldMine"); if (b) b.textContent = "That didn't load. Close this and try again."; });
+  }
+  /* ---------- what you can send once WhatsApp's 24 hours are up ---------- */
+  var sendInfo = null;
+  function sendBox(s) {
+    var b = $("ldSend"); sendInfo = s; if (!b || !s) return;
+    var all = '<button type="button" class="ld-more" data-tpl="' + esc(openId) + '">See all templates</button>', t = s.best;
+    b.innerHTML = s.state === "open" ? "<p>WhatsApp's open, so you can write anything you like.</p>"
+      : s.state === "none" ? "<p>" + esc(s.why) + " " + all + "</p>"
+      : "<p>Over 24 hours, so WhatsApp only allows a template. " + (t ? "Send this one:" : "They've had the ones that fit, so text or ring them instead.") + "</p>"
+        + (t ? "<blockquote>" + esc(t.text) + "</blockquote><p>In GHL it's called <b>" + esc(t.name) + "</b>" + (t.ask ? ". Fill in " + esc(t.ask) : "") + "</p>" : "") + all;
+    b.hidden = false;
+  }
+  function tplHtml(t) {
+    return '<li><h4>' + esc(t.when) + "</h4><p>" + esc(t.text) + '</p><div><code>' + esc(t.name) + "</code>" + (t.had ? "<em>They had this " + esc(when(t.had)) + "</em>" : "")
+      + '<button type="button" class="ld-btn" data-tel="' + esc(t.text) + '"><span>Copy message</span>' + ic("copy") + "</button></div></li>";
+  }
+  function tplPop(id) {
+    var p = $("ldPop"), r = id && find(id);
+    var show = function (list) {
+      var mine = list.filter(function (t) { return !t.auto; }), auto = list.filter(function (t) { return t.auto; });
+      $("ldTpl").innerHTML = '<ul class="ld-tl">' + mine.map(tplHtml).join("") + '</ul><h3>These go by themselves</h3><ul class="ld-tl">' + auto.map(tplHtml).join("") + "</ul>";
+    };
+    openId = id ? id : "templates"; if (!p.open) lastFocus = "tpl:";
+    p.className = "ld-pop ld-notes ld-tpls"; p.setAttribute("aria-label", "WhatsApp templates");
+    p.innerHTML = '<div class="ld-pname"><h2>WhatsApp templates</h2><button type="button" class="ld-x" data-close aria-label="Close">' + ic("close") + "</button></div>"
+      + (r ? '<button type="button" class="ld-btn" data-pop="chat" data-id="' + esc(id) + '">' + ic("arrow-left") + "Back to " + esc(first(r)) + "'s chat</button>" : "")
+      + '<p class="ld-th">If they haven\'t messaged you on WhatsApp in the last 24 hours, only these will go through. In GHL, pick the one with the same name.</p><div id="ldTpl">Loading…</div>';
+    if (!p.open) p.showModal();
+    p.scrollTop = 0;
+    if (r && sendInfo) return show(sendInfo.list);
+    fetch("/api/leads?templates=1", { cache: "no-store" }).then(function (x) { return x.json(); }).then(function (j) { if (!j.ok) throw new Error(); if ($("ldTpl")) show(j.templates); })
+      .catch(function () { if ($("ldTpl")) $("ldTpl").textContent = "That didn't load. Close this and try again."; });
   }
   function notes(r, form, log) {
     var b = function (a, x, go) { return '<button type="button" class="ld-btn' + (go ? " go" : "") + '" data-tip="' + a + '" data-act="' + a + '">' + x + "</button>"; };
@@ -1030,6 +1081,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   document.addEventListener("click", function (e) {
     var c = function (s) { return e.target.closest(s); }, v = c("[data-view]"), p = c("[data-pop]"), a = c("[data-act]"), n = c("[data-tel]");
     if (n) copy(n);
+    else if (c("[data-tpl]")) tplPop(c("[data-tpl]").getAttribute("data-tpl"));
     else if (v) { view = v.getAttribute("data-view"); $("ldFind").value = ""; tabs(); list(); var on = document.querySelector('.ld-chip[aria-pressed="true"]'); if (on) { on.focus({ preventScroll: true }); if (c(".ld-more")) on.scrollIntoView({ block: "start", behavior: "smooth" }); } }
     else if (c("[data-pick]")) { picked = c("[data-pick]").getAttribute("data-pick"); top_(); $("ldTop").scrollIntoView({ block: "nearest" }); }
     else if (c("[data-skip]")) { var sk = c("[data-skip]").getAttribute("data-skip"); skipped = skipped.filter(function (x) { return x !== sk; }).concat(sk); picked = ""; top_(); }
@@ -1049,7 +1101,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   $("ldPop").addEventListener("close", function () {
     if (this.open) return;                    // already showing the next one
     openId = ""; this.innerHTML = "";
-    var f = (lastFocus || ":").split(":"), b = document.querySelector('[data-pop="' + f[0] + '"][data-id="' + f[1] + '"]'); if (b) b.focus({ preventScroll: true });
+    var f = (lastFocus || ":").split(":"), b = document.querySelector(f[0] === "tpl" ? ".ld-tools [data-tpl]" : '[data-pop="' + f[0] + '"][data-id="' + f[1] + '"]'); if (b) b.focus({ preventScroll: true });
   });
   document.addEventListener("submit", function (e) {
     if (e.target.id !== "ldForm") return;
