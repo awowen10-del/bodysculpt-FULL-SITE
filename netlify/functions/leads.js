@@ -8,12 +8,14 @@
 import { board, one, change } from "../lib/leads.js";
 import { withSteps } from "../lib/leads-view.js";
 import { withPlans } from "../lib/leads-plan.js";
+import { rawTemplates } from "../lib/leads-templates.js";
 import { internalHeaders } from "../lib/internal.js";
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 export default async (req) => {
   try {
     if (req.method === "GET") {
+      if (new URL(req.url).searchParams.has("templates")) return json({ ok: true, ...(await rawTemplates(process.env)) });
       const id = new URL(req.url).searchParams.get("id");
       if (!id) return json({ ok: true, ...(await withPlans(await withSteps(await board()))) });
       const l = await one(id);
