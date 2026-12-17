@@ -386,7 +386,9 @@ export const HOT = ["reply", "handover", "promise", "failed", "date", "link"];
 export function judge(lead, manual = {}, now = Date.now(), linkFrom = LINK_FROM) {
   const M = manual || {}, ai = lead.ai || {}, today = ukDay(now);
   const t = (m) => Date.parse(m.at);
-  const logged = (M.log || []).filter((e) => e.how).map((e) => ({ at: e.at, who: "ASH", ch: e.how, text: e.note || "", outside: true }));
+  // v352: "Sent" on the page and the message itself are one contact, not two (it counted as chasing the link twice)
+  const seen = (e) => (lead.msgs || []).some((m) => (m.who === "ASH" || m.who === "BOT") && !m.failed && m.ch === e.how && Math.abs(t(m) - t(e)) < 6 * HOUR);
+  const logged = (M.log || []).filter((e) => e.how && !seen(e)).map((e) => ({ at: e.at, who: "ASH", ch: e.how, text: e.note || "", outside: true }));
   const all = (lead.msgs || []).concat(logged).sort((a, b) => t(a) - t(b));
   const ins = all.filter((m) => m.who === "LEAD");
   const outs = all.filter((m) => (m.who === "ASH" || m.who === "BOT") && !m.failed);
