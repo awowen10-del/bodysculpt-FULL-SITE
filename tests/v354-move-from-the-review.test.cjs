@@ -144,5 +144,20 @@ const NEXT = "2026-12-21";
     if (shown.includes("mon")) assert.ok(!/data-cell="6-9:mon"[^>]*data-hol/.test(grid), "an ordinary day is not");
   }
 
+  /* 5. v354.4: the Notes box hides, and its editors stay in the page */
+  {
+    const { ctx } = await boot({ plans: { [WEEK]: { weekEnding: WEEK, placements: {}, notes: "keep me" } } });
+    await ctx.loadWeeklyPlan(WEEK);
+    let html = ctx.document.getElementById("wpBody").innerHTML;
+    assert.ok(html.includes("wpToggleNotes()"), "the Notes box has Show/Hide");
+    ctx.wpToggleNotes(false); ctx.renderWeeklyPlan();
+    html = ctx.document.getElementById("wpBody").innerHTML;
+    assert.ok(html.includes("wp-notes-panel wp-notes-shut"), "shut stays shut after a redraw");
+    assert.ok(html.includes('id="wpNotesEditor"') || html.includes("keep me"), "the notes are still in the page, only hidden");
+    ctx.wpNotesSwitchTab("foodNotes");
+    html = ctx.document.getElementById("wpBody").innerHTML;
+    assert.ok(!html.includes("wp-notes-shut"), "pressing a tab opens it");
+  }
+
   console.log("v354-move-from-the-review.test: all assertions passed");
 })().catch((e) => { console.error(e); process.exit(1); });

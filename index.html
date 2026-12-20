@@ -2162,6 +2162,13 @@
   /* v354.4: a box on its own row stays full width when folded (align-self:start is for the side-by-side pair) */
   .wp-lists-body > .wp-box.wp-folded{align-self:stretch;}
   .wp-notes-row{margin-bottom:16px;}
+  .wp-notes-toggle{display:inline-flex;align-items:center;gap:6px;background:transparent;border:0;cursor:pointer;padding:4px 2px 4px 8px;
+    font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-dim);}
+  .wp-notes-toggle:hover{color:var(--ink-strong);}
+  .wp-notes-toggle .ic{width:16px;height:16px;transition:transform .18s ease;}
+  .wp-notes-shut .wp-notes-toggle .ic{transform:rotate(-90deg);}
+  .wp-notes-shut > .wp-box-body{display:none;}
+  .wp-notes-shut > .wp-box-h{border-bottom:0;}
   .wp-notes-row .wp-notes-panel{margin-bottom:0;}
   .wp-notes-row .wp-notes-editor{min-height:110px;max-height:340px;overflow:auto;resize:vertical;}
   .wp-qa{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;
@@ -6169,7 +6176,21 @@ function wpNotesEditorBlockHtml(field){
 // uncommitted edit, saved through its normal section path BEFORE the swap — nothing is
 // lost. (A tab click also blurs the editor first in the real DOM, which already saves;
 // this is the belt-and-braces pass for anything that skipped blur.)
+const WP_NOTES_OPEN_KEY = "bodysculpt:weeklyNotesOpen";
+let wpNotesOpen = (()=>{ try { return localStorage.getItem(WP_NOTES_OPEN_KEY) !== "0"; } catch(e){ return true; } })();
+// Open/shut without a re-render, so nothing being typed can be lost (same as the lists fold)
+function wpToggleNotes(force){
+  wpNotesOpen = (typeof force === "boolean") ? force : !wpNotesOpen;
+  try { localStorage.setItem(WP_NOTES_OPEN_KEY, wpNotesOpen ? "1" : "0"); } catch(e){}
+  const el = document.querySelector(".wp-notes-panel");
+  if(!el) return;
+  el.classList.toggle("wp-notes-shut", !wpNotesOpen);
+  const b = el.querySelector(".wp-notes-toggle"), t = el.querySelector(".wp-notes-toggle-t");
+  if(b) b.setAttribute("aria-expanded", String(wpNotesOpen));
+  if(t) t.textContent = wpNotesOpen ? "Hide" : "Show";
+}
 function wpNotesSwitchTab(tab){
+  if(!wpNotesOpen){ wpToggleNotes(true); if(tab === wpNotesTab) return; }
   if(!wpPlan || tab === wpNotesTab || !WP_NOTES_TABS[tab]) return;
   const cur = wpNotesTab;
   const el = document.getElementById(WP_NOTES_TABS[cur].edId);
@@ -6890,11 +6911,15 @@ function renderWeeklyPlan(){
   // same screen position, both editors rendered, the inactive one hidden. Each tab has
   // its own saved-msg span; only the active tab's is visible.
   const tabBtn = (f)=>`<button type="button" class="wp-ntab${wpNotesTab===f?" active":""}" data-ntab="${f}" onclick="wpNotesSwitchTab('${f}')">${WP_NOTES_TABS[f].label}</button>`;
-  const notesPanel = `<div class="wp-box wp-notes-panel">
+  // v354.4: Ash — "Toggle this please... or even give me the option of HIDING it." Show/Hide
+  // on the right, remembered. Shut only HIDES the body with CSS: both editors stay in the page,
+  // so every save and wpSyncFromDom find them exactly as before. A tab click opens it.
+  const notesPanel = `<div class="wp-box wp-notes-panel${wpNotesOpen?"":" wp-notes-shut"}">
     <div class="wp-box-h"><span class="wp-notes-tabs">${tabBtn("notes")}${tabBtn("foodNotes")}</span>
       <span class="wp-sec-save">
         <span class="wp-ssaved${wpNotesTab==="notes"?"":" wp-tab-hidden"}" id="wpmsg-notes"></span>
         <span class="wp-ssaved${wpNotesTab==="foodNotes"?"":" wp-tab-hidden"}" id="wpmsg-foodNotes"></span>
+        <button type="button" class="wp-notes-toggle" aria-expanded="${wpNotesOpen}" onclick="wpToggleNotes()"><span class="wp-notes-toggle-t">${wpNotesOpen?"Hide":"Show"}</span><svg class="ic" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
       </span></div>
     <div class="wp-box-body">
       ${wpNotesEditorBlockHtml("notes")}
