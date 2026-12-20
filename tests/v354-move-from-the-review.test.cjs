@@ -1,0 +1,98 @@
+// v354 — move a training session for next week only, from the End-of-Week Review, and see
+// next week's holidays there.
+//
+// Ash: "When I'm doing my weekly review, there's zero scope to move these from this screen …
+// it's my weekly review, after all." and "the 24th is Xmas Eve, 25th Xmas Day, 26th Boxing
+// Day — likely not gonna be doing anything here, right?"
+//
+// A move/skip here is the same one-week exception a drag on next week's grid makes. It writes
+// ONLY next week's `exceptions` (merge patch, with its lastUpdated as base) and never the
+// session's usual days.
+const assert = require("assert");
+const { boot } = require("./lib/env.cjs");
+
+const WEEK = "2026-12-14";
+const NEXT = "2026-12-21";
+
+(async () => {
+  /* 1. holidays are worked out right */
+  {
+    const { ctx } = await boot({ plans: { [WEEK]: { weekEnding: WEEK, placements: {} } } });
+    const h26 = ctx.wpHolidays(2026), h27 = ctx.wpHolidays(2027);
+    assert.strictEqual(h26["2026-12-24"], "Christmas Eve");
+    assert.strictEqual(h26["2026-12-25"], "Christmas Day");
+    assert.strictEqual(h26["2026-12-26"], "Boxing Day");
+    assert.strictEqual(h26["2026-12-28"], "Boxing Day bank holiday", "Boxing Day on a Saturday moves to Monday");
+    assert.strictEqual(h26["2026-04-03"], "Good Friday");
+    assert.strictEqual(h26["2026-04-06"], "Easter Monday");
+    assert.strictEqual(h26["2026-05-04"], "May bank holiday");
+    assert.strictEqual(h26["2026-05-25"], "Spring bank holiday");
+    assert.strictEqual(h26["2026-08-31"], "Summer bank holiday");
+    assert.strictEqual(h27["2027-12-27"], "Christmas bank holiday", "2027: Christmas on a Saturday");
+    assert.strictEqual(h27["2027-12-28"], "Boxing Day bank holiday");
+    assert.strictEqual(h27["2027-01-01"], "New Year's Day");
+  }
+
+  /* 2. move, put back, skip — next week only */
+  {
+    const { ctx, posts, settle } = await boot({
+      training: [
+        { id: "t1", title: "Gym 2", days: ["thu"], time: "6-9" },
+        { id: "t2", title: "Run 1", days: ["mon"], time: "6-9" },
+      ],
+      plans: {
+        [WEEK]: { weekEnding: WEEK, placements: {} },
+        [NEXT]: { weekEnding: NEXT, placements: {}, lastUpdated: "2026-12-01T00:00:00.000Z" },
+      },
+    });
+    await ctx.loadWeeklyPlan(WEEK);
+    ctx.wpEowOpen(); ctx.wpEowGo(0); await settle();
+    let body = ctx.document.getElementById("wpEowBody").innerHTML;
+    assert.ok(body.includes("Thu 24 · Christmas Eve") && body.includes("Fri 25 · Christmas Day") && body.includes("Sat 26 · Boxing Day"),
+      "next week's holidays are listed");
+    assert.ok(body.includes("Thu 24 · 6 – 9"), "the session shows its date");
+    assert.ok(body.includes("wp-eow-li-hol"), "a session on a holiday is marked");
+    assert.ok(body.includes("wpEowMoveOpen('training:t1','6-9:thu')"), "every session has Move");
+    assert.ok(body.includes("wpEowMoveOpen('training:t2','6-9:mon')"));
+
+    ctx.wpEowMoveOpen("training:t1", "6-9:thu");
+    body = ctx.document.getElementById("wpEowBody").innerHTML;
+    assert.ok(body.includes('id="wpEowMoveDay"') && body.includes('id="wpEowMoveSlot"'), "the move form asks for a day and a time");
+    assert.ok(body.includes("Christmas Eve"), "the day picker names the holidays");
+    ctx.document.getElementById("wpEowMoveDay").value = "wed";
+    ctx.document.getElementById("wpEowMoveSlot").value = "6-9";
+    let before = posts.length;
+    await ctx.wpEowMoveSave(false); await settle();
+    const w = posts.slice(before).filter((p) => p.body.weeklyPlan);
+    assert.strictEqual(w.length, 1, "one save");
+    assert.strictEqual(w[0].body.weeklyPlan.weekEnding, NEXT, "to next week");
+    assert.deepStrictEqual(Object.keys(w[0].body.weeklyPlan).sort(), ["exceptions", "weekEnding"], "only the exceptions field");
+    assert.strictEqual(w[0].body.base, "2026-12-01T00:00:00.000Z", "with next week's lastUpdated as base");
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(w[0].body.weeklyPlan.exceptions)),
+      { "training:t1": [{ type: "move", from: "6-9:thu", to: "6-9:wed" }] });
+    assert.ok(!posts.slice(before).some((p) => p.body.trainingDefaults), "the usual days are not touched");
+    assert.deepStrictEqual(Array.from(ctx.__wpState.training.find((x) => x.id === "t1").days), ["thu"]);
+    assert.ok(!posts.slice(before).some((p) => p.body.weeklyPlan && p.body.weeklyPlan.weekEnding === WEEK), "this week is not written");
+    assert.ok((ctx.wpEowNextWeekCells()["6-9:wed"] || []).includes("training:t1"), "next week has it on Wednesday");
+    assert.ok(!(ctx.wpEowNextWeekCells()["6-9:thu"] || []).includes("training:t1"), "and not on Thursday");
+    assert.ok(!(ctx.wpEffectivePlacements()["6-9:wed"] || []).includes("training:t1"), "this week's grid is unchanged");
+    body = ctx.document.getElementById("wpEowBody").innerHTML;
+    assert.ok(body.includes("Wed 23 · 6 – 9") && body.includes("usually Thu 24"), "the row says where it went and where it was");
+    assert.ok(body.includes("wpEowPutBack('training:t1','6-9:thu')"), "Put back is on the row");
+
+    before = posts.length;
+    await ctx.wpEowPutBack("training:t1", "6-9:thu"); await settle();
+    const pb = posts.slice(before).find((p) => p.body.weeklyPlan);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(pb.body.weeklyPlan.exceptions)), {}, "Put back clears it");
+    assert.ok((ctx.wpEowNextWeekCells()["6-9:thu"] || []).includes("training:t1"), "back on Thursday");
+
+    ctx.wpEowMoveOpen("training:t1", "6-9:thu");
+    await ctx.wpEowMoveSave(true); await settle();
+    assert.ok(!Object.values(ctx.wpEowNextWeekCells()).some((l) => l.includes("training:t1")), "skipped next week");
+    body = ctx.document.getElementById("wpEowBody").innerHTML;
+    assert.ok(body.includes("Skipped next week"), "the row says so");
+    assert.ok(!body.includes("not in next week's diary yet"), "a skip isn't nagged as undiarised");
+  }
+
+  console.log("v354-move-from-the-review.test: all assertions passed");
+})().catch((e) => { console.error(e); process.exit(1); });

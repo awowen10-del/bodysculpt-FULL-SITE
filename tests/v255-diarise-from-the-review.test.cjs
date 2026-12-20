@@ -56,7 +56,7 @@ const tick = (ctx, days) => days.forEach((d) => { ctx.document.getElementById("w
     assert.ok((ctx.wpEffectivePlacements()["5-8:mon"] || []).includes(ref), "this week's grid has it");
     assert.ok((ctx.wpEowNextWeekCells()["5-8:thu"] || []).includes(ref), "next week's grid has it");
     body = ctx.document.getElementById("wpEowBody").innerHTML;
-    assert.ok(body.includes("Lower body") && body.includes("Mon Thu · 5 – 8"), "the step now shows it diarised");
+    assert.ok(body.includes("Lower body") && body.includes("Mon 23 · 5 – 8") && body.includes("Thu 26 · 5 – 8"), "the step now shows it diarised");
     assert.ok(ctx.document.getElementById("wpBody").innerHTML.includes('data-item-title="training:' + t[0].id + '"'),
       "the Training card underneath shows it");
   }

@@ -1924,6 +1924,14 @@
   .wp-eow-train-row select{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;
     padding:8px 10px;font-family:inherit;font-size:16px;}
   .wp-eow-train-msg{color:var(--amber);font-weight:700;}
+  /* v354: next week's holidays, and the day a session lands on when it is one */
+  .wp-eow-hols{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 8px;}
+  .wp-eow-hol{font-size:11px;font-weight:800;color:var(--amber);background:rgba(var(--amber-rgb),.12);
+    border:1px solid rgba(var(--amber-rgb),.35);border-radius:999px;padding:2px 9px;white-space:nowrap;}
+  .wp-eow-li-hol{border-color:rgba(var(--amber-rgb),.55);}
+  .wp-eow-li-tag{margin-left:8px;font-size:10.5px;font-weight:800;color:var(--amber);}
+  .wp-eow-li-was{margin-left:8px;font-size:10.5px;font-weight:700;color:var(--ink-faint);}
+  .wp-eow-li-skip .wp-eow-li-t{color:var(--ink-faint);text-decoration:line-through;}
   .wp-eow-jump{cursor:pointer;}
   .wp-eow-jump:hover{border-color:var(--orange);color:var(--orange-soft);}
   .wp-eow-empty{font-size:12px;color:var(--ink-faint);}
@@ -7557,7 +7565,7 @@ function wpEowOpen(){
   const first = WP_REVIEW_CHECKLIST.findIndex(it=>!rc[it.id]);
   wpEowStep = first === -1 ? WP_REVIEW_CHECKLIST.length : first;
   if(wpEowCloseTimer){ clearTimeout(wpEowCloseTimer); wpEowCloseTimer = null; }
-  wpEowTrainForm = null; wpEowTrainMsg = "";
+  wpEowTrainForm = null; wpEowTrainMsg = ""; wpEowMoveForm = null; wpEowMoveMsg = "";
   wpEowPast = false;
   wpEowIsOpen = true;
   ov.hidden = false;
@@ -7581,7 +7589,7 @@ function wpEowClose(){
 function wpEowSet(n){
   wpEowPast = false;
   const steps = wpEowSteps();
-  if(n !== wpEowStep){ wpEowTrainForm = null; wpEowTrainMsg = ""; }
+  if(n !== wpEowStep){ wpEowTrainForm = null; wpEowTrainMsg = ""; wpEowMoveForm = null; wpEowMoveMsg = ""; }
   wpEowStep = Math.max(0, Math.min(steps.length - 1, n));
   wpEowRender();
 }
@@ -7669,11 +7677,18 @@ function wpEowSlotLabel(time){
 // session with no standing schedule both go through the Training card's own writers —
 // push onto wpTraining, then wpSetRecurrence(…, "training") — so the session is on the
 // Training card, on every week's grid (next week included, derived from days+time) and on
-// the Daily page's Today list, from the one save. Nothing here writes to next week's record.
+// the Daily page's Today list, from the one save.
+// v354: Ash — "there's zero scope to move these from this screen … it's my weekly review,
+// after all." Each session now shows once per day it lands on next week, with Move (another
+// day or slot, or skip) and Put back. These are the SAME one-week exceptions a drag on next
+// week's grid makes ("just this week"): written to next week's record only, as a merge patch
+// of its `exceptions` field alone, with its lastUpdated as base so a newer copy is never
+// overwritten. The session's usual days are never touched.
 let wpEowTrainForm = null;   // null = closed; { id:"" } = a new session; { id } = set days on that one
 let wpEowTrainMsg = "";
 function wpEowTrainOpen(id){
   wpEowTrainForm = { id: id || "" };
+  wpEowMoveForm = null;
   wpEowTrainMsg = "";
   wpEowRender();
   const el = document.getElementById(id ? "wpEowTrainSlot" : "wpEowTrainName");
@@ -7729,6 +7744,158 @@ async function wpEowTrainSave(quiet){
   wpEowRender();
 }
 
+/* ---- v354: holidays (England & Wales bank holidays, plus Christmas Eve and New Year's Eve) ---- */
+function wpEaster(y){   // anonymous Gregorian algorithm → Easter Sunday, UTC
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+    h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+    mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  return new Date(Date.UTC(y,mo-1,da));
+}
+const wpHolCache = {};
+function wpHolidays(y){
+  if(wpHolCache[y]) return wpHolCache[y];
+  const out = {};
+  const iso = (dt)=>dt.toISOString().slice(0,10);
+  const at = (m,day)=>new Date(Date.UTC(y,m,day));
+  const shift = (dt,n)=>{ const x = new Date(dt.getTime()); x.setUTCDate(x.getUTCDate()+n); return x; };
+  const add = (dt,name)=>{ out[iso(dt)] = name; };
+  const firstMon = (m)=>{ let x = at(m,1); while(x.getUTCDay()!==1) x = shift(x,1); return x; };
+  const lastMon  = (m)=>{ let x = at(m+1,0); while(x.getUTCDay()!==1) x = shift(x,-1); return x; };
+  const ny = at(0,1);
+  add(ny, "New Year's Day");
+  if(ny.getUTCDay()===6) add(at(0,3), "New Year bank holiday");
+  if(ny.getUTCDay()===0) add(at(0,2), "New Year bank holiday");
+  const easter = wpEaster(y);
+  add(shift(easter,-2), "Good Friday");
+  add(shift(easter,1), "Easter Monday");
+  add(firstMon(4), "May bank holiday");
+  add(lastMon(4), "Spring bank holiday");
+  add(lastMon(7), "Summer bank holiday");
+  add(at(11,24), "Christmas Eve");
+  add(at(11,25), "Christmas Day");
+  add(at(11,26), "Boxing Day");
+  const xd = at(11,25).getUTCDay();
+  if(xd===6){ add(at(11,27), "Christmas bank holiday"); add(at(11,28), "Boxing Day bank holiday"); }
+  if(xd===0) add(at(11,27), "Christmas bank holiday");
+  if(xd===5) add(at(11,28), "Boxing Day bank holiday");
+  add(at(11,31), "New Year's Eve");
+  return (wpHolCache[y] = out);
+}
+function wpHolidayOn(iso){
+  const y = Number(String(iso||"").slice(0,4));
+  return y ? (wpHolidays(y)[iso] || "") : "";
+}
+// Next week's days, Mon..Sun: { key, label:"Thu 24", date, hol }
+function wpEowNextDays(){
+  const wk = wpEowNextWeek || (wpWeekEnding ? wpNextWeekEnding(wpWeekEnding) : "");
+  const dates = wk ? wpWeekDates(wk) : [];
+  return WP_DAYS.map(([k,l],i)=>{
+    const date = dates[i] || "";
+    return { key:k, label: l + (date ? " " + Number(date.slice(8,10)) : ""), date, hol: date ? wpHolidayOn(date) : "" };
+  });
+}
+// "Thu 24 · 6 – 9"
+function wpEowCellLabel(cell){
+  const [slot, day] = String(cell).split(":");
+  const d = wpEowNextDays().find(x=>x.key===day);
+  const sl = wpEowSlotLabel(slot);
+  return (d ? d.label : day) + (sl ? " · " + sl : "");
+}
+
+/* ---- v354: move a session for next week only ---- */
+let wpEowMoveForm = null;   // null = closed; { ref, from } = moving that occurrence
+let wpEowMoveMsg = "";
+let wpEowMoveBusy = false;
+function wpEowMoveOpen(ref, from){ wpEowMoveForm = { ref, from }; wpEowMoveMsg = ""; wpEowTrainForm = null; wpEowRender(); }
+function wpEowMoveCancel(){ wpEowMoveForm = null; wpEowMoveMsg = ""; wpEowRender(); }
+// Next week's occurrences of one scheduled session: one per scheduled cell, with where it
+// actually sits (`at`, "" when skipped) and whether a one-week change is on it.
+function wpEowOccurrences(ref){
+  const wk = wpEowNextWeek || wpNextWeekEnding(wpWeekEnding || "");
+  const derived = wpScheduledPlacements(wk);
+  const ex = wpCleanExceptions((wpEowNextPlan||{}).exceptions, wk)[ref] || [];
+  const dayIdx = (cell)=>WP_DAYS.findIndex(d=>d[0]===String(cell).split(":")[1]);
+  return Object.keys(derived).filter(k=>(derived[k]||[]).includes(ref)).map(from=>{
+    const e = ex.find(x=>x.from===from);
+    if(e && e.type==="skip") return { from, at:"", changed:true };
+    if(e && e.type==="move") return { from, at:e.to, changed:true };
+    return { from, at:from, changed:false };
+  }).sort((a,b)=>dayIdx(a.at||a.from) - dayIdx(b.at||b.from));
+}
+// Write one occurrence's change into NEXT week's record. entry null = put it back.
+async function wpEowNextSetException(ref, from, entry){
+  if(wpEowMoveBusy || !wpEowNextPlan || !wpEowNextWeek) return;
+  const wk = wpEowNextWeek;
+  const ex = wpCleanExceptions(wpEowNextPlan.exceptions, wk);
+  let list = (ex[ref]||[]).filter(e=>e.from!==from);
+  if(entry && !(entry.type==="move" && entry.to===from)){
+    const e = wpNormException(ref, Object.assign({}, entry, { from }));
+    if(e) list = list.concat([e]);
+  }
+  if(list.length) ex[ref] = list; else delete ex[ref];
+  wpEowMoveBusy = true;
+  try{
+    const res = await fetch(WP_STORE, {method:"POST",headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ weeklyPlan: { weekEnding: wk, exceptions: ex }, base: wpEowNextPlan.lastUpdated || "" })});
+    if(res.status === 409){
+      wpEowMoveForm = null;
+      wpToast("Next week was changed somewhere else, so the latest has been loaded. Make that move again.");
+      wpEowMoveBusy = false;
+      await wpEowLoadNextWeek();
+      return false;
+    }
+    const r = await res.json();
+    if(!r || !r.ok) throw new Error("save");
+    if(wpEowNextWeek !== wk) return false;
+    wpEowNextPlan.exceptions = ex;
+    if(r.plan && r.plan.lastUpdated) wpEowNextPlan.lastUpdated = r.plan.lastUpdated;
+    return true;
+  }catch(e){
+    wpToast("That move was not saved. Check your connection and try again.");
+    return false;
+  }finally{
+    wpEowMoveBusy = false;
+  }
+}
+async function wpEowMoveSave(skip){
+  const f = wpEowMoveForm;
+  if(!f) return;
+  let entry;
+  if(skip) entry = { type:"skip" };
+  else {
+    const day = (document.getElementById("wpEowMoveDay")||{}).value;
+    const slot = (document.getElementById("wpEowMoveSlot")||{}).value;
+    const to = wpValidCellKey(slot + ":" + day);
+    if(!to){ wpEowMoveMsg = "Pick a day and a time."; wpEowRender(); return; }
+    entry = { type:"move", to };
+  }
+  const ok = await wpEowNextSetException(f.ref, f.from, entry);
+  if(ok){ wpEowMoveForm = null; wpEowMoveMsg = ""; }
+  wpEowRender();
+}
+async function wpEowPutBack(ref, from){
+  await wpEowNextSetException(ref, from, null);
+  wpEowRender();
+}
+function wpEowMoveFormHtml(){
+  const f = wpEowMoveForm;
+  const occ = wpEowOccurrences(f.ref).find(o=>o.from===f.from);
+  const cur = String((occ && occ.at) || f.from).split(":");
+  const days = wpEowNextDays().map(d=>`<option value="${d.key}"${d.key===cur[1]?" selected":""}>${wpEsc(d.label)}${d.hol?" · "+wpEsc(d.hol):""}</option>`).join("");
+  const slots = WP_TIME_ROWS.filter(([k])=>k!=="notes").map(([k,l])=>`<option value="${k}"${k===cur[0]?" selected":""}>${l}</option>`).join("");
+  return `<div class="wp-eow-train-form">
+    <div class="wp-eow-train-row">
+      <select id="wpEowMoveDay" aria-label="Day">${days}</select>
+      <select id="wpEowMoveSlot" aria-label="Time">${slots}</select>
+      <button type="button" class="wp-eow-act" onclick="wpEowMoveSave(false)">Move</button>
+      <button type="button" class="wp-eow-li-btn" onclick="wpEowMoveSave(true)">Skip it next week</button>
+      <button type="button" class="wp-eow-skip" onclick="wpEowMoveCancel()">Cancel</button>
+    </div>
+    ${wpEowMoveMsg?`<div class="wp-eow-hint wp-eow-train-msg">${wpEsc(wpEowMoveMsg)}</div>`:""}
+    <div class="wp-eow-hint">Next week only. Its usual days stay as they are for every other week.</div>
+  </div>`;
+}
+
 function wpEowTrainingBodyHtml(){
   const items = (wpTraining||[]).filter(it=>it && String(it.title||"").trim());
   const form = wpEowTrainForm ? wpEowTrainFormHtml() : "";
@@ -7737,26 +7904,60 @@ function wpEowTrainingBodyHtml(){
   if(!items.length) return `<div class="wp-eow-empty">No training set up yet — add your first session here.</div>` + (form || addBtn);
   if(!wpEowNextPlan) return `<div class="wp-eow-empty">Checking next week's diary…</div>`;
   const cells = wpEowNextWeekCells();
-  const rows = items.map(it=>{
+  const days = wpEowNextDays();
+  const holOf = (cell)=>{ const d = days.find(x=>x.key===String(cell).split(":")[1]); return d ? d.hol : ""; };
+  const hols = days.filter(d=>d.hol);
+  const sortKey = [];
+  items.forEach(it=>{
     const ref = wpItemRef("training", it.id);
-    const where = Object.keys(cells).filter(k=>(cells[k]||[]).includes(ref));
-    const when = where.length ? wpEowCellsLabel(where) : "Not in next week";
-    // "Set days" only where it can fix it: a session with a standing schedule that is still
-    // missing next week was skipped there on purpose, and re-saving its days wouldn't undo that.
-    const fix = (!where.length && !wpRecurDays(it) && !(wpEowTrainForm && wpEowTrainForm.id === it.id))
-      ? `<button type="button" class="wp-eow-li-btn" onclick="wpEowTrainOpen('${it.id}')">Set days</button>` : "";
-    const row = `<li class="wp-eow-li${where.length?"":" wp-eow-li-warn"}">
-      <span class="wp-eow-li-t">${wpTrainingEmoji(it)} ${wpEsc(it.title)}</span>
-      <span class="wp-eow-li-m">${wpEsc(when)}${fix}</span></li>`;
-    return (wpEowTrainForm && wpEowTrainForm.id === it.id) ? row + `<li class="wp-eow-li-form">${form}</li>` : row;
-  }).join("");
-  const loose = items.filter(it=>!Object.keys(cells).some(k=>(cells[k]||[]).includes(wpItemRef("training", it.id)))).length;
-  return `<div class="wp-eow-col-h">Next week · ${wpEsc(wpEowNextWeekLabel())}</div>
-    <ul class="wp-eow-list">${rows}</ul>` +
+    const title = `${wpTrainingEmoji(it)} ${wpEsc(it.title)}`;
+    const occ = wpRecurDays(it) ? wpEowOccurrences(ref) : [];
+    const sched = new Set(occ.map(o=>o.at).filter(Boolean));
+    // one-off chips placed straight onto next week's grid (not from the usual days)
+    const loose = Object.keys(cells).filter(k=>(cells[k]||[]).includes(ref) && !sched.has(k));
+    const dayIdx = (cell)=>WP_DAYS.findIndex(d=>d[0]===String(cell).split(":")[1]);
+    occ.forEach(o=>{
+      const isForm = wpEowMoveForm && wpEowMoveForm.ref===ref && wpEowMoveForm.from===o.from;
+      const hol = o.at ? holOf(o.at) : "";
+      const was = o.changed ? `<span class="wp-eow-li-was">usually ${wpEsc(wpEowCellLabel(o.from).split(" · ")[0])}</span>` : "";
+      const btns = (o.changed ? `<button type="button" class="wp-eow-li-btn" onclick="wpEowPutBack('${wpEsc(ref)}','${wpEsc(o.from)}')">Put back</button>` : "")
+        + (isForm ? "" : `<button type="button" class="wp-eow-li-btn" onclick="wpEowMoveOpen('${wpEsc(ref)}','${wpEsc(o.from)}')">Move</button>`);
+      const row = `<li class="wp-eow-li${o.at?"":" wp-eow-li-skip"}${hol?" wp-eow-li-hol":""}">
+        <span class="wp-eow-li-t">${title}${was}</span>
+        <span class="wp-eow-li-m">${hol?`<span class="wp-eow-li-tag">${wpEsc(hol)}</span> `:""}${o.at ? wpEsc(wpEowCellLabel(o.at)) : "Skipped next week"}${btns}</span></li>`;
+      sortKey.push({ k: dayIdx(o.at||o.from), html: row + (isForm ? `<li class="wp-eow-li-form">${wpEowMoveFormHtml()}</li>` : "") });
+    });
+    loose.forEach(cell=>{
+      const hol = holOf(cell);
+      sortKey.push({ k: dayIdx(cell), html: `<li class="wp-eow-li${hol?" wp-eow-li-hol":""}">
+        <span class="wp-eow-li-t">${title}</span>
+        <span class="wp-eow-li-m">${hol?`<span class="wp-eow-li-tag">${wpEsc(hol)}</span> `:""}${wpEsc(wpEowCellLabel(cell))}</span></li>` });
+    });
+    if(!occ.length && !loose.length){
+      // "Set days" only where it can fix it: a session with no standing schedule
+      const fix = (!wpRecurDays(it) && !(wpEowTrainForm && wpEowTrainForm.id === it.id))
+        ? `<button type="button" class="wp-eow-li-btn" onclick="wpEowTrainOpen('${it.id}')">Set days</button>` : "";
+      const row = `<li class="wp-eow-li wp-eow-li-warn">
+        <span class="wp-eow-li-t">${title}</span>
+        <span class="wp-eow-li-m">Not in next week${fix}</span></li>`;
+      sortKey.push({ k: 99, html: (wpEowTrainForm && wpEowTrainForm.id === it.id) ? row + `<li class="wp-eow-li-form">${form}</li>` : row });
+    }
+  });
+  const rows = sortKey.map((r,i)=>Object.assign(r,{i})).sort((a,b)=>(a.k-b.k)||(a.i-b.i)).map(r=>r.html).join("");
+  const missing = items.filter(it=>{
+    const ref = wpItemRef("training", it.id);
+    return !wpRecurDays(it) && !Object.keys(cells).some(k=>(cells[k]||[]).includes(ref));
+  }).length;
+  const onHol = Object.keys(cells).filter(k=>holOf(k) && (cells[k]||[]).some(r=>String(r).startsWith("training:"))).length;
+  return `<div class="wp-eow-col-h">Next week · ${wpEsc(wpEowNextWeekLabel())}</div>` +
+    (hols.length ? `<div class="wp-eow-hols">${hols.map(d=>`<span class="wp-eow-hol">${wpEsc(d.label)} · ${wpEsc(d.hol)}</span>`).join("")}</div>` : "") +
+    `<ul class="wp-eow-list">${rows}</ul>` +
     ((wpEowTrainForm && !wpEowTrainForm.id) ? form : addBtn) +
-    (loose
-      ? `<div class="wp-eow-hint"><b>${loose}</b> session${loose===1?"":"s"} not in next week's diary yet — tap <b>Set days</b>, or drag it onto next week's grid.</div>`
-      : `<div class="wp-eow-hint">Every session has a slot next week. Check in with your coach and tick this off.</div>`);
+    (missing
+      ? `<div class="wp-eow-hint"><b>${missing}</b> session${missing===1?"":"s"} not in next week's diary yet — tap <b>Set days</b>, or drag it onto next week's grid.</div>`
+      : onHol
+        ? `<div class="wp-eow-hint">Some sessions land on a holiday. Press <b>Move</b> to shift one to another day, or skip it, for next week only.</div>`
+        : `<div class="wp-eow-hint">Every session has a slot next week. Press <b>Move</b> on any of them to change next week only. Check in with your coach and tick this off.</div>`);
 }
 // Food: the prompt Ash asked for, writing STRAIGHT into the Intentions Around Food tab that
 // sits next to the brain dump. Same field, same sanitiser, same save — no copy anywhere.

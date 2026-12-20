@@ -293,8 +293,8 @@ const planSaves = (posts, key) => posts.filter((p) => p.body.weeklyPlan && key i
       assert.ok(at !== -1, "row rendered: " + title);
       return body.slice(body.lastIndexOf("<li", at), body.indexOf("</li>", at));
     };
-    assert.ok(rowOf("Lower body").includes("Mon Thu · 6 – 9"), "a standing slot shows its days next week");
-    assert.ok(rowOf("Swim").includes("Tue · 9 – 11.30"), "a session dragged onto NEXT week reads as diarised");
+    assert.ok(rowOf("Lower body").includes("Mon 23 · 6 – 9") && body.includes("Thu 26 · 6 – 9"), "a standing slot shows its days next week (v354: one row per day, dated)");
+    assert.ok(rowOf("Swim").includes("Tue 24 · 9 – 11.30"), "a session dragged onto NEXT week reads as diarised");
     assert.ok(!rowOf("Swim").includes("wp-eow-li-warn"), "…and is not flagged");
     assert.ok(rowOf("Yoga").includes("Not in next week"), "a session placed only on THIS week is not diarised for next");
     assert.ok(rowOf("Yoga").includes("wp-eow-li-warn"), "…and is flagged");
@@ -304,7 +304,9 @@ const planSaves = (posts, key) => posts.filter((p) => p.body.weeklyPlan && key i
     // offers Set days. The rest of the list is still display only — see v255-diarise-from-the-review.
     const list = body.slice(body.indexOf("<ul"), body.indexOf("</ul>"));
     assert.ok(!/<input|onchange/.test(list), "the training list has no inputs of its own");
-    assert.ok(!rowOf("Lower body").includes("onclick"), "a diarised session has nothing to click");
+    // v354: a diarised session has one thing to click — Move (next week only)
+    assert.strictEqual((rowOf("Lower body").match(/onclick/g) || []).length, 1, "a diarised session has only Move");
+    assert.ok(rowOf("Lower body").includes("wpEowMoveOpen("), "…and it is Move");
 
     // reading next week never writes to it
     const { posts } = await boot({});
@@ -327,7 +329,7 @@ const planSaves = (posts, key) => posts.filter((p) => p.body.weeklyPlan && key i
     ctx.wpEowGo(0);
     await settle();
     const body = ctx.document.getElementById("wpEowBody").innerHTML;
-    assert.ok(body.includes("Not in next week"), "a session skipped next week is not diarised for it");
+    assert.ok(body.includes("Skipped next week"), "a session skipped next week says so (v354)");
     // …while THIS week is unaffected: the same task still derives its Monday cell here
     assert.ok((ctx.wpEffectivePlacements()["6-9:mon"] || []).includes("training:t1"),
       "this week's grid is untouched by next week's exception");
