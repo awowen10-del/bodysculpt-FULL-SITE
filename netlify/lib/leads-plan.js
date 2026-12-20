@@ -47,7 +47,7 @@ export function facts(now) {
   if (d <= "2026-12-18") f.push("December offer: join by Friday 18 December and they train free from the day they sign up. The six weeks start on Monday 4 January. The price is the same.");
   if (d <= "2026-12-19") f.push("This Saturday, 19 December, is the last Intro before Christmas.");
   else if (d <= "2027-01-03") f.push("There is no set Intro day until after New Year, so don't offer a day for one.");
-  if (d >= "2026-12-19") f.push("Don't give a start date for the next six weeks, and don't mention free training: that offer has finished.");
+  if (d >= "2026-12-19" && d <= "2027-01-04") f.push("The next six weeks start on Monday 4 January. Don't mention free training: that offer has finished.");
   if (d <= "2027-01-02") f.push("The gym is closed 24 to 27 December and 31 December to 2 January.");
   return f;
 }
@@ -78,7 +78,7 @@ How the message reads:
 - If they told you it's a hard time (illness, hospital, a loss), be kind first and don't sell.
 - At most one emoji, 😊 or 💪, at the end. Often none.
 - If they asked about a partner or friend, welcome both.
-- Only offer the December offer, the price or the guarantee if they asked, or if it answers what's stopping them.
+- Only offer the price or the guarantee if they asked, or if it answers what's stopping them.
 - If they haven't paid and they're ready to start, the next step is the sign-up link. If they've already had the link, only send it again when they ask for it or it's the day they said they'd pay. If you send the link, say they'll book their Intro on the page straight after paying.
 Never: apologise for following up, "just checking in", "no pressure", "no worries", "no rush", "journey", "transformation", "smash", "unlock", "totally", "spaces", any rush or countdown, dashes as punctuation, "it's not X, it's Y", group sizes, "mate" unless they say it.
 Never invent a fact, a time, a price, a day or something Ash has done. If they asked something the facts below don't answer, don't guess: write a message that says you'll find out, and say in "why" what Ash needs to answer.
