@@ -94,5 +94,39 @@ const NEXT = "2026-12-21";
     assert.ok(!body.includes("not in next week's diary yet"), "a skip isn't nagged as undiarised");
   }
 
+  /* 3. v354.1: delete the session entirely, with Undo on the confirmation */
+  {
+    const { ctx, posts, settle } = await boot({
+      training: [
+        { id: "t1", title: "Run 1", days: ["mon"], time: "6-9" },
+        { id: "t2", title: "Gym 2", days: ["thu"], time: "6-9" },
+        { id: "t3", title: "Gym 3", days: ["sat"], time: "6-9" },
+      ],
+      plans: { [WEEK]: { weekEnding: WEEK, placements: {} }, [NEXT]: { weekEnding: NEXT, placements: {} } },
+    });
+    await ctx.loadWeeklyPlan(WEEK);
+    ctx.wpEowOpen(); ctx.wpEowGo(0); await settle();
+    ctx.wpEowMoveOpen("training:t2", "6-9:thu");
+    let body = ctx.document.getElementById("wpEowBody").innerHTML;
+    assert.ok(body.includes("wpEowTrainDelete('t2')") && body.includes("Delete session"), "the move box offers Delete session");
+    let undo = null;
+    ctx.wpToastUndo = (msg, fn) => { undo = { msg, fn }; };
+    let before = posts.length;
+    await ctx.wpEowTrainDelete("t2"); await settle();
+    assert.deepStrictEqual(ctx.__wpState.training.map((x) => x.id), ["t1", "t3"], "gone from Training");
+    const saved = posts.slice(before).find((p) => Array.isArray(p.body.trainingDefaults));
+    assert.ok(saved && !saved.body.trainingDefaults.some((d) => d.id === "t2"), "saved through the Training list's own save");
+    assert.ok(!posts.slice(before).some((p) => p.body.weeklyPlan && p.body.weeklyPlan.weekEnding === NEXT), "next week's record is not written");
+    assert.ok(!Object.values(ctx.wpEowNextWeekCells()).some((l) => l.includes("training:t2")), "off next week");
+    body = ctx.document.getElementById("wpEowBody").innerHTML;
+    assert.ok(!body.includes("Gym 2"), "off the review");
+    assert.ok(undo && undo.msg.includes("Gym 2"), "the confirmation carries Undo");
+
+    await undo.fn(); await settle();
+    assert.deepStrictEqual(ctx.__wpState.training.map((x) => x.id), ["t1", "t2", "t3"], "back in its place");
+    assert.deepStrictEqual(Array.from(ctx.__wpState.training.find((x) => x.id === "t2").days), ["thu"], "with its usual day");
+    assert.ok((ctx.wpEowNextWeekCells()["6-9:thu"] || []).includes("training:t2"), "and back in next week");
+  }
+
   console.log("v354-move-from-the-review.test: all assertions passed");
 })().catch((e) => { console.error(e); process.exit(1); });

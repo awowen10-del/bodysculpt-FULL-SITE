@@ -1931,6 +1931,7 @@
   .wp-eow-li-hol{border-color:rgba(var(--amber-rgb),.55);}
   .wp-eow-li-tag{margin-left:8px;font-size:10.5px;font-weight:800;color:var(--amber);}
   .wp-eow-li-was{margin-left:8px;font-size:10.5px;font-weight:700;color:var(--ink-faint);}
+  .wp-eow-del{margin-left:auto;color:var(--red);}
   .wp-eow-li-skip .wp-eow-li-t{color:var(--ink-faint);text-decoration:line-through;}
   .wp-eow-jump{cursor:pointer;}
   .wp-eow-jump:hover{border-color:var(--orange);color:var(--orange-soft);}
@@ -7890,10 +7891,36 @@ function wpEowMoveFormHtml(){
       <button type="button" class="wp-eow-act" onclick="wpEowMoveSave(false)">Move</button>
       <button type="button" class="wp-eow-li-btn" onclick="wpEowMoveSave(true)">Skip it next week</button>
       <button type="button" class="wp-eow-skip" onclick="wpEowMoveCancel()">Cancel</button>
+      <button type="button" class="wp-eow-skip wp-eow-del" onclick="wpEowTrainDelete('${wpEsc(String(f.ref).split(":")[1])}')">Delete session</button>
     </div>
     ${wpEowMoveMsg?`<div class="wp-eow-hint wp-eow-train-msg">${wpEsc(wpEowMoveMsg)}</div>`:""}
-    <div class="wp-eow-hint">Next week only. Its usual days stay as they are for every other week.</div>
+    <div class="wp-eow-hint">Move and skip are next week only. <b>Delete session</b> takes it off your training for good.</div>
   </div>`;
+}
+// v354.1: Ash — "there's no way of deleting it entirely?" The Training card's own delete
+// (wpRemoveTraining, no confirm box), with the way back on the confirmation: Undo puts the
+// session back where it was in the list, with its usual days and slot, and this week's
+// one-week changes for it. Next week's record is never written; a change there for a deleted
+// session is simply ignored, and is live again if it comes back.
+async function wpEowTrainDelete(id){
+  await wpLoadTraining();
+  const i = (wpTraining||[]).findIndex(x=>x.id===id);
+  if(i<0) return;
+  const item = JSON.parse(JSON.stringify(wpTraining[i]));
+  const ref = wpItemRef("training", id);
+  const ex = wpExceptionsMap()[ref] ? JSON.parse(JSON.stringify(wpExceptionsMap()[ref])) : null;
+  wpEowMoveForm = null; wpEowMoveMsg = "";
+  await wpRemoveTraining(id, true);
+  wpEowRender();
+  wpToastUndo('"' + String(item.title||"Session").slice(0, 40) + '" deleted from your training', async ()=>{
+    await wpLoadTraining();
+    wpTraining = wpTraining || [];
+    if(!wpTraining.some(x=>x.id===item.id)) wpTraining.splice(Math.min(i, wpTraining.length), 0, item);
+    await wpSaveTraining();
+    if(ex && wpPlan){ wpSyncFromDom(); wpExceptionsMap()[ref] = ex; await wpSaveSection("timeBlocks"); }
+    renderWeeklyPlan();
+    if(wpEowIsOpen) wpEowRender();
+  });
 }
 
 function wpEowTrainingBodyHtml(){
