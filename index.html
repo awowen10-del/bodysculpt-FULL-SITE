@@ -2423,6 +2423,12 @@
     display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;color:transparent;}
   .wp-appt-tick .ic{width:11px;height:11px;color:inherit;}
   .wp-appt-tick:hover{border-color:var(--green);color:var(--green);}
+  .wp-appt-move{cursor:grab;position:relative;}
+  .wp-appt-open{position:absolute;top:4px;right:5px;width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+    color:var(--ink-faint);background:var(--card);opacity:0;transition:opacity var(--tap);}
+  .wp-appt-open .ic{width:12px;height:12px;}
+  .wp-appt:hover .wp-appt-open,.wp-appt-open:focus-visible{opacity:1;}
+  .wp-appt-open:hover{color:var(--ink);}
   .wp-appt-done .wp-appt-tick{background:var(--green);border-color:var(--green);color:var(--on-accent);}
   .wp-appt-done{opacity:.6;}
   .wp-appt-done .wp-appt-n{text-decoration:line-through;}
@@ -5956,9 +5962,17 @@ function wpSpillLayout(){
     // a full block has no room for its notes box; one with words in it keeps it
     const ta = td.querySelector("textarea");
     if(ta && !ta.value.trim()) ta.style.display = "none";
-    const gap = (td.getBoundingClientRect().bottom - WP_GRID_TOP) - last.getBoundingClientRect().bottom;   // v359: the v358 scale
-    // an opened block keeps filling its slot, and still grows if its steps need more room
-    if(gap > 1){
+    // v364: Ash — "it's forcing that 'plan tuesday' job to be an hour … we should be able to have
+    // 4 half hour jobs between 3pm and 5pm". Full fills to the block's LAST HOUR LINE, never to
+    // the bottom of a row that another day has made taller — that stretched a 30-minute job.
+    const slot = String(td.dataset.cell || "").split(":")[0], halves = wpBlockHalves(slot);
+    const wrap = td.querySelector(".wp-cellwrap");
+    const endY = (halves && wrap) ? wrap.getBoundingClientRect().top + WP_GRID_TOP + halves * WP_HALF_PX - 4
+      : td.getBoundingClientRect().bottom - WP_GRID_TOP;
+    const gap = endY - last.getBoundingClientRect().bottom;
+    // an opened block keeps filling its slot, and still grows if its steps need more room.
+    // v364: only the last few pixels are ever filled — a job never grows by half an hour or more
+    if(gap > 1 && gap < WP_HALF_PX - 4){
       const h = Math.round(last.getBoundingClientRect().height + gap) + "px";
       if(last.classList.contains("open")) last.style.minHeight = h; else last.style.height = h;
     }
@@ -6956,10 +6970,62 @@ function wpCalChipHtml(e, h) {
     const tick = e.id && !e.allDay
       ? `<button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not done after all" : "Done"}" aria-label="${done ? "Untick" : "Tick off"} ${wpEsc(e.title)}" onclick="wpCalToggleDone(event,'${wpEsc(e.id)}')"><svg class="ic"><use href="#ic-check"/></svg></button>`
       : `<svg class="ic"><use href="#ic-calendar"/></svg>`;
-    return `<span class="wp-appt${done ? " wp-appt-done" : ""}${h > 1 ? " wp-appt-tall" : ""}" title="${wpEsc(e.title)}, ${wpEsc(span)} — from your calendar" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
-      >${tick}<span class="wp-appt-body"><span class="wp-appt-n">${wpEsc(e.title)}</span
+    // v363: Ash — "I can't actually do anything with this event". Drag it to move it (in Google
+    // too, same length); the ↗ opens it in Google Calendar for anything else.
+    const movable = e.id && !e.allDay;
+    const open = e.link ? `<a class="wp-appt-open" href="${wpEsc(e.link)}" target="_blank" rel="noopener" title="Open in Google Calendar" aria-label="Open ${wpEsc(e.title)} in Google Calendar" onclick="event.stopPropagation()" draggable="false"><svg class="ic"><use href="#ic-link"/></svg></a>` : "";
+    return `<span class="wp-appt${done ? " wp-appt-done" : ""}${h > 1 ? " wp-appt-tall" : ""}${movable ? " wp-appt-move" : ""}" title="${wpEsc(e.title)}, ${wpEsc(span)} — from your calendar${movable ? ". Drag to move it" : ""}" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
+      ${movable ? `draggable="true" ondragstart="wpCalDragStart(event,'${wpEsc(e.id)}')" ondragend="wpDragEnd(event)"` : ""}>${open}${tick}<span class="wp-appt-body"><span class="wp-appt-n">${wpEsc(e.title)}</span
       ><span class="wp-appt-t">${wpEsc(when || span)}</span></span></span>`;
   }
+}
+/* v363: MOVE A GOOGLE EVENT FROM HERE. Drop it on a block (on the half hour it is let go on)
+   and it moves there in Google Calendar, keeping its length. On screen first; if Google says
+   no (someone else's event, or the sign-in has lapsed) it goes back and says why. Undo on the
+   confirmation. Only start and end are ever sent. */
+function wpCalDragStart(ev, id){
+  ev.stopPropagation();
+  wpDragRef = "gcal:" + id; wpDragFrom = null;
+  try{ ev.dataTransfer.setData("text/plain", wpDragRef); ev.dataTransfer.effectAllowed = "move"; }catch(e){}
+  wpStartAutoScroll();
+}
+async function wpCalPatchTimes(id, at, to){
+  if(!wpCalReady()) await wpCalAuthSilent();
+  wpCalToken = wpCalLoadToken();
+  if(!wpCalToken) return false;
+  const res = await fetch(WPCAL_BASE + "calendars/primary/events/" + encodeURIComponent(id), {
+    method:"PATCH", headers:{ Authorization:"Bearer " + wpCalToken.token, "Content-Type":"application/json" },
+    body: JSON.stringify({ start:{ dateTime: at.toISOString() }, end:{ dateTime: to.toISOString() } }) });
+  return res.ok;
+}
+async function wpCalMoveTo(id, slot, day, half, quiet){
+  const e = (wpCalEvents || []).find(x=>x.id === id);
+  const band = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(b=>b[0]===slot);
+  if(!e || e.allDay || !wpWeekEnding) return;
+  if(!band){ wpToast("A meeting goes in one of the time blocks."); return; }
+  const start = new Date(wpDateOfDay(wpWeekEnding, day) + "T00:00:00");
+  start.setMinutes(Math.round((band[1] + Math.max(0, half) * 0.5) * 60));
+  const len = Math.max(15 * 60000, e.to - e.at);
+  const end = new Date(start.getTime() + len);
+  if(start.getTime() === e.at.getTime()) return;
+  const was = { at: e.at, to: e.to, dayKey: e.dayKey, band: e.band };
+  Object.assign(e, { at: start, to: end, dayKey: day, band: wpCalBandOf(start) });
+  renderWeeklyPlan();
+  let ok = false;
+  try{ ok = await wpCalPatchTimes(id, start, end); }catch(err){ ok = false; }
+  if(!ok){
+    Object.assign(e, was);
+    renderWeeklyPlan();
+    wpToast("Google Calendar didn't move \"" + String(e.title).slice(0, 40) + "\". It may be someone else's event, or Google needs reconnecting on the Daily page.");
+    return;
+  }
+  if(quiet) return;
+  const nice = (d)=>wpShortHour(d.getHours() + d.getMinutes() / 60, false) + (d.getHours() < 12 ? "am" : "pm");
+  wpToastUndo('"' + String(e.title).slice(0, 36) + '" moved to ' + wpDayLabel(day) + " " + nice(start) + ", in Google too", async ()=>{
+    Object.assign(e, was);
+    renderWeeklyPlan();
+    try{ await wpCalPatchTimes(id, was.at, was.to); }catch(err){}
+  });
 }
 function wpCalLooseHtml(dayKey) {
   const evs = wpCalLoose(dayKey);
@@ -10215,6 +10281,7 @@ async function wpCellDrop(ev, time, day){
   // v328.9: the lunch break moves to the time it is dropped on; nothing else can go in the lunch row
   if(/^brk:/.test(ref)) return wpBreakDrop(ev, time, day, ref);
   if(ref === "review:job") return wpReviewMoveTo(time, day);   // v361
+  if(/^gcal:/.test(ref)) return wpCalMoveTo(ref.slice(5), time, day, wpHalfAt(ev, time + ":" + day));   // v363
   // v360: Ash — "When I'm in Warrington it gets rid of the lunch … it should turn the block the
   // same colour as the others and allow me to add a task in there". On a day with no break the
   // 11.30 – 12.30 row takes jobs like any block; on a day with one it is still the break.

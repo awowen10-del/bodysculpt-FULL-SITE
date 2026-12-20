@@ -142,9 +142,11 @@ const js = WEEKLY.slice(WEEKLY.indexOf("<script>", WEEKLY.indexOf("</style>")) +
   // v325: the chip itself is drawn by wpCalChipHtml, for the block and for the old list alike
   const chipHtml = /function wpCalChipHtml\([\s\S]*?\n\}/.exec(js)[0];
   // v323: Ash asked to tick calendar events off, so its one click is the tick, and only that
-  assert.ok(!/draggable|ondrag|wpChip/.test(chipHtml), "…and carries no drag or chip machinery at all");
-  assert.ok((chipHtml.match(/onclick=/g) || []).length === 1 && /onclick="wpCalToggleDone\(/.test(chipHtml),
-    "…its only click is the tick");
+  // v363: Ash asked to move them ("I can't actually do anything with this event"): a timed one
+  // drags with its own handler (never the job chip's), and its only clicks are the tick and Open
+  assert.ok(!/wpChip/.test(chipHtml) && /wpCalDragStart/.test(chipHtml), "…it drags as a meeting, not as a job");
+  assert.ok(/onclick="wpCalToggleDone\(/.test(chipHtml) && (chipHtml.match(/onclick=/g) || []).length === 2,
+    "…its clicks are the tick and Open in Google");
 
   /* ============ 5. Google going down costs the appointments and nothing else ============ */
   assert.ok(/renderWeeklyPlan\(\);\s*\n[\s\S]{0,400}?wpCalRefresh\(\);/.test(js),
