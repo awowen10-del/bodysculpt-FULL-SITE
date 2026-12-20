@@ -2280,6 +2280,13 @@
   .wp-dh-prog circle.fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dasharray .3s ease;}
   .wp-dh-prog.all{color:var(--green);}
   table.wp-grid .wp-loose{font-size:11px;margin-top:8px;}
+  /* v354.2: a holiday is a big deal — a solid banner under the day, and the whole column tinted */
+  table.wp-grid th.wp-dayhead.wp-dayhead-hol{background:rgba(var(--amber-rgb),.14);box-shadow:inset 0 -3px 0 var(--amber);}
+  table.wp-grid th.wp-dayhead.wp-dayhead-hol:hover{background:rgba(var(--amber-rgb),.2);}
+  .wp-dh-hol{display:block;margin-top:8px;padding:4px 8px;border-radius:7px;background:var(--amber);color:var(--on-accent);
+    font-size:11.5px;font-weight:800;letter-spacing:.02em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  table.wp-grid td.wp-daycell[data-hol]{background-color:rgba(var(--amber-rgb),.07);
+    background-image:repeating-linear-gradient(135deg,rgba(var(--amber-rgb),.07) 0 8px,transparent 8px 16px);}
   /* seven narrow days: the number and the day stack, the ring loses its words */
   table.wp-grid.wp-cols-7 th.wp-dayhead,table.wp-grid.wp-cols-5 th.wp-dayhead{padding:12px 8px 10px;}
   table.wp-grid.wp-cols-7 .wp-dh-num{width:34px;height:34px;font-size:19px;}
@@ -6400,6 +6407,8 @@ function wpSlideDays(dir){
 // v229: "Mon 19" — the day and its date in the week being viewed. The day number is enough;
 // a week that crosses into a new month (Mon 26 … Sun 1) reads correctly without one.
 function wpDayDateNum(dk){ return wpWeekEnding ? Number(wpDateOfDay(wpWeekEnding, dk).slice(8, 10)) : ""; }
+// v354.2: the holiday on this day of the week on screen ("" for none) — see wpHolidays
+function wpHolOfDay(dk){ return wpWeekEnding ? wpHolidayOn(wpDateOfDay(wpWeekEnding, dk)) : ""; }
 function wpDayWithDate(d){ const n = wpDayDateNum(d[0]); return n ? d[1] + " " + n : d[1]; }
 // The header control: Today · ‹ › · the dates · the count buttons.
 // v317: THE CALENDAR PASS. Ash: "this is where I spend the most time … I want it to look like
@@ -6919,8 +6928,8 @@ function renderWeeklyPlan(){
   // v317: a calendar's day heading — the day small, its date big (today's in a circle), where
   // you are, and how much of the day is done. .wp-dayname keeps the plain "Tue 8" for readers.
   const gridHead = `<tr><th class="wp-corner"><span class="wp-sr">Time</span></th>${visDays.map(([dk,l])=>
-    `<th class="wp-dayhead${dk===todayKey?" wp-dayhead-today":""}" title="Set ${l}'s location" onclick="wpOpenLocPopup('${dk}',this)"
-      ><span class="wp-dayhead-in"><span class="wp-dayname">${wpEsc(wpDayWithDate([dk,l]))}</span><span class="wp-dh-num" aria-hidden="true">${wpDayDateNum(dk)}</span><span class="wp-dh-mid"><span class="wp-dh-wd"><span aria-hidden="true">${wpEsc(l)}</span>${dk===todayKey?`<i>Today</i>`:""}${wpDayProgHtml(wpDayTallyWithReview(gridPlacements, dk))}</span>${wpLocPillHtml(dk)}</span></span>${wpCalLooseHtml(dk)}</th>`).join("")}</tr>`;
+    `<th class="wp-dayhead${dk===todayKey?" wp-dayhead-today":""}${wpHolOfDay(dk)?" wp-dayhead-hol":""}" title="Set ${l}'s location" onclick="wpOpenLocPopup('${dk}',this)"
+      ><span class="wp-dayhead-in"><span class="wp-dayname">${wpEsc(wpDayWithDate([dk,l]))}</span><span class="wp-dh-num" aria-hidden="true">${wpDayDateNum(dk)}</span><span class="wp-dh-mid"><span class="wp-dh-wd"><span aria-hidden="true">${wpEsc(l)}</span>${dk===todayKey?`<i>Today</i>`:""}${wpDayProgHtml(wpDayTallyWithReview(gridPlacements, dk))}</span>${wpLocPillHtml(dk)}</span></span>${wpHolOfDay(dk)?`<span class="wp-dh-hol">${wpEsc(wpHolOfDay(dk))}</span>`:""}${wpCalLooseHtml(dk)}</th>`).join("")}</tr>`;
   // v306: each day, top to bottom: what runs out of one block is already used in the next
   const flow = {};
   visDays.forEach(([dk])=>{
@@ -7016,10 +7025,10 @@ function renderWeeklyPlan(){
       const fullAttr = (halves && used >= halves && !fl.spill) ? ` data-full="1"` : "";
       // v327: the lunch row takes no jobs and has no notes: it is the break, and whatever clashes with it
       if(rk === WP_BREAK_ROW)
-        return `<td class="wp-daycell wp-brkcell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}</div></td>`;
+        return `<td class="wp-daycell wp-brkcell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${wpHolOfDay(dk)?" data-hol=\"1\"":""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}</div></td>`;
       // v328: the 3 – 5 block says what it is for, faintly, while nothing is in it on a Home weekday
       const hint = (rk === "3-5" && !chips && !txt && typeof wpBreakUsual === "function" && wpBreakUsual(dk)) ? `<span class="wp-catchup" aria-hidden="true">Catch-up</span>` : "";
-      return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${fullAttr} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${hint}${pad}${appts}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}<textarea data-tb="${key}" onblur="wpSaveSection('timeBlocks')">${wpEsc(txt)}</textarea></div>${(fill || (twoProj && !fold)) ? `<div class="wp-cell-tags">${fill}${fold ? "" : twoProj}</div>` : ""}${quickAdd}</td>`;
+      return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${wpHolOfDay(dk)?" data-hol=\"1\"":""}${fullAttr} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${hint}${pad}${appts}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}<textarea data-tb="${key}" onblur="wpSaveSection('timeBlocks')">${wpEsc(txt)}</textarea></div>${(fill || (twoProj && !fold)) ? `<div class="wp-cell-tags">${fill}${fold ? "" : twoProj}</div>` : ""}${quickAdd}</td>`;
     }).join("");
     return `<tr class="${notesRow}${rk === WP_BREAK_ROW ? " wp-grid-brk" : ""}"><td class="wp-rowlabel">${wpRowLabelHtml(rk, rlbl)}${rowWarn[rk] ? `<div class="wp-rowwarn">${rowWarn[rk]}</div>` : ""}</td>${cells}</tr>`;
   });   // v306: kept as rows, so Anytime can go in under 5 – 8
@@ -7029,7 +7038,7 @@ function renderWeeklyPlan(){
   const anyRow = anyOn ? `<tr class="wp-grid-any"><td class="wp-rowlabel">Anytime</td>${visDays.map(([dk])=>{
       const key = WP_ANY+":"+dk;
       const chips = wpGridUnits(gridPlacements[key]||[], dk, key).map(u=>u.kind === "block" ? wpBlockHtml(u, dk, key) : wpChipHtml(u.ref, dk, "", key)).join("");
-      return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${WP_ANY}','${dk}')"><div class="wp-cellwrap">${chips?`<div class="wp-cellchips">${chips}</div>`:""}</div></td>`;
+      return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${wpHolOfDay(dk)?" data-hol=\"1\"":""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${WP_ANY}','${dk}')"><div class="wp-cellwrap">${chips?`<div class="wp-cellchips">${chips}</div>`:""}</div></td>`;
     }).join("")}</tr>` : "";
   const gridBox = `<div class="wp-box wp-grid-box">
     ${wpBoxHeader(wpIco("clock","blue")+"Time Blocks","timeBlocks",

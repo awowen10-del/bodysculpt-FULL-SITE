@@ -128,5 +128,21 @@ const NEXT = "2026-12-21";
     assert.ok((ctx.wpEowNextWeekCells()["6-9:thu"] || []).includes("training:t2"), "and back in next week");
   }
 
+  /* 4. v354.2: the week calendar makes a big deal of them too */
+  {
+    const { ctx } = await boot({ plans: { [NEXT]: { weekEnding: NEXT, placements: {} } } });
+    await ctx.loadWeeklyPlan(NEXT);
+    assert.strictEqual(ctx.wpHolOfDay("fri"), "Christmas Day");
+    assert.strictEqual(ctx.wpHolOfDay("mon"), "");
+    const grid = ctx.document.getElementById("wpBody").innerHTML;
+    const shown = ctx.wpVisibleDays().map((d) => d[0]);
+    if (shown.includes("fri")) {
+      assert.ok(grid.includes('<span class="wp-dh-hol">Christmas Day</span>'), "the day header carries a banner");
+      assert.ok(grid.includes("wp-dayhead-hol"), "…and is coloured");
+      assert.ok(/data-cell="6-9:fri"[^>]*data-hol="1"/.test(grid), "the whole column is marked");
+    }
+    if (shown.includes("mon")) assert.ok(!/data-cell="6-9:mon"[^>]*data-hol/.test(grid), "an ordinary day is not");
+  }
+
   console.log("v354-move-from-the-review.test: all assertions passed");
 })().catch((e) => { console.error(e); process.exit(1); });
