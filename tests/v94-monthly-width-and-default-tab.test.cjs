@@ -17,18 +17,13 @@ const WEEKLY = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8")
 
   /* ---------- 1. one width across the two pages ---------- */
   {
-    // Weekly's container is .wrap; monthly's body IS the container. Same numbers either way.
+    // v360 retired "one width across the two pages": Ash asked for the main page to go to the
+    // edge of the window. Monthly keeps its 1500px, centred.
     const wrap = /\.wrap\{([^}]*)\}/.exec(WEEKLY)[1];
     const body = /\n  body\{([^}]*)\}/.exec(MONTHLY)[1];
-    const widthOf = (css) => (/max-width:(\d+)px/.exec(css) || [])[1];
-    assert.strictEqual(widthOf(wrap), "1500", "the Weekly Dashboard container is 1500px");
-    assert.strictEqual(widthOf(body), widthOf(wrap), "the Monthly Report matches the Weekly width");
-    assert.ok(/margin:0 auto/.test(body), "…and is centred like Weekly");
-    const pad = (css) => (/padding:0 (\d+)px/.exec(css) || [])[1];
-    assert.strictEqual(pad(body), pad(wrap), "…with the same gutters");
-    // the Weekly Dashboard itself is untouched
-    assert.ok(/\.wrap\{max-width:1500px;margin:0 auto;padding:0 20px;\}/.test(WEEKLY),
-      "index.html's container rule is unchanged");
+    assert.ok(/max-width:none/.test(wrap), "the main page uses the whole window (v360)");
+    assert.strictEqual((/max-width:(\d+)px/.exec(body) || [])[1], "1500", "Monthly is still 1500px");
+    assert.ok(/margin:0 auto/.test(body), "…and centred");
   }
 
   /* ---------- 2. it lands on the Monthly Plan tab ---------- */

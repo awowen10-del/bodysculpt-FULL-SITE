@@ -133,7 +133,7 @@
     -webkit-font-smoothing:antialiased;}
   /* v65: widened from 1100px so the 7-column Time Blocks grid gets roomier cells
      (single-line chips clip less). Capped so ultra-wide monitors don't stretch it. */
-  .wrap{max-width:1500px;margin:0 auto;padding:0 20px;}
+  .wrap{max-width:none;margin:0 auto;padding:0 24px;}   /* v360: Ash — "wider to the edge" — the page uses the whole window */
 
   header{padding:26px 0 0;}
   /* consistent 16px gap between the date bar and the plan content, matching the rows above */
@@ -2411,6 +2411,12 @@
   /* v323: as tall as it lasts, with a tick; ticked, it fades and is struck through like a job */
   /* v325: time and name on one line at the top, however tall; it sits among the jobs like one */
   .wp-appt-tall{align-items:flex-start;}
+  /* v360: title first, time under it. A one-slot meeting keeps one line: title, then the time, quieter */
+  .wp-appt-body{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1 1 auto;}
+  .wp-appt-body .wp-appt-n{font-weight:600;color:var(--ink);}
+  .wp-appt-body .wp-appt-t{font-weight:500;font-size:11px;color:var(--ink-faint);flex:none;white-space:nowrap;}
+  .wp-appt-tall .wp-appt-body{flex-direction:column;align-items:flex-start;gap:2px;}
+  .wp-appt-tall .wp-appt-body .wp-appt-n{white-space:normal;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;}
   .wp-cellchips > .wp-appt{flex-shrink:0;box-sizing:border-box;min-height:26px;}
   .wp-cellchips > .wp-appt{background-color:var(--card);}   /* solid under the stripes, so a meeting hanging into the next block hides the line it crosses */
   .wp-appt-tick{flex:none;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--ink-faint);background:var(--card);
@@ -2423,6 +2429,8 @@
   /* v327: the lunch row — a calm sage band; the break card sits in it at its time */
   /* v328: warm, so the break never reads as another training session */
   tr.wp-grid-brk td.wp-daycell{background:rgba(var(--amber-rgb),.035);}
+  /* v360: no break that day (Warrington) — the hour is an ordinary block */
+  table.wp-grid tr.wp-grid-brk td.wp-daycell[data-nobrk]:not([data-hol]):not([data-blk]){background:var(--card);}
   .wp-rl-brk span{color:var(--amber);font-weight:700;}
   .wp-appt.wp-break{background:rgba(var(--amber-rgb),.10);background-image:none;border-left-color:var(--amber);color:var(--ink);}
   .wp-brk-main{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;flex:1;background:transparent;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;}
@@ -4177,7 +4185,8 @@ function wpValidCellKey(k){
   if(typeof k !== "string" || !k) return null;
   const parts = k.split(":");
   if(parts.length !== 2) return null;
-  return ((WP_TIME_ROWS.some(t=>t[0]===parts[0]) || parts[0]===WP_ANY) && WP_DAYS.some(d=>d[0]===parts[1])) ? k : null;
+  // v360: the lunch row is a real slot on a day with no break (Warrington)
+  return ((WP_TIME_ROWS.some(t=>t[0]===parts[0]) || parts[0]===WP_ANY || parts[0]===WP_BREAK_ROW) && WP_DAYS.some(d=>d[0]===parts[1])) ? k : null;
 }
 // The week's exception map, created lazily (an untouched week keeps no field at all until
 // something is actually excepted).
@@ -4756,7 +4765,7 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
   const rawPlacements = plan.placements || {};
   Object.keys(rawPlacements).forEach(key=>{
     const [time,day] = key.split(":");
-    if(validDays.has(day) && (validTimes.has(time) || time === WP_ANY)) cleanPlacements[key] = rawPlacements[key];   // v356: any job can sit in Anytime
+    if(validDays.has(day) && (validTimes.has(time) || time === WP_ANY || time === WP_BREAK_ROW)) cleanPlacements[key] = rawPlacements[key];   // v356: any job can sit in Anytime
   });
 
   const norm = {
@@ -5653,6 +5662,8 @@ function wpCleanBreaks(raw){
     Object.keys(raw).forEach(d=>{ const v = raw[d]; if(WP_DAYS.some(x=>x[0]===d) && (v === "skip" || v === "on" || WP_BREAK_TIMES.includes(v))) out[d] = v; });
   return out;
 }
+// v360: is the lunch break on this day? (on = the row is the break and takes no jobs)
+function wpBreakOn(dk){ const t = wpBreakTimeOf(dk); return !!t && t !== "skip"; }
 const wpBreakUsual = (dk) => ["mon","tue","wed","thu","fri"].includes(dk) && wpLocationOf(dk) === "home";
 // "11:30", "skip", or "" (no break that day)
 function wpBreakTimeOf(dk){
@@ -6918,12 +6929,16 @@ function wpCalChipHtml(e, h) {
   {
     const done = wpCalIsDone(e);
     const span = !e.allDay && e.to instanceof Date && !isNaN(e.to) && e.to > e.at ? wpCalTime(e) + "–" + wpHm(e.to) : wpCalTime(e);
+    // v360: Ash — "why's 'review' showing on the same line as the time? … move it down so we can
+    // see more of the text". The title leads and wraps; the time sits under it, quieter, as "9am – 1pm".
+    const nice = (d)=>d instanceof Date && !isNaN(d) ? wpShortHour(d.getHours() + d.getMinutes() / 60, false) + (d.getHours() < 12 ? "am" : "pm") : "";
+    const when = e.allDay ? "All day" : (e.to instanceof Date && e.to > e.at ? nice(e.at) + " – " + nice(e.to) : nice(e.at));
     const tick = e.id && !e.allDay
       ? `<button type="button" class="wp-appt-tick" aria-pressed="${done}" title="${done ? "Not done after all" : "Done"}" aria-label="${done ? "Untick" : "Tick off"} ${wpEsc(e.title)}" onclick="wpCalToggleDone(event,'${wpEsc(e.id)}')"><svg class="ic"><use href="#ic-check"/></svg></button>`
       : `<svg class="ic"><use href="#ic-calendar"/></svg>`;
     return `<span class="wp-appt${done ? " wp-appt-done" : ""}${h > 1 ? " wp-appt-tall" : ""}" title="${wpEsc(e.title)}, ${wpEsc(span)} — from your calendar" style="height:${Math.max(1, h) * WP_HALF_PX - 4}px"
-      >${tick}<span class="wp-appt-t">${wpEsc(span)}</span
-      ><span class="wp-appt-n">${wpEsc(e.title)}</span></span>`;
+      >${tick}<span class="wp-appt-body"><span class="wp-appt-n">${wpEsc(e.title)}</span
+      ><span class="wp-appt-t">${wpEsc(when || span)}</span></span></span>`;
   }
 }
 function wpCalLooseHtml(dayKey) {
@@ -7205,7 +7220,7 @@ function renderWeeklyPlan(){
       const fullAttr = (halves && used >= halves && !fl.spill) ? ` data-full="1"` : "";
       // v327: the lunch row takes no jobs and has no notes: it is the break, and whatever clashes with it
       if(rk === WP_BREAK_ROW)
-        return `<td class="wp-daycell wp-brkcell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${wpHolOfDay(dk)?" data-hol=\"1\"":""}${wpBlockCovers(dk, rk)?" data-blk=\"1\"":""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}</div></td>`;
+        return `<td class="wp-daycell wp-brkcell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${wpHolOfDay(dk)?" data-hol=\"1\"":""}${wpBlockCovers(dk, rk)?" data-blk=\"1\"":""}${wpBreakOn(dk)?"":" data-nobrk=\"1\""} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${pad}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}</div>${wpBreakOn(dk) ? "" : quickAdd}</td>`;
       // v328: the 3 – 5 block says what it is for, faintly, while nothing is in it on a Home weekday
       const hint = (rk === "3-5" && !chips && !txt && typeof wpBreakUsual === "function" && wpBreakUsual(dk)) ? `<span class="wp-catchup" aria-hidden="true">Catch-up</span>` : "";
       return `<td class="wp-daycell" data-cell="${key}"${dk===todayKey?" data-today=\"1\"":""}${wpHolOfDay(dk)?" data-hol=\"1\"":""}${wpBlockCovers(dk, rk)?" data-blk=\"1\"":""}${fullAttr} ondragover="wpCellDragOver(event)" ondragleave="wpCellDragLeave(event)" ondrop="wpCellDrop(event,'${rk}','${dk}')"><div class="wp-cellwrap${timed}">${hint}${pad}${appts}${chips?`<div class="wp-cellchips${chipsStyle}">${chips}</div>`:""}<textarea data-tb="${key}" onblur="wpSaveSection('timeBlocks')">${wpEsc(txt)}</textarea></div>${(fill || (twoProj && !fold)) ? `<div class="wp-cell-tags">${fill}${fold ? "" : twoProj}</div>` : ""}${quickAdd}</td>`;
@@ -9786,7 +9801,7 @@ async function wpPlaceRefAt(ref, time, day){
   }
   // remember a recurring/training task's slot on the shared default so the recurrence
   // editor and next weeks know "the same time each day"
-  if(wpIsDefaultsSource(source) && item && item.time !== time && time !== WP_ANY){
+  if(wpIsDefaultsSource(source) && item && item.time !== time && time !== WP_ANY && time !== WP_BREAK_ROW){
     item.time = time;
     if(source==="training") await wpSaveTraining(); else await wpSaveDefaults();
   }
@@ -10109,8 +10124,20 @@ async function wpCellDrop(ev, time, day){
   if(!ref) return;
   // v328.9: the lunch break moves to the time it is dropped on; nothing else can go in the lunch row
   if(/^brk:/.test(ref)) return wpBreakDrop(ev, time, day, ref);
-  if(time === WP_BREAK_ROW) return;
+  // v360: Ash — "When I'm in Warrington it gets rid of the lunch … it should turn the block the
+  // same colour as the others and allow me to add a task in there". On a day with no break the
+  // 11.30 – 12.30 row takes jobs like any block; on a day with one it is still the break.
+  if(time === WP_BREAK_ROW && wpBreakOn(day)) return;
   const to = time + ":" + day;
+  // a project step's time lives on its board, whose slots are the five blocks
+  if(time === WP_BREAK_ROW && /^pblock:/.test(ref)){ wpToast("A project's steps can't go in the lunch hour. Put them in 9 – 11.30 or 12.30 – 3."); return; }
+  if(time === WP_BREAK_ROW){ const it = wpResolveRef(ref); if(it && it.derived){ wpToast("A project step can't go in the lunch hour. Put it in 9 – 11.30 or 12.30 – 3."); return; } }
+  // a repeating job has a time pattern, so it goes into the lunch hour for this week only
+  if(time === WP_BREAK_ROW && wpIsScheduledRef(ref)){
+    if(!from || from === to) return;
+    await wpMoveThisWeek(ref, from, to);
+    return;
+  }
   // v319: the half hour it was let go on — read now, before anything redraws
   const half = wpHalfAt(ev, to);
   // v305: a whole project block — every step in it moves
