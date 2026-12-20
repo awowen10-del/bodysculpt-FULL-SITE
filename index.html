@@ -2331,10 +2331,20 @@
   /* v328: hour lines whisper, the lines between blocks speak — the day reads as its five parts */
   table.wp-grid tbody td{border-top-color:rgba(var(--ink-faint-rgb),.30);}
   /* v356: fainter still — the faint times down the left now say what each line is */
-  .wp-rl-hr{position:absolute;right:12px;transform:translateY(-50%);font-size:10.5px;font-weight:500;color:var(--ink-faint);opacity:.6;
+  .wp-rl-hr{position:absolute;right:12px;font-size:10.5px;line-height:1.15;font-weight:500;color:var(--ink-faint);opacity:.6;
     font-variant-numeric:tabular-nums;pointer-events:none;}
   .wp-cellwrap.wp-timed{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.28) 59px,rgba(var(--line-rgb),.28) 60px);
-    background-position:0 6px;background-repeat:no-repeat;background-size:100% calc(100% - 20px);}
+    background-position:0 2px;background-repeat:no-repeat;background-size:100% calc(100% - 2px);}
+  /* v358: one scale for the whole day — jobs start WP_GRID_TOP (2px) into their block, 30px a
+     half hour, and the block is exactly its hours tall; every time sits just under its line */
+  table.wp-grid .wp-cellwrap.wp-timed > .wp-cellchips{padding-top:2px;padding-bottom:2px;}
+  /* v358: every day heading starts at the same line, so a holiday or blocked day's label sits
+     under its date instead of pushing the date up out of line with the other days */
+  table.wp-grid th.wp-dayhead,table.wp-grid th.wp-dayhead.wp-dayhead{vertical-align:top;}
+  /* Anytime: as tall as what is in it, not a 104px band */
+  table.wp-grid tr.wp-grid-any .wp-cellwrap{min-height:40px;}
+  table.wp-grid td.wp-rowlabel{padding-top:3px;}
+  table.wp-grid td.wp-rowlabel .wp-rl b{line-height:1.15;}
   table.wp-grid textarea{font-size:12.5px;padding:6px 10px;}
   table.wp-grid textarea:focus{outline:2px solid rgba(var(--info-rgb),.5);background:var(--card);}
 
@@ -2421,7 +2431,7 @@
   .wp-appt.wp-break.wp-brk-clashing{border-left-color:var(--orange);box-shadow:inset 0 0 0 1px rgba(var(--orange-rgb),.4);}
   /* v328: the catch-up block names itself while empty */
   .wp-cellwrap{position:relative;}
-  .wp-catchup{position:absolute;left:12px;top:10px;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--ink-faint);opacity:.55;pointer-events:none;}
+  .wp-catchup{position:absolute;left:12px;top:6px;font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--ink-faint);opacity:.55;pointer-events:none;}
   /* the + to add a job here */
   .wp-cell-add{width:28px;height:28px;right:8px;bottom:8px;border-radius:50%;border:1px solid var(--line);
     background:var(--card);color:var(--ink-dim);box-shadow:var(--shadow);}
@@ -2464,6 +2474,7 @@
   table.wp-grid th.wp-dayhead{padding:12px 14px;vertical-align:middle;}
   .wp-dayhead-in,table.wp-grid.wp-cols-1 .wp-dayhead-in{align-items:center;gap:12px;}
   .wp-dh-mid{gap:4px;justify-content:center;min-height:38px;}
+  table.wp-grid th.wp-dayhead.wp-dayhead{vertical-align:top;}   /* v358: after the v-middle rule above, so every day's date sits on one line */
   .wp-dh-wd{display:flex;align-items:center;gap:0;line-height:1;}
   .wp-dh-wd i{margin-left:8px;}
   .wp-dh-prog{margin-left:10px;gap:4px;font-size:11.5px;letter-spacing:0;text-transform:none;font-weight:600;}
@@ -4320,7 +4331,12 @@ const WP_CELLORDER_MAX = 24;   // refs kept per cell (a cell never legitimately 
 // block has a length in half hours (1 = 30 min, the default, never stored). It is per week and
 // by job, like cellOrder: wpPlan.lengths = { ref: halfHours }. Moving the job keeps it; a new
 // week starts fresh. A block's size comes from WPCAL_BANDS, so the two can never disagree.
-const WP_HALF_PX = 30;   // the height of half an hour on the grid (v317: 26 → 30, roomier cards; display only)
+const WP_HALF_PX = 30;
+// v358: where half hour 0 starts inside every timed block — jobs, hour lines, drop targets, the
+// now line and the time labels all measure from here, and a block is exactly its hours tall,
+// so the whole day is one scale: 60px an hour, top to bottom. (It was 6px, plus 8px under each
+// block, which put 14px of slack at the end of every block — "a big gap between 8am and 9am".)
+const WP_GRID_TOP = 2;   // the height of half an hour on the grid (v317: 26 → 30, roomier cards; display only)
 const WP_LEN_MAX = 12;   // six hours — longer than any block
 function wpBlockHalves(slot){
   const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===slot);
@@ -4420,7 +4436,7 @@ function wpHalfAt(ev, cellKey){
   const td = document.querySelector(`td.wp-daycell[data-cell="${cellKey}"]`);
   const wrap = td && td.querySelector(".wp-cellwrap");
   if(!wrap) return -1;
-  const y = ev.clientY - wrap.getBoundingClientRect().top - 6;
+  const y = ev.clientY - wrap.getBoundingClientRect().top - WP_GRID_TOP;
   return Math.max(0, Math.min(halves - 1, Math.floor(y / WP_HALF_PX)));
 }
 function wpLenOf(ref){ const n = wpLengthsMap()[ref]; return (n > 1 && n <= WP_LEN_MAX) ? n : 1; }
@@ -5879,7 +5895,7 @@ function wpSpillLayout(){
     if(!carry) return;
     const tdBottom = td.getBoundingClientRect().bottom;
     // v328.4: the lunch row has no padding at the top, so a meeting hanging into it stops at the break
-    const want = nextTd.getBoundingClientRect().top + (nextTd.closest("tr.wp-grid-brk") ? 5 : 6) + carry * WP_HALF_PX - 4;
+    const want = nextTd.getBoundingClientRect().top + WP_GRID_TOP + carry * WP_HALF_PX - 4;
     const chips = [...box.querySelectorAll(":scope > .wp-cellchip, :scope > .wp-pblock, :scope > .wp-appt")];
     const cross = chips.find(c=>{ const r = c.getBoundingClientRect(); return r.top < tdBottom && r.bottom > tdBottom; }) || chips[chips.length-1];
     if(cross){
@@ -6642,10 +6658,10 @@ function wpRowLabelHtml(rk, rlbl){
   if(rk === WP_BREAK_ROW) return `<span class="wp-rl wp-rl-brk" title="Lunch + Neli walk, 11.30 to 12.30"><b>${at(b[1])}</b><span>Lunch</span></span>`;
   // v356: Ash — "very faint hours on the left … 7am would show just next to 'send message to
   // nutraprep'". One faint time beside each hour line inside the block, at the line's own
-  // height (a line every 2 × WP_HALF_PX, the first 6px down — the .wp-timed background).
+  // height (a line every 2 × WP_HALF_PX from WP_GRID_TOP — the .wp-timed background), just under it like the block's own time.
   const marks = [];
   for(let k = 1; b[1] + k < b[2]; k++)
-    marks.push(`<span class="wp-rl-hr" style="top:${6 + k * 2 * WP_HALF_PX}px" aria-hidden="true">${at(b[1] + k)}</span>`);
+    marks.push(`<span class="wp-rl-hr" style="top:${WP_GRID_TOP + 1 + k * 2 * WP_HALF_PX}px" aria-hidden="true">${at(b[1] + k)}</span>`);
   return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${at(b[1])}</b></span>${marks.join("")}`;
   if(rk === WP_BREAK_ROW) return `<span class="wp-rl" title="Lunch + Neli walk, ${wpHourLabel(b[1])} to ${wpHourLabel(b[2])}"><b>Lunch</b><span>11.30 – 12.30</span></span>`;
   return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpHourLabel(b[1])}</b><span>to ${wpHourLabel(b[2])}</span></span>`;
@@ -6681,7 +6697,7 @@ function wpNowLine(){
   const td = document.querySelector(`td.wp-daycell[data-cell="${band[0]}:${dk}"]`);
   if(!td || typeof td.querySelector !== "function" || typeof document.createElement !== "function") return;
   const wrap = td.querySelector(".wp-cellwrap");
-  const top = (wrap ? wrap.offsetTop : 0) + 6 + (h - band[1]) * 2 * WP_HALF_PX;
+  const top = (wrap ? wrap.offsetTop : 0) + WP_GRID_TOP + (h - band[1]) * 2 * WP_HALF_PX;
   const line = document.createElement("div");
   line.className = "wp-nowline"; line.style.top = Math.round(top) + "px"; line.setAttribute("aria-hidden", "true");
   td.appendChild(line);
@@ -7164,7 +7180,7 @@ function renderWeeklyPlan(){
       // v310: in the 1-day view an empty slot shrinks to one line instead of holding its hours
       const emptySlot = wpDayCount === 1 && !units.length && !revJob && !hasAppts && !txt.trim() && !fl.carryIn;
       // v328.1: the lunch row is exactly its hour; the break fills it edge to edge
-      const timed = emptySlot ? ` wp-slot-empty` : halves ? ` wp-timed" style="min-height:${halves * WP_HALF_PX + (rk === WP_BREAK_ROW ? 6 : 14)}px` : "";
+      const timed = emptySlot ? ` wp-slot-empty` : halves ? ` wp-timed" style="min-height:${halves * WP_HALF_PX}px` : "";
       // v306: the room at the top taken by a job running on from the block above, and a block
       // whose jobs run on lets them hang down into the next one rather than growing its row
       const pad = halves ? `<div class="wp-spillpad" data-carry="${fl.carryIn}"></div>` : "";
