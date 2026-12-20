@@ -2159,6 +2159,8 @@
   .wp-lists-body{display:none;padding:4px 16px 16px;border-top:1px solid var(--line);background:var(--navy);}
   .wp-lists.open .wp-lists-body{display:flex;flex-direction:column;gap:16px;padding-top:16px;}
   .wp-lists-body > .wp-box{margin-bottom:0;}
+  /* v354.4: a box on its own row stays full width when folded (align-self:start is for the side-by-side pair) */
+  .wp-lists-body > .wp-box.wp-folded{align-self:stretch;}
   .wp-notes-row{margin-bottom:16px;}
   .wp-notes-row .wp-notes-panel{margin-bottom:0;}
   .wp-notes-row .wp-notes-editor{min-height:110px;max-height:340px;overflow:auto;resize:vertical;}
@@ -5889,17 +5891,20 @@ async function wpBlockMoveTo(pid, fromKey, time, day){
     renderWeeklyPlan(); wpSaveSection("timeBlocks");
   }
 }
-// The ✕ on a block: every step in it comes off the week. They stay on their boards, keep
-// their due dates (a dated one lands back in Anytime on its day), and Undo puts them back.
+// The ✕ on a block: every step in it comes off the calendar and goes back to its project.
+// v354.3: Ash — "it says I've done it but it doesn't disappear anywhere. It should just go back
+// on the projects without a date." A dated step used to keep its due date, and the date alone
+// put it straight back in Anytime on that day. Now the ✕ clears the date too; Undo puts the
+// date, day and slot back.
 async function wpBlockRemove(cellKey, pid){
   const steps = wpBlockSteps(pid, cellKey).map(x=>wpStepFor(x.it)).filter(Boolean);
   if(!steps.length) return;
-  const was = steps.map(f=>({ f, at: { week: f.step.week, day: f.step.day, slot: f.step.slot } }));
+  const was = steps.map(f=>({ f, at: Object.assign({ week: f.step.week, day: f.step.day, slot: f.step.slot }, f.step.due ? { due: f.step.due } : {}) }));
   let ok = true;
-  for(const f of steps) ok = (await wpStepLinkWrite(f.project, f.step, { week:"" })) && ok;
+  for(const f of steps) ok = (await wpStepLinkWrite(f.project, f.step, f.step.due ? { week:"", due:"" } : { week:"" })) && ok;
   if(!ok) return;
   const name = (steps[0].project && steps[0].project.name) || "Project";
-  wpToastUndo(steps.length + (steps.length === 1 ? " step" : " steps") + ' from "' + String(name).slice(0, 30) + '" taken off this week', async ()=>{
+  wpToastUndo(steps.length + (steps.length === 1 ? " step" : " steps") + ' from "' + String(name).slice(0, 30) + '" back on the project, no date', async ()=>{
     for(const w of was) await wpStepLinkWrite(w.f.project, w.f.step, w.at);
   });
 }
@@ -8879,10 +8884,11 @@ async function wpStepMoveTo(item, time, day){
 // the ✕ on a pulled (undated) step: off this week, still on its board, with the way back
 async function wpStepTakeOff(item){
   const f = wpStepFor(item);
-  if(!f || f.step.due) return;        // a dated step is here because of its date — drag it instead
-  const was = { week: f.step.week, day: f.step.day, slot: f.step.slot };
-  if(await wpStepLinkWrite(f.project, f.step, { week:"" })){
-    wpToastUndo('"' + String(f.step.title||"Step").slice(0, 40) + '" taken off this week', ()=>wpStepLinkWrite(f.project, f.step, was));
+  if(!f) return;
+  // v354.3: a dated step comes off too — its date goes with it (else the date puts it straight back)
+  const was = Object.assign({ week: f.step.week, day: f.step.day, slot: f.step.slot }, f.step.due ? { due: f.step.due } : {});
+  if(await wpStepLinkWrite(f.project, f.step, f.step.due ? { week:"", due:"" } : { week:"" })){
+    wpToastUndo('"' + String(f.step.title||"Step").slice(0, 40) + '" ' + (was.due ? "back on the project, no date" : "taken off this week"), ()=>wpStepLinkWrite(f.project, f.step, was));
   }
 }
 /* v268: MOVE IT FROM ITS PANEL. Ash: "I should be able to move it here. A simple Move:
