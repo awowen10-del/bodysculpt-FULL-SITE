@@ -47,7 +47,11 @@ const ev = () => ({ preventDefault() {}, currentTarget: { classList: { remove() 
   assert.ok(g.includes('<span class="wp-rl-hr" style="top:66px" aria-hidden="true">7am</span>'), "7am beside the first line of 6 – 9");
   assert.ok(g.includes('<span class="wp-rl-hr" style="top:126px" aria-hidden="true">8am</span>'), "8am beside the second");
   assert.ok(!g.includes('aria-hidden="true">9am</span>'), "no mark at the block's own end");
-  assert.ok(g.includes('aria-hidden="true">1.30</span>') && g.includes('aria-hidden="true">2.30</span>'), "12.30 – 3 marks its lines at 1.30 and 2.30");
+  assert.ok(g.includes('aria-hidden="true">1.30pm</span>') && g.includes('aria-hidden="true">2.30pm</span>'), "12.30 – 3 marks its lines at 1.30 and 2.30");
+
+  // v357: just the start time, am/pm on the half hours too
+  assert.ok(g.includes("<b>11.30am</b>") && g.includes("<b>12.30pm</b>") && g.includes("<b>3pm</b>"), "start times only, with am/pm");
+  assert.ok(!/<span>to \d/.test(g), "no 'to …' line");
 
   console.log("v356-anything-in-anytime.test: all assertions passed");
 })().catch((e) => { console.error(e); process.exit(1); });

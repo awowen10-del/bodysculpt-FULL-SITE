@@ -6636,14 +6636,17 @@ function wpShortHour(h, suffix){
 function wpRowLabelHtml(rk, rlbl){
   const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===rk);
   if(!b) return `<span class="wp-rl wp-rl-plain">${wpEsc(rlbl)}</span>`;
-  if(rk === WP_BREAK_ROW) return `<span class="wp-rl wp-rl-brk" title="Lunch + Neli walk, 11.30 to 12.30"><b>${wpShortHour(b[1], true)}</b><span>Lunch</span></span>`;
+  // v357: Ash — "Just the time that block starts … 9am, 11.30am, 12.30pm, 3pm". No "to …" line,
+  // and am/pm on the half hours too.
+  const at = (h)=>wpShortHour(h, false) + (Math.floor(h) < 12 ? "am" : "pm");
+  if(rk === WP_BREAK_ROW) return `<span class="wp-rl wp-rl-brk" title="Lunch + Neli walk, 11.30 to 12.30"><b>${at(b[1])}</b><span>Lunch</span></span>`;
   // v356: Ash — "very faint hours on the left … 7am would show just next to 'send message to
   // nutraprep'". One faint time beside each hour line inside the block, at the line's own
   // height (a line every 2 × WP_HALF_PX, the first 6px down — the .wp-timed background).
   const marks = [];
   for(let k = 1; b[1] + k < b[2]; k++)
-    marks.push(`<span class="wp-rl-hr" style="top:${6 + k * 2 * WP_HALF_PX}px" aria-hidden="true">${wpShortHour(b[1] + k, true)}</span>`);
-  return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpShortHour(b[1], true)}</b><span>to ${wpShortHour(b[2], false)}</span></span>${marks.join("")}`;
+    marks.push(`<span class="wp-rl-hr" style="top:${6 + k * 2 * WP_HALF_PX}px" aria-hidden="true">${at(b[1] + k)}</span>`);
+  return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${at(b[1])}</b></span>${marks.join("")}`;
   if(rk === WP_BREAK_ROW) return `<span class="wp-rl" title="Lunch + Neli walk, ${wpHourLabel(b[1])} to ${wpHourLabel(b[2])}"><b>Lunch</b><span>11.30 – 12.30</span></span>`;
   return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpHourLabel(b[1])}</b><span>to ${wpHourLabel(b[2])}</span></span>`;
 }
