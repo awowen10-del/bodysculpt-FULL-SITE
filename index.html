@@ -4806,6 +4806,8 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
     breaks: wpCleanBreaks(plan.breaks),
     // v355: time blocked out on a day this week, { day: { from:"HH:MM", to:"HH:MM", label } }. Per week, never seeded.
     blocked: wpCleanBlocked(plan.blocked),
+    // v361: where the end-of-week review sits this week, { day, slot } — null = Sunday 6am
+    reviewAt: wpCleanReviewAt(plan.reviewAt),
     // v308: a colour per job this week, { ref: "peach" | … | "" }
     colors: wpCleanColors(plan.colors),
     carryItems: Array.isArray(plan.carryItems) ? plan.carryItems.filter(x=>x&&x.title&&(x.source==="project"||x.source==="buffer")).map(x=>({id:x.id||wpUid(),title:String(x.title),source:x.source})) : [],
@@ -6842,6 +6844,7 @@ function wpCalBandOf(d) {
 
 async function wpCalLoad() {
   wpCalNote = "";
+  wpCalReviewEv = null;   // v361: re-found from this week's events below
   const monday = NAV_WEEKS[navIdx];
   if (!monday || !wpCalClientId) { wpCalEvents = null; return; }
   if (!wpCalReady()) {
@@ -6863,8 +6866,12 @@ async function wpCalLoad() {
         dayKey: WP_DAYS[(at.getDay() + 6) % 7][0],
         band: allDay ? "" : wpCalBandOf(at),
         link: e.htmlLink || "",
+        isReview: !!(e.extendedProperties && e.extendedProperties.private && e.extendedProperties.private.bsReview === "1"),
       };
     });
+    // v361: the review's own event is the review job, not a meeting — remember it, don't draw it
+    wpCalReviewEv = wpCalEvents.find((x) => x.isReview && !x.allDay) || null;
+    wpCalEvents = wpCalEvents.filter((x) => !x.isReview);
   } catch (e) {
     wpCalEvents = null;
     wpCalNote = "error";
@@ -7154,7 +7161,7 @@ function renderWeeklyPlan(){
       // achieved in a day" — a Done fold hid exactly that, so it is gone.
       const fold = wpDayCount === 1 && rk !== "notes";   // the 1-day view: "2 projects" by the time
       // v318: the end-of-week review is a job on Sunday 6 – 9, first in the block — it opens the review
-      const revJob = key === WP_REVIEW_CELL ? wpReviewJobHtml() : "";
+      const revJob = key === wpReviewCell() ? wpReviewJobHtml() : "";
       // v319: the room left above a job that starts part-way down is a spacer, one half hour a step
       // v325: a calendar meeting sits at its own time in the block, and the jobs flow round it
       const calU = (rk === "notes" || !wpBlockHalves(rk)) ? [] : wpCalUnits(dk, rk);
@@ -7568,7 +7575,7 @@ const WP_SECTION_FIELDS = {
   // section that writes it — project/buffer/carry saves leave the stored field alone).
   // v84: this week's location overrides ride the same grid save (they live in the header of
   // that grid); the DEFAULT pattern has its own key and never travels on a week's plan.
-  timeBlocks: ["timeBlocks","placements","recurringDone","trainingDone","exceptions","locations","cellOrder","starts","lengths","hidden","colors","calDone","breaks","blocked"],
+  timeBlocks: ["timeBlocks","placements","recurringDone","trainingDone","exceptions","locations","cellOrder","starts","lengths","hidden","colors","calDone","breaks","blocked","reviewAt"],
   review: ["review","reviewChecklist"],   // v78: the ritual checklist saves on the review path
   carry: ["carryItems","projectItems","bufferItems","placements"]
 };
@@ -8276,21 +8283,91 @@ function wpEowFinishBodyHtml(){
 // 6 – 9 block, but it is the REVIEW, not a stored task: nothing goes into placements, so it
 // cannot be dragged, deleted or carried, and its tick is the review's own — green once every
 // step of the close-out is done. Clicking it opens the review popup.
-const WP_REVIEW_CELL = "6-9:sun";
+const WP_REVIEW_CELL = "6-9:sun";   // where it sits until it is moved
+/* v361: MOVE THE REVIEW. Ash: "I should be able to adjust that sunday review job and move it to
+   another day or change the time if I wanted and that move on the calendar." Drag it to any
+   block of the week. The week remembers where (wpPlan.reviewAt = { day, slot }), and the same
+   drag makes or moves ONE event in his Google Calendar, an hour from the block's start, tagged
+   (bsReview) so this page knows it is the review and does not draw it twice. If that event is
+   moved in Google, the job follows it here. Nothing is ever sent unless he moves it. */
+const WP_REVIEW_MIN = 60;
+let wpCalReviewEv = null;   // the review's own Google event for the week on screen, if there is one
+function wpReviewCell(){
+  if(wpCalReviewEv && wpCalReviewEv.band && wpCalReviewEv.band !== WP_BREAK_ROW) return wpCalReviewEv.band + ":" + wpCalReviewEv.dayKey;
+  const r = wpPlan && wpPlan.reviewAt;
+  return (r && wpValidCellKey(r.slot + ":" + r.day) && r.slot !== WP_ANY && r.slot !== "notes" && r.slot !== WP_BREAK_ROW) ? r.slot + ":" + r.day : WP_REVIEW_CELL;
+}
+function wpCleanReviewAt(raw){
+  if(!raw || typeof raw !== "object") return null;
+  const ok = WP_TIME_ROWS.some(t=>t[0]===raw.slot && t[0]!=="notes") && WP_DAYS.some(d=>d[0]===raw.day);
+  return ok ? { day: raw.day, slot: raw.slot } : null;
+}
+function wpReviewDragStart(ev){
+  ev.stopPropagation();
+  wpDragRef = "review:job"; wpDragFrom = wpReviewCell();
+  try{ ev.dataTransfer.setData("text/plain", wpDragRef); ev.dataTransfer.effectAllowed = "move"; }catch(e){}
+  wpStartAutoScroll();
+}
+async function wpReviewMoveTo(slot, day){
+  if(!wpPlan || !WP_TIME_ROWS.some(t=>t[0]===slot && t[0]!=="notes") || !WP_DAYS.some(d=>d[0]===day)) {
+    wpToast("The review goes in one of the time blocks.");
+    return;
+  }
+  const was = wpReviewCell();
+  if(was === slot + ":" + day) return;
+  wpSyncFromDom();
+  wpPlan.reviewAt = { day, slot };
+  // what Google said a moment ago is now out of date: the page's own move leads until it is written
+  if(wpCalReviewEv){ wpCalReviewEv = Object.assign({}, wpCalReviewEv, { band: slot, dayKey: day }); }
+  renderWeeklyPlan();
+  await wpSaveSection("timeBlocks");
+  const synced = await wpReviewToGoogle(slot, day);
+  const band = (WPCAL_BANDS.find(b=>b[0]===slot) || [])[1];
+  const when = wpDayLabel(day) + " " + (band != null ? wpShortHour(band, false) + (band < 12 ? "am" : "pm") : "");
+  wpToastUndo("Review moved to " + when + (synced === true ? ", and in your Google Calendar" : synced === "off" ? ". Connect Google on the Daily page to move it there too" : ". Your Google Calendar didn't update: try the move again"), async ()=>{
+    const [ps, pd] = String(was).split(":");
+    await wpReviewMoveTo(ps, pd);
+  });
+}
+// Make or move the review's one event. true = done, "off" = Google not connected, false = failed.
+async function wpReviewToGoogle(slot, day){
+  try{
+    if(!wpCalClientId || !(wpCalReady() || (await wpCalAuthSilent().then(()=>wpCalReady(), ()=>false)))) return "off";
+    wpCalToken = wpCalLoadToken();
+    const band = WPCAL_BANDS.find(b=>b[0]===slot);
+    if(!band || !wpWeekEnding) return false;
+    const ymd = wpDateOfDay(wpWeekEnding, day);
+    const start = new Date(ymd + "T00:00:00");
+    start.setMinutes(Math.round(band[1] * 60));
+    const end = new Date(start.getTime() + WP_REVIEW_MIN * 60000);
+    const body = { start:{ dateTime: start.toISOString() }, end:{ dateTime: end.toISOString() } };
+    const id = wpCalReviewEv && wpCalReviewEv.id;
+    const url = WPCAL_BASE + "calendars/primary/events" + (id ? "/" + encodeURIComponent(id) : "");
+    if(!id) Object.assign(body, { summary:"End-of-week review",
+      description:"Your end-of-week review, from the Bodysculpt dashboard. Move it there (or here) and the other follows.",
+      extendedProperties:{ private:{ bsReview:"1", bsWeek: wpWeekEnding } } });
+    const res = await fetch(url, { method: id ? "PATCH" : "POST",
+      headers:{ Authorization:"Bearer " + wpCalToken.token, "Content-Type":"application/json" }, body: JSON.stringify(body) });
+    if(!res.ok) return false;
+    const e = await res.json();
+    wpCalReviewEv = { id: String(e.id||""), band: slot, dayKey: day };
+    return true;
+  }catch(e){ return false; }
+}
 function wpReviewDone(){
   const rc = (wpPlan && wpPlan.reviewChecklist) || {};
   return WP_REVIEW_CHECKLIST.filter(it=>rc[it.id]).length;
 }
 function wpReviewJobHtml(){
   const done = wpReviewDone(), n = WP_REVIEW_CHECKLIST.length, all = done === n;
-  return `<button type="button" class="wp-revjob${all ? " wp-done" : ""}" title="Open the end-of-week review"
-    onclick="wpEowOpen()"><span class="wp-revjob-tick${all ? " on" : ""}" aria-hidden="true"></span><span class="wp-revjob-t">End-of-week review</span><span class="wp-revjob-n">${done}/${n}</span></button>`;
+  return `<button type="button" class="wp-revjob${all ? " wp-done" : ""}" title="Open the end-of-week review. Drag it to move it (your Google Calendar moves too)"
+    draggable="true" ondragstart="wpReviewDragStart(event)" ondragend="wpDragEnd(event)" onclick="wpEowOpen()"><span class="wp-revjob-tick${all ? " on" : ""}" aria-hidden="true"></span><span class="wp-revjob-t">End-of-week review</span><span class="wp-revjob-n">${done}/${n}</span></button>`;
 }
 function wpDayTallyWithReview(placements, dk){
   const t = wpDayTally(placements, dk);
   // v323: a meeting from the calendar is one thing to do that day, ticked like any job
   wpCalJobs(dk).forEach(e=>{ t.n++; if(wpCalIsDone(e)) t.d++; });
-  if(dk === WP_REVIEW_CELL.split(":")[1]){ t.n++; if(wpReviewDone() === WP_REVIEW_CHECKLIST.length) t.d++; }
+  if(dk === wpReviewCell().split(":")[1]){ t.n++; if(wpReviewDone() === WP_REVIEW_CHECKLIST.length) t.d++; }
   return t;
 }
 // The review on its own, as plain text — the same words Copy week uses for this part.
@@ -10124,6 +10201,7 @@ async function wpCellDrop(ev, time, day){
   if(!ref) return;
   // v328.9: the lunch break moves to the time it is dropped on; nothing else can go in the lunch row
   if(/^brk:/.test(ref)) return wpBreakDrop(ev, time, day, ref);
+  if(ref === "review:job") return wpReviewMoveTo(time, day);   // v361
   // v360: Ash — "When I'm in Warrington it gets rid of the lunch … it should turn the block the
   // same colour as the others and allow me to add a task in there". On a day with no break the
   // 11.30 – 12.30 row takes jobs like any block; on a day with one it is still the break.

@@ -1459,6 +1459,13 @@ export default async (req) => {
       }
       // v327: the lunch + Neli break, moved or skipped for one day this week —
       // { day: "HH:MM" | "skip" }. Not stored = the usual 11:30 on a Home weekday.
+      // v361: where the end-of-week review sits this week — { day, slot } or null (Sunday 6am)
+      if ("reviewAt" in incoming) {
+        const v = incoming.reviewAt;
+        const SL = ["6-9", "10-12", "1-3", "3-5", "5-8"];
+        incoming.reviewAt = (v && typeof v === "object" && !Array.isArray(v) && VALID_DAY_KEYS.includes(v.day) && SL.includes(v.slot))
+          ? { day: v.day, slot: v.slot } : null;
+      }
       if ("breaks" in incoming) {
         const raw = incoming.breaks;
         const clean = {};
