@@ -95,10 +95,10 @@ const stepOf = (projects, id) => projects[0].steps.find((s) => s.id === id);
     const row = ag.cells["any:thu"].find((r) => r.title === "Turn the 6-week challenge ads back on");
     assert.deepStrictEqual(row.tgt, { p: "p1", s: "s_ads" }, "the agenda row carries projectId + stepId for the daily page");
 
-    // a week with no steps in it has no Anytime row at all — it looks as it always did
+    // v355 retired "no steps, no Anytime row": Ash asked for it back, always drawn
     const b2 = await boot({ projects: [PROJECT()], plans: { [AFTER]: emptyWeek(AFTER) } });
     await b2.ctx.loadWeeklyPlan(AFTER);
-    assert.ok(!/wp-grid-any/.test(b2.ctx.document.getElementById("wpBody").innerHTML), "no steps, no Anytime row");
+    assert.ok(/wp-grid-any/.test(b2.ctx.document.getElementById("wpBody").innerHTML), "an empty week still has its Anytime row (v355)");
   }
 
   /* =====================================================================

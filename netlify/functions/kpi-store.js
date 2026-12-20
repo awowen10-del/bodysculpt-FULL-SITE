@@ -1470,6 +1470,24 @@ export default async (req) => {
         }
         incoming.breaks = clean;
       }
+      // v355: time blocked out on a day this week — { day: { from:"HH:MM", to:"HH:MM", label } },
+      // half hours from 06:00 to 20:00, from before to, label trimmed to 40. Per week only.
+      if ("blocked" in incoming) {
+        const raw = incoming.blocked;
+        const clean = {};
+        const T = /^(0[6-9]|1[0-9]|20):(00|30)$/;
+        const hm = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+        if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+          for (const d of Object.keys(raw)) {
+            const v = raw[d];
+            if (!VALID_DAY_KEYS.includes(d) || !v || typeof v !== "object" || Array.isArray(v)) continue;
+            if (typeof v.from !== "string" || typeof v.to !== "string" || !T.test(v.from) || !T.test(v.to)) continue;
+            if (hm(v.from) >= hm(v.to) || hm(v.to) > 20 * 60) continue;
+            clean[d] = { from: v.from, to: v.to, label: String(v.label || "").replace(/\s+/g, " ").trim().slice(0, 40) };
+          }
+        }
+        incoming.blocked = clean;
+      }
       // v308: a colour per job this week — { ref: one of six pastel names, or "" for none }
       if ("colors" in incoming) {
         const REF_RE = /^(?:(?:project|buffer|recurring|training):[A-Za-z0-9_-]{1,40}|pblock:[A-Za-z0-9_-]{1,40})$/;
