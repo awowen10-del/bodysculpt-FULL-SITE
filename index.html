@@ -5922,8 +5922,21 @@ function wpSpillLayout(){
     const carry = Number(pad.dataset.carry) || 0;
     if(!carry) return;
     const tdBottom = td.getBoundingClientRect().bottom;
-    // v328.4: the lunch row has no padding at the top, so a meeting hanging into it stops at the break
-    const want = nextTd.getBoundingClientRect().top + WP_GRID_TOP + carry * WP_HALF_PX - 4;
+    // v362: Ash — "The Show Dan GHL is showing as an hour, so why isn't it sitting flush". A
+    // 9am – 1pm meeting hung 1.5 hours into the one-hour lunch row, which stretched that row
+    // to 90px on every day. What hangs on past a whole block now fills that block and carries
+    // on into the next, so every row keeps its own hours and the meeting ends at 1pm.
+    let rest = carry, endTd = nextTd, endPad = pad, band = n;
+    for(let guard = 0; guard < 6 && band && rest > band.halves; guard++){
+      endPad.style.height = (band.halves * WP_HALF_PX) + "px";
+      const after = wpNextBand(band.slot);
+      const afterTd = after && document.querySelector(`td[data-cell="${after.slot}:${dk}"]`);
+      const afterPad = afterTd && afterTd.querySelector(".wp-spillpad");
+      if(!afterPad){ rest = band.halves; break; }
+      rest = Math.max(0, rest - band.halves - after.gap);
+      endTd = afterTd; endPad = afterPad; band = after;
+    }
+    const want = endTd.getBoundingClientRect().top + WP_GRID_TOP + rest * WP_HALF_PX - 4;
     const chips = [...box.querySelectorAll(":scope > .wp-cellchip, :scope > .wp-pblock, :scope > .wp-appt")];
     const cross = chips.find(c=>{ const r = c.getBoundingClientRect(); return r.top < tdBottom && r.bottom > tdBottom; }) || chips[chips.length-1];
     if(cross){
@@ -5931,7 +5944,7 @@ function wpSpillLayout(){
       const h = cross.getBoundingClientRect().height + (want - last);
       if(h > 0) cross.style.height = Math.round(h) + "px";
     }
-    pad.style.height = (carry * WP_HALF_PX) + "px";
+    endPad.style.height = (rest * WP_HALF_PX) + "px";
   });
   // v307.1: Ash: "I'm trying to drag the coaching block down to the bottom of that block to cover
   // 5-8." A row is as tall as its busiest day, so a block whose jobs take all of its hours is
