@@ -2330,7 +2330,10 @@
   /* faint hour lines inside a timed block — every hour is two half hours of WP_HALF_PX (30px) */
   /* v328: hour lines whisper, the lines between blocks speak — the day reads as its five parts */
   table.wp-grid tbody td{border-top-color:rgba(var(--ink-faint-rgb),.30);}
-  .wp-cellwrap.wp-timed{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.45) 59px,rgba(var(--line-rgb),.45) 60px);
+  /* v356: fainter still — the faint times down the left now say what each line is */
+  .wp-rl-hr{position:absolute;right:12px;transform:translateY(-50%);font-size:10.5px;font-weight:500;color:var(--ink-faint);opacity:.6;
+    font-variant-numeric:tabular-nums;pointer-events:none;}
+  .wp-cellwrap.wp-timed{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.28) 59px,rgba(var(--line-rgb),.28) 60px);
     background-position:0 6px;background-repeat:no-repeat;background-size:100% calc(100% - 20px);}
   table.wp-grid textarea{font-size:12.5px;padding:6px 10px;}
   table.wp-grid textarea:focus{outline:2px solid rgba(var(--info-rgb),.5);background:var(--card);}
@@ -4722,7 +4725,7 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
   const rawPlacements = plan.placements || {};
   Object.keys(rawPlacements).forEach(key=>{
     const [time,day] = key.split(":");
-    if(validDays.has(day) && validTimes.has(time)) cleanPlacements[key] = rawPlacements[key];
+    if(validDays.has(day) && (validTimes.has(time) || time === WP_ANY)) cleanPlacements[key] = rawPlacements[key];   // v356: any job can sit in Anytime
   });
 
   const norm = {
@@ -6634,7 +6637,13 @@ function wpRowLabelHtml(rk, rlbl){
   const b = (typeof WPCAL_BANDS !== "undefined" ? WPCAL_BANDS : []).find(x=>x[0]===rk);
   if(!b) return `<span class="wp-rl wp-rl-plain">${wpEsc(rlbl)}</span>`;
   if(rk === WP_BREAK_ROW) return `<span class="wp-rl wp-rl-brk" title="Lunch + Neli walk, 11.30 to 12.30"><b>${wpShortHour(b[1], true)}</b><span>Lunch</span></span>`;
-  return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpShortHour(b[1], true)}</b><span>to ${wpShortHour(b[2], false)}</span></span>`;
+  // v356: Ash — "very faint hours on the left … 7am would show just next to 'send message to
+  // nutraprep'". One faint time beside each hour line inside the block, at the line's own
+  // height (a line every 2 × WP_HALF_PX, the first 6px down — the .wp-timed background).
+  const marks = [];
+  for(let k = 1; b[1] + k < b[2]; k++)
+    marks.push(`<span class="wp-rl-hr" style="top:${6 + k * 2 * WP_HALF_PX}px" aria-hidden="true">${wpShortHour(b[1] + k, true)}</span>`);
+  return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpShortHour(b[1], true)}</b><span>to ${wpShortHour(b[2], false)}</span></span>${marks.join("")}`;
   if(rk === WP_BREAK_ROW) return `<span class="wp-rl" title="Lunch + Neli walk, ${wpHourLabel(b[1])} to ${wpHourLabel(b[2])}"><b>Lunch</b><span>11.30 – 12.30</span></span>`;
   return `<span class="wp-rl" title="${wpEsc(rlbl)}"><b>${wpHourLabel(b[1])}</b><span>to ${wpHourLabel(b[2])}</span></span>`;
 }
@@ -8922,7 +8931,11 @@ function wpPersistable(field, v){
   if(field === "projectItems") return (v||[]).filter(it=>it && !it.derived);
   if(field === "placements"){
     const out = {};
-    Object.keys(v||{}).forEach(k=>{ if(k.split(":")[0] !== WP_ANY) out[k] = (v[k]||[]).filter(r=>!wpIsDerivedRef(r)); });
+    // v356: Anytime cells are saved too (hand-placed jobs only — the steps are derived, never sent)
+    Object.keys(v||{}).forEach(k=>{
+      const list = (v[k]||[]).filter(r=>!wpIsDerivedRef(r));
+      if(k.split(":")[0] !== WP_ANY || list.length) out[k] = list;
+    });
     return out;
   }
   return v;
@@ -8933,8 +8946,9 @@ function wpStepsSync(){
   wpPlan.projectItems = (wpPlan.projectItems||[]).filter(it=>!it.derived);
   wpPlan.placements = wpPlan.placements || {};
   Object.keys(wpPlan.placements).forEach(k=>{
-    if(k.split(":")[0] === WP_ANY){ delete wpPlan.placements[k]; return; }
     wpPlan.placements[k] = (wpPlan.placements[k]||[]).filter(r=>!wpIsDerivedRef(r));
+    // v356: Anytime keeps the jobs put there by hand; only the steps are re-laid each time
+    if(k.split(":")[0] === WP_ANY && !wpPlan.placements[k].length) delete wpPlan.placements[k];
   });
   wpOverdueItems = [];
   if(!wpProjects.loaded) return;
@@ -9738,7 +9752,7 @@ async function wpPlaceRefAt(ref, time, day){
   }
   // remember a recurring/training task's slot on the shared default so the recurrence
   // editor and next weeks know "the same time each day"
-  if(wpIsDefaultsSource(source) && item && item.time !== time){
+  if(wpIsDefaultsSource(source) && item && item.time !== time && time !== WP_ANY){
     item.time = time;
     if(source==="training") await wpSaveTraining(); else await wpSaveDefaults();
   }
@@ -10073,8 +10087,14 @@ async function wpCellDrop(ev, time, day){
     if(half >= 0) await wpPinAt(to, ref, half);
     return;
   }
-  // v227: only a project step goes in the Anytime row
-  if(time === WP_ANY){ const it = wpResolveRef(ref); if(!it || !it.derived) return; }
+  // v356: Ash — "when I try and move a job into it … it doesn't actually move it there." Any
+  // job can go in Anytime now. A scheduled one (recurring/training) goes there for THIS WEEK
+  // only, with no question: a repeating schedule has a time, so "anytime" can't be its pattern.
+  if(time === WP_ANY && wpIsScheduledRef(ref)){
+    if(!from || from === to) return;
+    await wpMoveThisWeek(ref, from, to);
+    return;
+  }
   // v82: moving a SCHEDULED task's chip (recurring or training — the same shared path) asks
   // whether this is a one-week exception or a real schedule change. One-off chips, and drags
   // from a card row (no origin cell), keep the v64 behaviour untouched.
