@@ -2302,6 +2302,21 @@
     font-size:11.5px;font-weight:800;letter-spacing:.02em;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   table.wp-grid td.wp-daycell[data-blk]{background-color:rgba(var(--ink-dim-rgb),.10);}
   table.wp-grid td.wp-daycell[data-hol][data-blk]{background-color:rgba(var(--amber-rgb),.12);}
+  /* v359: Ash — "why are those blocks more prominent on the off days … maybe dash out the off /
+     blocked out days … but don't make it harsh on the eyes". Same lines as a working day: the
+     block line is drawn lighter on a tint so it reads the same weight, and a fine, faint hatch
+     sits UNDER the hour lines (one cellwrap, two background layers), so nothing is hidden. */
+  table.wp-grid td.wp-daycell[data-hol],table.wp-grid td.wp-daycell[data-blk]{border-top-color:rgba(var(--ink-faint-rgb),.24);}
+  table.wp-grid td.wp-daycell[data-hol] .wp-cellwrap{background-image:repeating-linear-gradient(135deg,rgba(var(--amber-rgb),.16) 0 1.5px,transparent 1.5px 11px);}
+  table.wp-grid td.wp-daycell[data-blk] .wp-cellwrap{background-image:repeating-linear-gradient(135deg,rgba(var(--ink-dim-rgb),.14) 0 1.5px,transparent 1.5px 11px);}
+  table.wp-grid td.wp-daycell[data-hol] .wp-cellwrap.wp-timed,table.wp-grid td.wp-daycell[data-hol] .wp-cellwrap.wp-timed{
+    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.28) 59px,rgba(var(--line-rgb),.28) 60px),
+      repeating-linear-gradient(135deg,rgba(var(--amber-rgb),.16) 0 1.5px,transparent 1.5px 11px);
+    background-position:0 2px,0 0;background-repeat:no-repeat,repeat;background-size:100% calc(100% - 2px),auto;}
+  table.wp-grid td.wp-daycell[data-blk] .wp-cellwrap.wp-timed{
+    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.28) 59px,rgba(var(--line-rgb),.28) 60px),
+      repeating-linear-gradient(135deg,rgba(var(--ink-dim-rgb),.14) 0 1.5px,transparent 1.5px 11px);
+    background-position:0 2px,0 0;background-repeat:no-repeat,repeat;background-size:100% calc(100% - 2px),auto;}
   /* v355: Ash never uses the Notes row. Hidden, not removed: any text in it stays in the page and saved */
   table.wp-grid tr.wp-grid-notes{display:none;}
   .wp-blk-form{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);}
@@ -5915,7 +5930,7 @@ function wpSpillLayout(){
     // a full block has no room for its notes box; one with words in it keeps it
     const ta = td.querySelector("textarea");
     if(ta && !ta.value.trim()) ta.style.display = "none";
-    const gap = (td.getBoundingClientRect().bottom - 6) - last.getBoundingClientRect().bottom;
+    const gap = (td.getBoundingClientRect().bottom - WP_GRID_TOP) - last.getBoundingClientRect().bottom;   // v359: the v358 scale
     // an opened block keeps filling its slot, and still grows if its steps need more room
     if(gap > 1){
       const h = Math.round(last.getBoundingClientRect().height + gap) + "px";
