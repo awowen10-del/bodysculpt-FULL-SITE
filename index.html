@@ -2306,17 +2306,18 @@
      blocked out days … but don't make it harsh on the eyes". Same lines as a working day: the
      block line is drawn lighter on a tint so it reads the same weight, and a fine, faint hatch
      sits UNDER the hour lines (one cellwrap, two background layers), so nothing is hidden. */
-  table.wp-grid td.wp-daycell[data-hol],table.wp-grid td.wp-daycell[data-blk]{border-top-color:rgba(var(--ink-faint-rgb),.24);}
-  table.wp-grid td.wp-daycell[data-hol] .wp-cellwrap{background-image:repeating-linear-gradient(135deg,rgba(var(--amber-rgb),.16) 0 1.5px,transparent 1.5px 11px);}
-  table.wp-grid td.wp-daycell[data-blk] .wp-cellwrap{background-image:repeating-linear-gradient(135deg,rgba(var(--ink-dim-rgb),.14) 0 1.5px,transparent 1.5px 11px);}
-  table.wp-grid td.wp-daycell[data-hol] .wp-cellwrap.wp-timed,table.wp-grid td.wp-daycell[data-hol] .wp-cellwrap.wp-timed{
-    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.28) 59px,rgba(var(--line-rgb),.28) 60px),
-      repeating-linear-gradient(135deg,rgba(var(--amber-rgb),.16) 0 1.5px,transparent 1.5px 11px);
-    background-position:0 2px,0 0;background-repeat:no-repeat,repeat;background-size:100% calc(100% - 2px),auto;}
-  table.wp-grid td.wp-daycell[data-blk] .wp-cellwrap.wp-timed{
-    background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 59px,rgba(var(--line-rgb),.28) 59px,rgba(var(--line-rgb),.28) 60px),
-      repeating-linear-gradient(135deg,rgba(var(--ink-dim-rgb),.14) 0 1.5px,transparent 1.5px 11px);
-    background-position:0 2px,0 0;background-repeat:no-repeat,repeat;background-size:100% calc(100% - 2px),auto;}
+  /* v366: Ash — "either sit flush with the rest of the boxes … we either take everything right
+     to the edge or we don't". Blocked time and holidays are drawn as a card, inset and rounded
+     exactly like a job, sitting on the same plain cell and the same hour lines as a working day:
+     one rule for everything in the grid. The card sits under the jobs and the hour lines. */
+  table.wp-grid td.wp-daycell[data-hol],table.wp-grid td.wp-daycell[data-blk]{background-color:var(--card);}
+  table.wp-grid td.wp-daycell[data-hol]::before,table.wp-grid td.wp-daycell[data-blk]::before{content:"";position:absolute;
+    top:1.5px;bottom:3px;left:4.5px;right:5.5px;border-radius:8px;pointer-events:none;z-index:0;
+    background-color:rgba(var(--ink-dim-rgb),.07);border:1px solid rgba(var(--ink-dim-rgb),.14);
+    background-image:repeating-linear-gradient(135deg,rgba(var(--ink-dim-rgb),.13) 0 1.5px,transparent 1.5px 11px);}
+  table.wp-grid td.wp-daycell[data-hol]::before{background-color:rgba(var(--amber-rgb),.08);border-color:rgba(var(--amber-rgb),.22);
+    background-image:repeating-linear-gradient(135deg,rgba(var(--amber-rgb),.17) 0 1.5px,transparent 1.5px 11px);}
+  table.wp-grid td.wp-daycell[data-hol] > .wp-cellwrap,table.wp-grid td.wp-daycell[data-blk] > .wp-cellwrap{position:relative;z-index:1;}
   /* v355: Ash never uses the Notes row. Hidden, not removed: any text in it stays in the page and saved */
   table.wp-grid tr.wp-grid-notes{display:none;}
   .wp-blk-form{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);}
@@ -4447,7 +4448,10 @@ function wpCellLayout(units, cellKey, before, busy){
   const tops = [], lens = [];
   const gaps = units.map(u=>{
     const len = u.kind === "block" ? Math.min(wpLenOf(wpBlockLenKey(u.pid, cellKey)), wpSpanMax(slot))
-      : ((wpResolveRef(u.ref) || {}).source === "project-worked" ? 0 : wpShownLen(u.ref, slot));
+      : ((wpResolveRef(u.ref) || {}).source === "project-worked" ? 0
+        // v365: Ash's Monday 3 – 5 held a stray entry that is no job at all ("t51f6u5b"); it was
+        // invisible but took half an hour, so his three half-hour jobs read as a full block
+        : !wpResolveRef(u.ref) ? 0 : wpShownLen(u.ref, slot));
     if(!len){ tops.push(cur); lens.push(0); return 0; }
     const top = clear(Math.max(cur, wpStartOf(cellKey, wpUnitKey(u, cellKey))), len);
     const gap = top - cur;
@@ -5899,6 +5903,9 @@ function wpSolidJobs(){
     const hex = /^#([0-9a-f]{6})$/i.exec(card);
     const base = hex ? [0,2,4].map(i=>parseInt(hex[1].slice(i, i+2), 16)) : [255,255,255];
     document.querySelectorAll(".wp-cellchips > .wp-cellchip, .wp-cellchips > .wp-pblock, .wp-cellchips > .wp-break").forEach(el=>{
+      // v365: Ash — "the pastel colours now only change the border not the actual inside". A
+      // chosen pastel is already solid and set on the job itself: it is kept, never cleared.
+      if(el.dataset.solid !== "1" && el.style.backgroundColor) return;
       el.style.backgroundColor = "";
       const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(getComputedStyle(el).backgroundColor || "");
       if(!m) return;
@@ -5906,6 +5913,7 @@ function wpSolidJobs(){
       if(a >= 1) return;
       const mix = [1,2,3].map((k,i)=>Math.round(Number(m[k]) * a + base[i] * (1 - a)));
       el.style.backgroundColor = `rgb(${mix.join(",")})`;
+      el.dataset.solid = "1";   // made here, so the next pass may redo it
     });
   }catch(e){}
 }
@@ -10282,6 +10290,9 @@ async function wpCellDrop(ev, time, day){
   if(/^brk:/.test(ref)) return wpBreakDrop(ev, time, day, ref);
   if(ref === "review:job") return wpReviewMoveTo(time, day);   // v361
   if(/^gcal:/.test(ref)) return wpCalMoveTo(ref.slice(5), time, day, wpHalfAt(ev, time + ":" + day));   // v363
+  // v365: only a job can land on the grid. A card from the review's training board carries a
+  // bare id, and dropping one here used to leave an invisible entry that took up time.
+  if(!wpValidRef(ref) && !/^pblock:/.test(ref)) return;
   // v360: Ash — "When I'm in Warrington it gets rid of the lunch … it should turn the block the
   // same colour as the others and allow me to add a task in there". On a day with no break the
   // 11.30 – 12.30 row takes jobs like any block; on a day with one it is still the break.
