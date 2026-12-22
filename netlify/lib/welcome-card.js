@@ -47,17 +47,23 @@ export async function readRow(key, select = "value") {
   return rows[0] || null;
 }
 export async function readCards() { const r = await readRow(CARDS_ROW); return (r && r.value && r.value.cards) ? r.value : { cards: {} }; }
-export async function writeCards(v) {
-  const r = await fetch(DB + "?on_conflict=key", { method: "POST", headers: { ...dbHeaders(), Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ key: CARDS_ROW, value: v, updated_at: new Date().toISOString() }) });
-  if (!r.ok) throw new Error("tracker write " + r.status + " " + (await r.text()).slice(0, 200));
+/* Change some cards and write them back only if nobody has saved in between; if somebody has
+   (a coach ticking Card sent), do it again on theirs. Same rule as rows.js on the tracker. */
+export async function patchRowCards(rowKey, fn) {
+  for (let i = 0; i < 10; i++) {
+    const row = await readRow(rowKey, "value,updated_at"), v = (row && row.value && row.value.cards) ? row.value : { cards: {} };
+    fn(v.cards);
+    const seen = row && row.updated_at, body = JSON.stringify({ key: rowKey, value: v, updated_at: new Date(Math.max(Date.now(), (Date.parse(seen || 0) || 0) + 1)).toISOString() });
+    const headers = { ...dbHeaders(), Prefer: "return=representation" };
+    const r = row ? await fetch(`${DB}?key=eq.${encodeURIComponent(rowKey)}&updated_at=${seen ? "eq." + encodeURIComponent(seen) : "is.null"}&select=key`, { method: "PATCH", headers, body })
+      : await fetch(DB, { method: "POST", headers, body });
+    if (!r.ok && r.status !== 409) throw new Error("tracker write " + r.status + " " + (await r.text()).slice(0, 200));
+    if (r.ok && (!row || (await r.json()).length)) return;
+    await new Promise((ok) => setTimeout(ok, 40 + Math.random() * 120 * (i + 1)));
+  }
+  throw new Error("tracker write: " + rowKey + " kept changing");
 }
-/* Patch some cards without losing a Card sent the tracker wrote a moment ago. */
-export async function patchCards(fn) {
-  const v = await readCards();
-  fn(v.cards);
-  await writeCards(v);
-}
+export const patchCards = (fn) => patchRowCards(CARDS_ROW, fn);
 
 /* ---------- GHL ---------- */
 const ghlHeaders = () => ({ Authorization: "Bearer " + env("GHL_API_KEY"), Version: "2021-07-28", Accept: "application/json",

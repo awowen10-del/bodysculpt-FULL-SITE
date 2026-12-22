@@ -18,7 +18,7 @@
 //         about them, a message for the card and a line for the bottle label (Claude, Ash's voice).
 //   TICKS Done in the tracker (the card's Sent button, or the member's own 1-year job) completes
 //         the GHL task. Completed in GHL ticks it in the tracker. Same decide() as the welcome card.
-import { readRow, ghl, addressLines, fullName, contactLink, checklistLines, mentionsOf, readChecklistPosts, decide, ASH_GHL_USER } from "./welcome-card.js";
+import { readRow, patchRowCards, ghl, addressLines, fullName, contactLink, checklistLines, mentionsOf, readChecklistPosts, decide, ASH_GHL_USER } from "./welcome-card.js";
 
 const DAY = 86400000;
 export const LEAD_DAYS = 14;
@@ -28,21 +28,9 @@ export const CARDS_ROW = "anniversary-cards";
 const env = (k) => String(process.env[k] || "").trim();
 
 /* ---------- the tracker's row ---------- */
-const DB = "https://wxqnfvvgzqnibrgklbri.supabase.co/rest/v1/bodysculpt";
-// The tracker's Supabase SECRET key. The public one is shut out once the tracker is locked (Dec 2026).
-const dbHeaders = () => {
-  const k = env("TRACKER_DB_KEY");
-  if (!k) throw new Error("TRACKER_DB_KEY is not set in Netlify");
-  return { apikey: k, Authorization: "Bearer " + k, "Content-Type": "application/json" };
-};
 export async function readCards() { const r = await readRow(CARDS_ROW); return (r && r.value && r.value.cards) ? r.value : { cards: {} }; }
-async function writeCards(v) {
-  const r = await fetch(DB + "?on_conflict=key", { method: "POST", headers: { ...dbHeaders(), Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ key: CARDS_ROW, value: v, updated_at: new Date().toISOString() }) });
-  if (!r.ok) throw new Error("tracker write " + r.status + " " + (await r.text()).slice(0, 200));
-}
-/* Read the latest row and patch it, so a Sent ticked in the tracker a moment ago is never lost. */
-async function patchCards(fn) { const v = await readCards(); fn(v.cards); await writeCards(v); }
+/* Never loses a Sent ticked in the tracker a moment ago. */
+const patchCards = (fn) => patchRowCards(CARDS_ROW, fn);
 
 /* ---------- pure: dates ---------- */
 export function anniversaryOf(since) {
