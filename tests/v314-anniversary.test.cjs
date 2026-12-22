@@ -25,5 +25,9 @@ const path = require("path");
   assert.ok(a.trackerDone({ sent: { by: "Ash" } }, []));
   assert.ok(a.trackerDone({ email: "k@x", name: "Kerry Mercer" }, [{ email: "K@x", completed: ["anniversary"] }]));
   assert.ok(!a.trackerDone({ email: "k@x", name: "Kerry Mercer" }, [{ email: "k@x", completed: ["welcome_card"] }]));
+  { // Dec 2026: tracker notes live in GHL. Only signed ones are used; private GHL notes never are.
+    const an = await import(require("url").pathToFileURL(require("path").join(__dirname, "../netlify/lib/anniversary-card.js")).href);
+    require("assert").deepEqual(an.signedNotes([{ body: "Loves deadlifts\n\n— Training note by Dan (tracker)" }, { body: "Private" }]), ["Loves deadlifts"]);
+  }
   console.log("v314-anniversary: OK");
 })().catch((e) => { console.error(e); process.exit(1); });

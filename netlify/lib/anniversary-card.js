@@ -27,13 +27,17 @@ export const PER_RUN = 2;          // a card is a GHL read, a Slack read and a C
 export const CARDS_ROW = "anniversary-cards";
 const env = (k) => String(process.env[k] || "").trim();
 
-/* ---------- the tracker's row (same public key the tracker page uses) ---------- */
+/* ---------- the tracker's row ---------- */
 const DB = "https://wxqnfvvgzqnibrgklbri.supabase.co/rest/v1/bodysculpt";
-const DB_KEY = "sb_publishable_4m2hMzluKnsnGtEaddJ7bw_0jHrti6a";
-const dbHeaders = { apikey: DB_KEY, Authorization: "Bearer " + DB_KEY, "Content-Type": "application/json" };
+// The tracker's Supabase SECRET key. The public one is shut out once the tracker is locked (Dec 2026).
+const dbHeaders = () => {
+  const k = env("TRACKER_DB_KEY");
+  if (!k) throw new Error("TRACKER_DB_KEY is not set in Netlify");
+  return { apikey: k, Authorization: "Bearer " + k, "Content-Type": "application/json" };
+};
 export async function readCards() { const r = await readRow(CARDS_ROW); return (r && r.value && r.value.cards) ? r.value : { cards: {} }; }
 async function writeCards(v) {
-  const r = await fetch(DB + "?on_conflict=key", { method: "POST", headers: { ...dbHeaders, Prefer: "resolution=merge-duplicates,return=minimal" },
+  const r = await fetch(DB + "?on_conflict=key", { method: "POST", headers: { ...dbHeaders(), Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ key: CARDS_ROW, value: v, updated_at: new Date().toISOString() }) });
   if (!r.ok) throw new Error("tracker write " + r.status + " " + (await r.text()).slice(0, 200));
 }
@@ -137,6 +141,19 @@ export function taskBody({ name, address, date, sessions, card, label, partner, 
 }
 
 /* ---------- 1. make a card ---------- */
+/* What the coaches have written about them. Since Dec 2026 tracker notes live in GHL, signed
+   "— Training note by Dan (tracker)". Only signed ones: a note typed straight into GHL may be private. */
+const SIGN = /\n*— (?:General|Training|Attendance) note by [^\n(]{1,40} \(tracker[^)\n]*\)\s*$/;
+export function signedNotes(list) {
+  return (list || []).map((n) => String((n && (n.bodyText || n.body)) || "").trim()).filter((t) => SIGN.test(t)).map((t) => t.replace(SIGN, "").trim()).filter(Boolean);
+}
+async function coachNotes(id, older) {
+  const list = await ghl("GET", `/contacts/${id}/notes`).then((r) => r.notes).catch(() => []);
+  const recent = (list || []).slice().sort((a, b) => String(a.dateAdded).localeCompare(String(b.dateAdded)));
+  const old = (older || []).map((n) => String((n && n.text) || "").trim()).filter((t) => t && !/^Checked in/i.test(t));
+  return [...new Set([...old, ...signedNotes(recent)])].slice(-6);
+}
+
 export async function makeCard(m, date, { att, posts, memberNotes, now = Date.now(), dryRun = false } = {}) {
   const { contact: c } = await ghl("GET", "/contacts/" + m.id);
   if (!c) throw new Error("No such GHL contact " + m.id);
@@ -148,7 +165,7 @@ export async function makeCard(m, date, { att, posts, memberNotes, now = Date.no
   const partner = partnerOf(m, att.members);
   let mentions = [];
   try { mentions = mentionsOf(checklistLines(posts), first, last).slice(0, 8); } catch { mentions = []; }
-  const notes = ((memberNotes || {})[m.id] || []).map((n) => n && n.text).filter(Boolean).slice(-6);
+  const notes = await coachNotes(m.id, (memberNotes || {})[m.id]);
   let words = { card: "", label: "" }, wordsError = "";
   try { words = await writeWords({ name, sessions, mentions, notes, partner }); } catch (e) { wordsError = e.message; }
   const body = taskBody({ name, address, date, sessions, card: words.card, label: words.label, partner, link: contactLink(m.id) });

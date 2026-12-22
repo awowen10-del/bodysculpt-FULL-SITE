@@ -31,20 +31,24 @@ const env = (k) => String(process.env[k] || "").trim();
 
 const store = () => getStore({ name: "bodysculpt-welcome-cards", consistency: "strong" });
 
-/* ---------- the onboarding tracker's rows (Supabase, the same public key its page uses) ---------- */
+/* ---------- the onboarding tracker's rows (Supabase) ---------- */
 const DB = "https://wxqnfvvgzqnibrgklbri.supabase.co/rest/v1/bodysculpt";
-const DB_KEY = "sb_publishable_4m2hMzluKnsnGtEaddJ7bw_0jHrti6a";
-const dbHeaders = { apikey: DB_KEY, Authorization: "Bearer " + DB_KEY, "Content-Type": "application/json" };
+// The tracker's Supabase SECRET key. The public one is shut out once the tracker is locked (Dec 2026).
+const dbHeaders = () => {
+  const k = env("TRACKER_DB_KEY");
+  if (!k) throw new Error("TRACKER_DB_KEY is not set in Netlify");
+  return { apikey: k, Authorization: "Bearer " + k, "Content-Type": "application/json" };
+};
 export const CARDS_ROW = "welcome-cards";
 export async function readRow(key, select = "value") {
-  const r = await fetch(`${DB}?key=eq.${encodeURIComponent(key)}&select=${select}`, { headers: dbHeaders });
+  const r = await fetch(`${DB}?key=eq.${encodeURIComponent(key)}&select=${select}`, { headers: dbHeaders() });
   if (!r.ok) throw new Error("tracker read " + key + " " + r.status);
   const rows = await r.json();
   return rows[0] || null;
 }
 export async function readCards() { const r = await readRow(CARDS_ROW); return (r && r.value && r.value.cards) ? r.value : { cards: {} }; }
 export async function writeCards(v) {
-  const r = await fetch(DB + "?on_conflict=key", { method: "POST", headers: { ...dbHeaders, Prefer: "resolution=merge-duplicates,return=minimal" },
+  const r = await fetch(DB + "?on_conflict=key", { method: "POST", headers: { ...dbHeaders(), Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ key: CARDS_ROW, value: v, updated_at: new Date().toISOString() }) });
   if (!r.ok) throw new Error("tracker write " + r.status + " " + (await r.text()).slice(0, 200));
 }
