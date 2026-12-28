@@ -21,6 +21,10 @@ const path = require("path");
   // the task note
   const body = a.taskBody({ name: "Kerry Mercer", address: [], date: "2026-12-07", sessions: 146, card: "Happy one year, Kerry!", label: "Kerry, one year at Bodysculpt", partner: "", link: "L" });
   ["Name: Kerry Mercer", "Address: NOT ON GHL", "Monday 7 December", "Sessions in their first year: 146", "For the card:\nHappy one year, Kerry!", "For the bottle label: Kerry, one year at Bodysculpt"].forEach((x) => assert.ok(body.includes(x), x));
+  // 28 Dec 2026: new cards say water bottle; a card with no gift was made before then and still says fizz
+  assert.ok(body.includes("a personalised bottle of fizz."));
+  const wb = a.taskBody({ name: "Kerry Mercer", address: [], date: "2027-01-07", card: "", label: "", partner: "Sam Mercer", link: "", gift: a.GIFT });
+  assert.ok(wb.includes("Send: a card and a personalised water bottle.") && wb.includes("For the water bottle: Kerry, one year at Bodysculpt") && wb.includes("Send both together?") && !/fizz/i.test(wb), wb);
   // ticks: Sent in the tracker, or the member's own 1-year job
   assert.ok(a.trackerDone({ sent: { by: "Ash" } }, []));
   assert.ok(a.trackerDone({ email: "k@x", name: "Kerry Mercer" }, [{ email: "K@x", completed: ["anniversary"] }]));

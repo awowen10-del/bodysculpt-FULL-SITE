@@ -7,6 +7,9 @@
 // vice versa. The note should have their full name, address and a recommended personalised
 // message to send them."
 //
+// 28 Dec 2026, Ash: a personalised water bottle replaces the fizz. New cards carry gift:"water bottle";
+// cards made before that have no gift and keep saying fizz, in case the fizz was already ordered.
+//
 // HOW IT RUNS (from the 5-minute welcome-card-sync, same as the welcome card)
 //   WHO   every member on the tracker's TeamUp list (row 'attendance-teamup', GHL `member` tag
 //         matched to TeamUp), dated from `since`: the start of their current unbroken run of
@@ -21,6 +24,7 @@
 import { readRow, patchRowCards, ghl, addressLines, fullName, contactLink, checklistLines, mentionsOf, readChecklistPosts, decide, ASH_GHL_USER } from "./welcome-card.js";
 
 const DAY = 86400000;
+export const GIFT = "water bottle";
 export const LEAD_DAYS = 14;
 export const LATE_DAYS = 30;
 export const PER_RUN = 2;          // a card is a GHL read, a Slack read and a Claude call; a scheduled run has ~30s
@@ -90,14 +94,14 @@ async function writeWords({ name, sessions, mentions, notes, partner }) {
     body: JSON.stringify({
       model: "claude-sonnet-5-5", max_tokens: 4000, output_config: { effort: "low" },
       system: "Ash owns Bodysculpt, a small personal training gym in Warrington, UK. A member has hit one year with the gym. "
-        + "He sends them a handwritten card and a personalised bottle of fizz. Write both in his voice: warm, proud of them, plain and spoken, "
+        + "He sends them a handwritten card and a personalised water bottle. Write both in his voice: warm, proud of them, plain and spoken, "
         + "UK English, like a mate who is also their coach. Use first name only. Mention one or two true, specific things from the facts "
         + "(the number of sessions is a great one, a lift, a moment the coaches noted). Never invent anything. Never mention weight, size or how "
         + "they look, and leave out anything sad or private (illness, injury, money, family trouble, wanting to cancel). No dashes, no hashtags, "
         + "no corporate words (journey, incredible, amazing, smash). At most one emoji in the card, none on the label. "
         + "Don't open with the formula \"Name, one year in and N sessions done\": start how a person would, e.g. \"Happy one year, Kerry!\" or a line about them, and vary it.\n\n"
         + "Reply with JSON only: {\"card\": \"the card message, 45 to 80 words, ending with a sign-off from Ash and the team\", "
-        + "\"label\": \"the bottle label, at most 8 words, e.g. their first name and one year at Bodysculpt\"}",
+        + "\"label\": \"the words to go on the water bottle, at most 8 words, e.g. their first name and one year at Bodysculpt\"}",
       messages: [{ role: "user", content: facts }],
     }),
   });
@@ -110,20 +114,20 @@ async function writeWords({ name, sessions, mentions, notes, partner }) {
 }
 
 /* What goes in the GHL task. Pure. */
-export function taskBody({ name, address, date, sessions, card, label, partner, link }) {
+export function taskBody({ name, address, date, sessions, card, label, partner, link, gift }) {
   const L = [];
   L.push("Name: " + name);
   L.push("Address: " + (address.length ? address.join(", ") : "NOT ON GHL. Ask them for it."));
   L.push("Anniversary: " + niceDay(date) + " (one year as a member)");
   if (sessions) L.push("Sessions in their first year: " + sessions);
-  if (partner) L.push("Joined the same day as " + partner + ". One bottle for both?");
+  if (partner) L.push("Joined the same day as " + partner + (gift ? ". Send both together?" : ". One bottle for both?"));
   L.push("");
-  L.push("Send: a card and a personalised bottle of fizz.");
+  L.push("Send: a card and a personalised " + (gift || "bottle of fizz") + ".");
   L.push("");
   L.push("For the card:");
   L.push(card || "(No message yet. Write your own.)");
   L.push("");
-  L.push("For the bottle label: " + (label || name.split(" ")[0] + ", one year at Bodysculpt"));
+  L.push((gift ? "For the " + gift + ": " : "For the bottle label: ") + (label || name.split(" ")[0] + ", one year at Bodysculpt"));
   if (link) { L.push(""); L.push("GHL: " + link); }
   return L.join("\n");
 }
@@ -156,8 +160,8 @@ export async function makeCard(m, date, { att, posts, memberNotes, now = Date.no
   const notes = await coachNotes(m.id, (memberNotes || {})[m.id]);
   let words = { card: "", label: "" }, wordsError = "";
   try { words = await writeWords({ name, sessions, mentions, notes, partner }); } catch (e) { wordsError = e.message; }
-  const body = taskBody({ name, address, date, sessions, card: words.card, label: words.label, partner, link: contactLink(m.id) });
-  const title = "1-year anniversary: card and fizz for " + name;
+  const body = taskBody({ name, address, date, sessions, card: words.card, label: words.label, partner, link: contactLink(m.id), gift: GIFT });
+  const title = "1-year anniversary: card and " + GIFT + " for " + name;
   if (dryRun) return { ok: true, dryRun: true, title, body, wordsError };
 
   const dueAt = Math.max(Date.parse(date + "T09:00:00Z"), now + DAY);
@@ -165,7 +169,7 @@ export async function makeCard(m, date, { att, posts, memberNotes, now = Date.no
   const taskId = (t.task && (t.task.id || t.task._id)) || t.id;
   if (!taskId) throw new Error("GHL made no task: " + JSON.stringify(t).slice(0, 200));
   const card = { contactId: m.id, taskId, name, email: String(c.email || "").trim().toLowerCase(), address, date, since: m.since,
-    sessions, partner, card: words.card, label: words.label,
+    sessions, partner, card: words.card, label: words.label, gift: GIFT,
     mentions: mentions.slice(0, 4).map((x) => ({ text: x.text, coach: x.coach, day: x.day })),
     createdAt: new Date(now).toISOString(), ghlDone: false, sent: null, closed: false };
   await patchCards((cards) => { cards[m.id] = card; });
