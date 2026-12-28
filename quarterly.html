@@ -932,6 +932,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
 <symbol id="ic-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
 <symbol id="ic-year" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h5M7.5 17h9"/></symbol>
 <symbol id="ic-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5a7.5 7.5 0 0 1-10.9 6.7L4.5 20.5l1.3-4.2A7.5 7.5 0 1 1 20 12.5z"/><path d="M9 11.5h6M9 14.5h4"/></symbol>
+<symbol id="ic-quarters" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 5v14M11.5 5v14M15.5 5v14"/></symbol>
 </defs></svg>
 <aside class="sidenav" id="sideNav" aria-label="Pages">
   <div class="sn-top">
@@ -958,6 +959,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       <span class="sn-cap">Numbers</span>
         <a href="/index.html#kpi" class="sn-link" title="Weekly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Weekly KPIs</span></a>
         <a href="/monthly.html#kpi" class="sn-link" title="Monthly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Monthly KPIs</span></a>
+        <a href="/quarters.html" class="sn-link" title="Quarters &amp; Year"><svg class="ic"><use href="#ic-quarters"/></svg><span class="sn-lbl">Quarters &amp; Year</span></a>
     </div>
     <div class="sn-group">
       <span class="sn-cap">Social</span>
@@ -1124,8 +1126,11 @@ async function loadAll(){
 }
 
 // Roll a quarter up from its 3 months. Returns null if no month in the quarter has any data.
-function rollupQuarter(q){
-  const yms = q.months.map(mi => ymOf(YEAR, mi));
+// v367: the YEAR is the quarter's own. It used to be today's calendar year, so on 1 January
+// every figure for the year just finished would have vanished from this page.
+function rollupQuarter(q, year){
+  const yr = isNum(year) ? year : selYear;
+  const yms = q.months.map(mi => ymOf(yr, mi));
   const present = yms.filter(ym => MONTHREC[ym]);
   if(!present.length) return null;
 
@@ -1161,6 +1166,24 @@ function rollupQuarter(q){
            monthsWithData: present.length };
 }
 
+// v367: the quarter before qi of `year` — Q1's is Q4 of the year before.
+function prevQuarterOf(qi, year){ return qi > 0 ? { qi: qi-1, year } : { qi: 3, year: year-1 }; }
+// v367: the nearest earlier quarter that has figures, looking back at most a year and across
+// the year boundary, so Q1 compares with Q4 of the year before. Null when none has data.
+function prevRolled(qi, year){
+  let p = { qi, year };
+  for(let k=0;k<4;k++){
+    p = prevQuarterOf(p.qi, p.year);
+    const d = rollupQuarter(QUARTERS[p.qi], p.year);
+    if(d) return { d, qi: p.qi, year: p.year, label: QUARTERS[p.qi].name + (p.year !== year ? " " + p.year : "") };
+  }
+  return null;
+}
+// v367: the year of the quarter on screen (planTag), never today's date.
+function viewYear(){ return tagYearOf(planTag); }
+// v367: the quarter a "YYYY-QN" tag names, as an index into QUARTERS (-1 if it is not a tag).
+function tagQiOf(tag){ const m=/^\d{4}-Q([1-4])$/.exec(tag||""); return m ? Number(m[1])-1 : -1; }
+
 // Q-on-Q delta vs the previous non-empty quarter, coloured by what's good for the metric.
 // dir: "upGood" | "upBad" | "neutral". fmt formats the absolute change.
 function qDelta(curD, prevD, key, fmt, dir){
@@ -1187,9 +1210,9 @@ function sm(label, valHtml, deltaHtml){
 let rolledCache = null;
 function renderQuarterStrip(){
   document.getElementById("yearLabel").textContent = selYear;
-  // KPI roll-ups only exist for the calendar year's stored months.
-  const showKpi = (selYear === YEAR);
-  rolledCache = showKpi ? QUARTERS.map(rollupQuarter) : QUARTERS.map(()=>null);
+  // v367: every year rolls up from its own months. This used to be the calendar year only,
+  // which would have emptied all four 2026 chips on 1 January 2027.
+  rolledCache = QUARTERS.map(q => rollupQuarter(q, selYear));
   const strip = document.getElementById("qstrip");
   strip.innerHTML = QUARTERS.map((q,qi)=>{
     const d = rolledCache[qi];
@@ -1198,7 +1221,7 @@ function renderQuarterStrip(){
     const stLabel = st==="completed" ? "Completed" : st==="current" ? "Live now" : "Not started";
     const glance = d
       ? `<div class="chip-nums"><span>${gbp(d.banked)}</span><span class="dot">·</span><span>${num(d.totalMembers)} members</span></div>`
-      : `<div class="chip-nums empty">${showKpi?"No data yet":"Planning only"}</div>`;
+      : `<div class="chip-nums empty">No data yet</div>`;
     return `<button class="qchip${active} st-${st}" onclick="selectQuarter(${qi})">
       <div class="chip-top"><span class="chip-q">${q.name}</span><span class="chip-st">${stLabel}</span></div>
       <div class="chip-months">${q.label}${selYear!==YEAR?" "+selYear:""}</div>
@@ -1225,7 +1248,7 @@ function defaultReviewQiForYear(){
 function editSourceMonths(qi){
   const monthsLong = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   const btns = QUARTERS[qi].months.map(mi=>{
-    const ym = ymOf(YEAR, mi);
+    const ym = ymOf(viewYear(), mi);
     return `<button class="src-btn" onclick="editMonth('${ym}')">Edit ${monthsLong[mi]}</button>`;
   }).join("");
   return `<div class="src-edit">
@@ -1239,14 +1262,15 @@ function editMonth(ym){
 }
 
 function reportPanel(qi){
-  const d = rolledCache ? rolledCache[qi] : rollupQuarter(QUARTERS[qi]);
+  const yr = viewYear();
+  const d = rollupQuarter(QUARTERS[qi], yr);
   if(!d){
     return panel("report", "Report / Numbers", null,
       "The figures for this quarter appear here once the months are filled in on the Monthly Report.",
       `<div class="empty-hint">No figures for ${QUARTERS[qi].label} yet.</div>` + editSourceMonths(qi));
   }
-  let prevD = null;
-  for(let p=qi-1;p>=0;p--){ if(rolledCache[p]){ prevD = rolledCache[p]; break; } }
+  const prevR = prevRolled(qi, yr);
+  const prevD = prevR ? prevR.d : null;
 
   const hero = `<div class="qhero">
     <div class="hero-cell"><div class="hero-l">Banked Revenue</div><div class="hero-v">${gbp(d.banked)}</div><div class="hero-d">${qDelta(d,prevD,"banked",gbp,"upGood")}</div></div>
@@ -1316,20 +1340,21 @@ function qTagOf(qi){ return selYear + "-Q" + (qi+1); }
 // (e.g. 2027-Q1 created from a 2026-Q4 review) are reachable. KPI roll-ups only exist for
 // the calendar year's stored months; other years show "no data" rather than fabricating.
 function tagYearOf(tag){ const m=/^(\d{4})-Q[1-4]$/.exec(tag||""); return m?Number(m[1]):selYear; }
-function quarterState(qi){
+function quarterState(qi, year){
+  const y = isNum(year) ? year : selYear;
   const now = new Date();
-  if(now.getFullYear() !== selYear) return now.getFullYear() > selYear ? "completed" : "future";
+  if(now.getFullYear() !== y) return now.getFullYear() > y ? "completed" : "future";
   const cur = Math.floor(now.getMonth()/3);
   if(qi < cur) return "completed";
   if(qi === cur) return "current";
   return "future";
 }
-function defaultReviewQi(){
+// The quarter to open on: the one just finished. v367: in January that is Q4 of LAST year —
+// it used to be Q1 of the new year, a quarter with nothing in it yet to review.
+function defaultReview(){
   const now = new Date();
-  if(now.getFullYear() > YEAR) return 3;
-  if(now.getFullYear() < YEAR) return 0;
   const cur = Math.floor(now.getMonth()/3);
-  return cur > 0 ? cur-1 : 0;
+  return cur > 0 ? { year: now.getFullYear(), qi: cur-1 } : { year: now.getFullYear()-1, qi: 3 };
 }
 
 const esc2 = esc;
@@ -1695,8 +1720,8 @@ function quarterKpiSummary(d){
   return L.join("\n");
 }
 function prevComparison(qi){
-  let prevD = null, prevLabel = null;
-  for(let p=qi-1;p>=0;p--){ if(rolledCache && rolledCache[p]){ prevD = rolledCache[p]; prevLabel = QUARTERS[p].name; break; } }
+  const prevR = prevRolled(qi, viewYear());
+  const prevD = prevR ? prevR.d : null, prevLabel = prevR ? QUARTERS[prevR.qi].name + " " + prevR.year : null;
   if(!prevD) return "No earlier quarter with data to compare against.";
   return "Compared with "+prevLabel+":\n"+quarterKpiSummary(prevD);
 }
@@ -1708,11 +1733,12 @@ function structuredList(arr, fields){
   }).join("\n");
 }
 function buildDataBlock(qi){
-  const d = rolledCache ? rolledCache[qi] : rollupQuarter(QUARTERS[qi]);
+  const yr = viewYear();
+  const d = rollupQuarter(QUARTERS[qi], yr);
   const q = QUARTERS[qi];
-  const st = quarterState(qi);
+  const st = quarterState(qi, yr);
   const p = planData;
-  return `Selected quarter: ${q.name} (${q.label}) ${YEAR}
+  return `Selected quarter: ${q.name} (${q.label}) ${yr}
 Quarter status: ${st}${st!=="completed"?" (NOT complete - treat the read as provisional)":""}
 
 Quarter KPI report:
@@ -1912,7 +1938,7 @@ function ensureAiOutputs(){
 }
 async function runAi(kind){
   if(aiBusy) return;
-  const qi = QUARTERS.findIndex((q,i)=>qTagOf(i)===planTag);
+  const qi = tagQiOf(planTag);
   const map = {
     review: { task: TASK_REVIEW, out:"ai-out-review", btn:"ai-btn-review" },
     issues: { task: TASK_ISSUES, out:"ai-out-issues", btn:"ai-btn-issues" },
@@ -2009,7 +2035,7 @@ function planHeaderBand(qi){
   const marker = finalised
     ? `<span class="qr-eyebrow final"><span class="dot"></span>Finalised${finalisedLabel}</span>`
     : `<span class="qr-eyebrow draft"><span class="dot"></span>Working draft</span>`;
-  const d = rolledCache ? rolledCache[qi] : null;
+  const d = rollupQuarter(q, viewYear());
   let stats = "";
   if(d){
     const stat = (label,val,extra)=>`<div class="qr-stat"><div class="v${extra||""}">${val}</div><div class="l">${label}</div></div>`;
@@ -2037,7 +2063,7 @@ function planHeaderBand(qi){
 }
 function renderPanels(){
   if(planLoadedTag !== planTag) return;   // v299: never draw one quarter's data under another quarter's name
-  const qi = QUARTERS.findIndex((q,i)=>qTagOf(i)===planTag);
+  const qi = tagQiOf(planTag);
   // Ensure Next Quarter Rocks have stable ids up-front, so the Issue/Opportunity "Became a
   // Rock" linkers (which render before nextPanel) can reference them reliably.
   if(Array.isArray(planData.nextQuarterGoals)) planData.nextQuarterGoals.forEach(g=>{ if(!g.id) g.id = qgId("rock"); });
@@ -2230,7 +2256,7 @@ function qgPrioritiesPanel(){
 function qgCascadePanel(){
   const ps = planData.priorities || [], gs = planData.goals || [];
   if(!ps.length && !gs.length) return "";
-  const monthsOfQuarter = (()=>{ const qi=QUARTERS.findIndex((q,i)=>qTagOf(i)===planTag); if(qi<0) return []; return QUARTERS[qi].months.map(mi=>ymOf(selYear,mi)); })();
+  const monthsOfQuarter = (()=>{ const qi=tagQiOf(planTag); if(qi<0) return []; return QUARTERS[qi].months.map(mi=>ymOf(viewYear(),mi)); })();
   const srcOpts = [
     ...ps.map(p=>`<option value="priority:${p.id}">Priority: ${esc2(p.title||"(untitled)")}</option>`),
     ...gs.map(g=>`<option value="rock:${g.id}">Rock: ${esc2(g.title||"(untitled)")}</option>`)
@@ -2339,10 +2365,10 @@ async function qgCreateMonthlyLink(btn){
   finally{ if(btn){ btn.disabled=false; btn.textContent="Create monthly milestone"; } }
 }
 async function qgLoadMonthlyLinks(){
-  const qi = QUARTERS.findIndex((q,i)=>qTagOf(i)===planTag);
+  const qi = tagQiOf(planTag);
   qgMonthlyLinksCache = [];
   if(qi<0) return;
-  const months = QUARTERS[qi].months.map(mi=>ymOf(selYear,mi));
+  const months = QUARTERS[qi].months.map(mi=>ymOf(viewYear(),mi));
   for(const ym of months){
     try{ const r = await fetch(STORE + "?monthlyplan=" + encodeURIComponent(ym)).then(x=>x.json());
       const focus = (r && r.plan && Array.isArray(r.plan.focus)) ? r.plan.focus : [];
@@ -2518,8 +2544,9 @@ async function selectQuarter(qi){
   // additive-only and de-duplicated, losing no fields. Archive the originals as a safety net.
   qgMergePrioritiesIntoRocks();
   prevQuarterNextGoals = null;
-  if(qi > 0){
-    const prev = await loadPlanning(qTagOf(qi-1));
+  {   // v367: Q1 reads Q4 of the year before (it used to read nothing)
+    const pq = prevQuarterOf(qi, tagYearOf(destTag));
+    const prev = await loadPlanning(pq.year + "-Q" + (pq.qi+1));
     if(seq !== planLoadSeq) return;
     if(prev && Array.isArray(prev.nextQuarterGoals) && prev.nextQuarterGoals.length){
       prevQuarterNextGoals = prev.nextQuarterGoals;
@@ -2538,8 +2565,7 @@ async function initPlanning(){
   // default Goals + Report open; the rest collapsed
   openPanels["goals"] = true;
   openPanels["report"] = true;
-  const def = defaultReviewQi();
-  await selectQuarter(def);
+  await selectQuarter(defaultReview().qi);
   document.getElementById("stageBar").hidden = false;
   // Phase A: land on Thinking Time; the worksheet (Quarterly Review stage) stays available
   await setStage("thinking");
@@ -2547,6 +2573,7 @@ async function initPlanning(){
 
 async function boot(){
   await loadAll();
+  selYear = defaultReview().year;   // v367: open on the year of the quarter just finished
   renderQuarterStrip();
   await initPlanning();
 }
@@ -2894,8 +2921,9 @@ function qttPct(v){ return Math.round(v*100)+"%"; }
 function qttTileFor(kind, qi){
   // qi = index of the selected quarter; roll it up honestly
   const q = QUARTERS[qi];
-  const roll = q ? rollupQuarter(q) : null;
-  const qLabel = q ? (YEAR+" "+q.name) : "";
+  const yr = tagYearOf(qttTag || planTag);   // v367: the quarter's own year
+  const roll = q ? rollupQuarter(q, yr) : null;
+  const qLabel = q ? (yr+" "+q.name) : "";
   if(kind === "execution"){
     if(!roll) return null;
     // execution signal: goal completion for the quarter (from planning), shown factually
@@ -2907,7 +2935,9 @@ function qttTileFor(kind, qi){
   }
   if(kind === "underperformance"){
     if(!roll) return null;
-    const prev = qi>0 ? rollupQuarter(QUARTERS[qi-1]) : null;
+    const pq = prevQuarterOf(qi, yr);
+    const prev = rollupQuarter(QUARTERS[pq.qi], pq.year);
+    const prevName = QUARTERS[pq.qi].name + (pq.year !== yr ? " " + pq.year : "");
     if(roll.conversion==null && roll.retention==null) return null;
     const parts = [];
     if(roll.conversion!=null) parts.push("Conversion "+qttPct(roll.conversion));
@@ -2915,8 +2945,8 @@ function qttTileFor(kind, qi){
     let caveat = "";
     if(prev){
       const bits=[];
-      if(roll.conversion!=null && prev.conversion!=null) bits.push("conversion "+(roll.conversion>=prev.conversion?"up":"down")+" vs "+QUARTERS[qi-1].name);
-      if(roll.retention!=null && prev.retention!=null) bits.push("retention "+(roll.retention>=prev.retention?"up":"down")+" vs "+QUARTERS[qi-1].name);
+      if(roll.conversion!=null && prev.conversion!=null) bits.push("conversion "+(roll.conversion>=prev.conversion?"up":"down")+" vs "+prevName);
+      if(roll.retention!=null && prev.retention!=null) bits.push("retention "+(roll.retention>=prev.retention?"up":"down")+" vs "+prevName);
       caveat = bits.join(" · ");
     }
     return { type:"confirmed", title:"Key ratios", period:qLabel, fig:parts.join(" · "), caveat };
@@ -2926,7 +2956,7 @@ function qttTileFor(kind, qi){
     // marketing spend vs trial sales this quarter (confirmed)
     const spend = roll.charged!=null ? null : null; // charged is revenue; use adSpend proxy below
     // adSpend isn't in rollup; sum from months honestly
-    const yms = q.months.map(mi=>ymOf(YEAR, mi));
+    const yms = q.months.map(mi=>ymOf(yr, mi));
     let adSpend=0, any=false;
     yms.forEach(ym=>{ const v=man(ym,"adSpend"); if(isNum(v)){ adSpend+=v; any=true; } });
     if(!any || roll.trialSales==null) return null;
@@ -2960,12 +2990,13 @@ function qttTileFor(kind, qi){
 // Sum trial sales & signups across the trailing 12 months of stored MONTHLY data, honestly.
 function qttTrailing12(){
   // walk back 12 calendar months from the selected quarter's last month
-  const qi = QUARTERS.findIndex((qq,i)=>qTagOf(i)===qttTag);
+  const qi = tagQiOf(qttTag);   // v367: read from the tag itself, year included
   if(qi<0) return null;
+  const tagYear = tagYearOf(qttTag);
   const lastMonthIdx = QUARTERS[qi].months[QUARTERS[qi].months.length-1];
   let trialSales=0, signups=0, months=0;
   for(let k=0;k<12;k++){
-    let mi = lastMonthIdx - k, yr = YEAR;
+    let mi = lastMonthIdx - k, yr = tagYear;
     while(mi<0){ mi+=12; yr-=1; }
     const ym = yr + "-" + String(mi+1).padStart(2,"0");
     const rec = MONTHREC[ym];
@@ -2992,17 +3023,18 @@ function qttMetric(value, period, confirmed){
 }
 function buildQuarterEvidence(reviewTag){
   const rv = reviewOf(reviewTag), dv = destinationOf(reviewTag);
-  const qi = QUARTERS.findIndex((qq,i)=>qTagOf(i)===reviewTag);
+  const qi = tagQiOf(reviewTag);            // v367: the tag's own quarter AND year
+  const yr = tagYearOf(reviewTag);
   const q = qi>=0 ? QUARTERS[qi] : null;
   const qLabel = rv ? (rv.quarter+" "+rv.year) : reviewTag;
-  const roll = q ? rollupQuarter(q) : null;
-  const prevQ = qi>0 ? QUARTERS[qi-1] : null;
-  const prevRoll = prevQ ? rollupQuarter(prevQ) : null;
-  const prevLabel = prevQ ? (QUARTERS[qi-1].name+" "+YEAR) : null;
+  const roll = q ? rollupQuarter(q, yr) : null;
+  const pq = q ? prevQuarterOf(qi, yr) : null;   // Q1's previous quarter is Q4 of the year before
+  const prevRoll = pq ? rollupQuarter(QUARTERS[pq.qi], pq.year) : null;
+  const prevLabel = pq ? (QUARTERS[pq.qi].name+" "+pq.year) : null;
 
   // ---- ad spend (summed honestly from months; missing stays missing, not zero) ----
   let adSpend = null, adAny = false;
-  if(q){ let s=0; q.months.forEach(mi=>{ const v=man(ymOf(YEAR,mi),"adSpend"); if(isNum(v)){ s+=v; adAny=true; } }); if(adAny) adSpend=s; }
+  if(q){ let s=0; q.months.forEach(mi=>{ const v=man(ymOf(yr,mi),"adSpend"); if(isNum(v)){ s+=v; adAny=true; } }); if(adAny) adSpend=s; }
   const cpa = (adAny && roll && roll.trialSales>0) ? adSpend/roll.trialSales : null;
 
   // ---- metrics block (all tagged with period + confirmed/proxy) ----
@@ -4880,7 +4912,7 @@ function qttRenderNav(){
 
 function renderThinkingTime(){
   if(!qttRecord) return;
-  const qi = QUARTERS.findIndex((qq,i)=>qTagOf(i)===qttTag);
+  const qi = tagQiOf(qttTag);
 
   // review → destination context banner
   const rv = reviewOf(qttTag), dv = destinationOf(qttTag);

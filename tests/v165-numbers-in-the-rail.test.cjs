@@ -36,8 +36,8 @@ const scriptOf = (src) => src.slice(src.lastIndexOf("<script>") + 8, src.lastInd
   /* ============ 1. the rail: a Numbers group, the same on every page ============ */
   for (const f of FILES) {
     const src = read(f), label = f + ": ";
-    const grp = /<div class="sn-group">\s*<span class="sn-cap">Numbers<\/span>\s*<a href="\/index.html#kpi" class="sn-link" title="Weekly KPIs"><svg class="ic"><use href="#ic-trend-up"\/><\/svg><span class="sn-lbl">Weekly KPIs<\/span><\/a>\s*<a href="\/monthly.html#kpi" class="sn-link" title="Monthly KPIs"><svg class="ic"><use href="#ic-trend-up"\/><\/svg><span class="sn-lbl">Monthly KPIs<\/span><\/a>\s*<\/div>/.exec(src);
-    assert.ok(grp, label + "a Numbers group with the two KPI doors, never marked active at build");
+    const grp = /<div class="sn-group">\s*<span class="sn-cap">Numbers<\/span>\s*<a href="\/index.html#kpi" class="sn-link" title="Weekly KPIs"><svg class="ic"><use href="#ic-trend-up"\/><\/svg><span class="sn-lbl">Weekly KPIs<\/span><\/a>\s*<a href="\/monthly.html#kpi" class="sn-link" title="Monthly KPIs"><svg class="ic"><use href="#ic-trend-up"\/><\/svg><span class="sn-lbl">Monthly KPIs<\/span><\/a>\s*<a href="\/quarters.html" class="sn-link" title="Quarters &amp; Year"><svg class="ic"><use href="#ic-quarters"\/><\/svg><span class="sn-lbl">Quarters &amp; Year<\/span><\/a>\s*<\/div>/.exec(src);
+    assert.ok(grp, label + "a Numbers group with the two KPI doors and Quarters & Year (v367), never marked active at build");
     const caps = [...src.matchAll(/<span class="sn-cap">([^<]+)<\/span>/g)].map((m) => m[1]);
     assert.deepStrictEqual(caps, ["Today", "Planning", "Numbers", "Social", "Personal", "Finances"], label + "…between Planning and Social");
     // the KPI doors are the SAME pages — no kpis.html exists, nothing moved

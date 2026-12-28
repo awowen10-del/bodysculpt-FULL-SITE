@@ -32,6 +32,8 @@ const SOURCES = [
   ["board.html", path.join(__dirname, "..", "board.html")],
   // v342: Leads is the thirteenth
   ["leads.html", path.join(__dirname, "..", "leads.html")],
+  // v367: Quarters & Year is the fourteenth
+  ["quarters.html", path.join(__dirname, "..", "quarters.html")],
 ];
 for (const [label, file] of SOURCES) {
   const tmp = path.join(os.tmpdir(), "bodysculpt-extracted-" + process.pid + "-" + label + ".js");

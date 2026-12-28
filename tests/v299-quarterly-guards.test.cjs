@@ -20,8 +20,10 @@ const q = (quarter, extra) => Object.assign({ year: 2026, quarter, goals: [{ tit
   }
   // 2. in January, a save on last year's Q4 stays in last year's Q4
   {
+    // v367: in January the page now OPENS on last year's Q4 (the quarter just finished), so
+    // there is no changeYear(-1) to make first — that would now go back to 2025.
     const h = await boot({ now: "2027-01-10T10:00:00Z", blobs: {} });
-    await h.ev("changeYear(-1)"); await h.ev("selectQuarter(3)");
+    assert.strictEqual(h.ev("planTag"), "2026-Q4", "January opens on last year's Q4");
     h.ev("planData.reviewNotes={wentWell:'Q4 2026 REVIEW TEXT'}");
     await h.ev("savePlanningSection({reviewNotes: planData.reviewNotes}, null, null)");
     assert.strictEqual(h.blobs["planning-2026-Q4"].reviewNotes.wentWell, "Q4 2026 REVIEW TEXT");

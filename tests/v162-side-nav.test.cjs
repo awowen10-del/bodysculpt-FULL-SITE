@@ -24,7 +24,7 @@ const fs = require("fs");
 const path = require("path");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-const FILES = ["index.html", "monthly.html", "quarterly.html", "finances.html", "daily.html", "social.html", "ads.html", "schedule.html", "projects.html", "health.html", "content-calendar.html", "leads.html"];   // v213: nine; v236: Health & Fitness is the tenth; v277: the Content Calendar
+const FILES = ["index.html", "monthly.html", "quarterly.html", "finances.html", "daily.html", "social.html", "ads.html", "schedule.html", "projects.html", "health.html", "content-calendar.html", "leads.html", "quarters.html"];   // v367: Quarters & Year; v213: nine; v236: Health & Fitness is the tenth; v277: the Content Calendar
 const SRC = {};
 FILES.forEach((f) => { SRC[f] = read(f); });
 const styleOf = (src) => src.slice(src.indexOf("<style>") + 7, src.indexOf("</style>"));
@@ -79,15 +79,15 @@ const ruleOf = (style, sel) => {
     assert.deepStrictEqual(linksOf(groups[0][3]).map((l) => l.href), ["/daily.html", "/leads.html"], label + "Today holds the daily dashboard, then Leads (v342)");
     assert.deepStrictEqual(linksOf(groups[1][3]).map((l) => l.href), ["/index.html", "/monthly.html", "/quarterly.html", "/projects.html"],
       label + "the three periods stay together under Planning, with Projects after them (v213)");
-    assert.deepStrictEqual(linksOf(groups[2][3]).map((l) => l.href), ["/index.html#kpi", "/monthly.html#kpi"], label + "Numbers is the two KPI doors");
+    assert.deepStrictEqual(linksOf(groups[2][3]).map((l) => l.href), ["/index.html#kpi", "/monthly.html#kpi", "/quarters.html"], label + "Numbers is the two KPI doors, then Quarters & Year (v367)");
     assert.deepStrictEqual(linksOf(groups[3][3]).map((l) => l.href), ["/content-calendar.html", "/social.html", "/ads.html", "/schedule.html"], label + "Social leads with the Content Calendar (v277), then Content, Facebook Ads and Scheduling (v170)");
     assert.deepStrictEqual(linksOf(groups[4][3]).map((l) => l.href), ["/health.html"], label + "Personal is Health & Fitness (v236) — not business, so not under Planning");
     assert.deepStrictEqual(linksOf(groups[5][3]).map((l) => l.href), ["/finances.html"], label + "Finances is alone — not a fourth period");
     const all = linksOf(inner);
     assert.deepStrictEqual(all.map((l) => l.label),
-      ["Daily Dashboard", "Leads", "Weekly", "Monthly", "Quarterly", "Projects", "Weekly KPIs", "Monthly KPIs", "Content Calendar", "Content", "Facebook Ads", "Scheduling", "Health &amp; Fitness", "Income &amp; Expenses"], label + "thirteen labels (v277: Content Calendar; v213: Projects; v236: Health & Fitness)");
+      ["Daily Dashboard", "Leads", "Weekly", "Monthly", "Quarterly", "Projects", "Weekly KPIs", "Monthly KPIs", "Quarters &amp; Year", "Content Calendar", "Content", "Facebook Ads", "Scheduling", "Health &amp; Fitness", "Income &amp; Expenses"], label + "fifteen labels (v367: Quarters & Year; v277: Content Calendar; v213: Projects; v236: Health & Fitness)");
     assert.deepStrictEqual(all.map((l) => l.icon),
-      ["ic-sun", "ic-chat", "ic-calendar", "ic-grid", "ic-target", "ic-kanban", "ic-trend-up", "ic-trend-up", "ic-year", "ic-camera", "ic-megaphone", "ic-clock", "ic-heart", "ic-wallet"], label + "each row leads with its icon");
+      ["ic-sun", "ic-chat", "ic-calendar", "ic-grid", "ic-target", "ic-kanban", "ic-trend-up", "ic-trend-up", "ic-quarters", "ic-year", "ic-camera", "ic-megaphone", "ic-clock", "ic-heart", "ic-wallet"], label + "each row leads with its icon");
     assert.deepStrictEqual(all.filter((l) => l.active).map((l) => l.href), ["/" + f], label + "marks its own link active, once");
     // every icon the rail asks for resolves in this page's sprite
     const sprite = /<svg width="0" height="0"[\s\S]*?<\/defs><\/svg>/.exec(SRC[f]);
