@@ -448,13 +448,17 @@
   /* the table view: the year on one screen, like the old spreadsheet */
   .q-sheet{margin-top:var(--sp-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:auto;}
   .q-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px;line-height:17px;color:var(--ink);}
-  .q-t th,.q-t td{border-left:1px solid var(--line);border-top:1px solid var(--line);padding:4px 12px;vertical-align:top;text-align:left;overflow-wrap:anywhere;} .q-t tr>:first-child{border-left:0;width:150px;font-weight:600;} .q-t thead th{border-top:0;}
+  .q-t th,.q-t td{border-left:1px solid var(--line);border-top:1px solid var(--line);padding:4px 12px;vertical-align:top;text-align:left;overflow-wrap:anywhere;} .q-t tr>:first-child{border-left:0;width:178px;font-weight:600;} .q-t thead th{border-top:0;}
   .q-t thead th{padding:10px 12px;background:var(--card-2);} .q-t thead button{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--ink-strong);background:none;border:0;padding:0;cursor:pointer;} .q-t thead button:hover{color:var(--teal);} .q-t thead span{display:block;font-size:12px;font-weight:500;color:var(--ink-dim);}
   .q-t thead .ic{width:13px;height:13px;color:var(--ink-dim);margin-left:6px;}
   .q-t .band th{font-family:var(--font-display);font-size:13.5px;font-weight:800;color:var(--on-accent);background:var(--teal);padding:5px 12px;border-color:var(--teal);}
   .q-t td.v{font-weight:700;color:var(--ink-strong);font-variant-numeric:tabular-nums;}
-  .q-t ol{list-style:none;margin:0;padding:0;} .q-t .gl{display:grid;grid-template-columns:16px 1fr auto;gap:4px;font-weight:700;color:var(--ink-strong);} .q-t .gl+.gl,.q-t .pl+.gl{margin-top:5px;} .q-t .gl b{color:var(--orange);} .q-t .gl.personal b{color:var(--blue);}
-  .q-t .pl{display:grid;grid-template-columns:1fr auto;gap:8px;padding-left:20px;} .q-t .pl span:last-child{color:var(--ink-dim);white-space:nowrap;} .q-t .pl.won,.q-t .pl.won span:last-child{color:var(--green);} .q-t .off{color:var(--ink-dim);text-decoration:line-through;}
+  /* one line each: a long name is cut with dots and shown whole on hover, so the quarters line up */
+  .q-t ol{list-style:none;margin:0;padding:0;} .q-t .off{color:var(--ink-dim);text-decoration:line-through;}
+  .q-t .gl,.q-t .pl{display:flex;gap:7px;} .q-t .gl>:first-child,.q-t .pl>:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .q-t .gl{font-weight:700;color:var(--ink-strong);} .q-t .gl>:nth-child(2){font-weight:500;color:var(--ink-dim);}
+  .q-t .pl{align-items:center;margin-top:2px;} .q-t .pl>:nth-child(3){color:var(--ink-dim);white-space:nowrap;}
+  .q-t .pl i{flex:0 0 12px;height:12px;border:1.5px solid var(--line);border-radius:var(--r-pill);display:grid;place-items:center;} .q-t .pl i .ic{width:8px;height:8px;} .q-t .pl.won i{background:var(--green);border-color:var(--green);color:var(--on-accent);}
   .q-msg{font-size:14px;color:var(--ink-dim);padding:24px 4px;} .q-msg button{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--orange);background:transparent;border:0;cursor:pointer;padding:6px;}
   .q-chip:focus-visible,.q-ib:focus-visible,.q-ph button:focus-visible,.q-step button:focus-visible,.q-add:focus-visible,.q-win:focus-visible,.q-pick:focus-visible,.q-mk:focus-visible,.q-b:focus-visible,.q-opt:focus-visible,.q-have button:focus-visible,.q-t button:focus-visible{outline:none;box-shadow:var(--focus);}
   [hidden]{display:none !important;}
@@ -1205,14 +1209,20 @@ function startQuarter() {
 }
 
 /* ---------- the table: a year on one screen ---------- */
+const goalsOf = (t) => REC[t].goals.filter((g) => titleOf(g));
+const dShort = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+function goalCell(g, t) {
+  const name = (x) => '<span title="' + esc(x) + '">' + esc(x) + "</span>";
+  return '<ol><li class="gl">' + name(titleOf(g)) + (g.owner ? "<span>" + esc(g.owner) + "</span>" : "") + "</li>" + under(g, t).filter((p) => !doneTag(p) || doneTag(p) >= t).map((p) => { const won = p.status === "done";
+    return '<li class="pl' + (won ? " won" : "") + '"><i role="img" aria-label="' + (won ? "Completed" : "Not finished") + '">' + (won ? icon("check") : "") + "</i>" + name(p.name) + (!won && p.targetDate ? "<span>" + dShort(p.targetDate) + "</span>" : "") + "</li>"; }).join("") + "</ol>";
+}
 function tableHtml() {
   const tags = [0, 1, 2, 3].map((i) => tagOf(Y, i)), figs = tags.map(figures);
   const row = (name, fn, cls) => "<tr><th scope=\"row\">" + name + "</th>" + tags.map((t, i) => "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + fn(t, i) + "</td>").join("") + "</tr>";
   const band = (name) => '<tr class="band"><th colspan="5" scope="colgroup">' + name + "</th></tr>";
   const lines = (t, k) => "<ol>" + REC[t][k].filter((x) => String(x.title || "").trim()).map((x) => "<li" + (rowOpen(x) ? "" : ' class="off"') + ">" + esc(x.title) + "</li>").join("") + "</ol>";
   return '<div class="q-sheet"><table class="q-t"><thead><tr><th></th>' + tags.map((t, i) => '<th scope="col"><button type="button" data-q="' + i + '">Q' + (i + 1) + "</button>" + (isOpenQ(t) ? "" : icon("lock")) + "<span>1 " + MONTHS[i * 3] + " to " + dLong(endOf(t)) + "</span></th>").join("") + "</tr></thead><tbody>" +
-    band("Goals") + row("Goals and projects", (t) => "<ol>" + REC[t].goals.filter((g) => titleOf(g)).map((g, i) => '<li class="gl ' + (g.kind === "personal" ? "personal" : "") + '"><b>' + (i + 1) + "</b><span>" + esc(titleOf(g)) + "</span><span>" + esc(g.owner || "") + "</span></li>" +
-      under(g, t).filter((p) => !doneTag(p) || doneTag(p) >= t).map((p) => { const won = p.status === "done"; return '<li class="pl' + (won ? " won" : "") + '"><span>' + esc(p.name) + "</span><span>" + (won ? "Completed" : p.targetDate ? dLong(p.targetDate) : "") + "</span></li>"; }).join("")).join("") + "</ol>") +
+    band("Goals") + Array.from({ length: Math.max(1, ...tags.map((t) => goalsOf(t).length)) }, (_, n) => row("Goal " + (n + 1), (t) => { const g = goalsOf(t)[n]; return g ? goalCell(g, t) : ""; })).join("") +
     band("Numbers") + KPIS.filter(([k]) => k !== "paused").map(([k, n]) => row(n, (t, i) => figs[i] ? fmt(figs[i], k) : "", "v")).join("") +
     band("Review") + NOTES.map(([k, n]) => row(n, (t) => esc(REC[t].reviewNotes[k]))).join("") + LISTS.map(([k, n]) => row(n, (t) => lines(t, k))).join("") + "</tbody></table></div>";
 }
