@@ -37,7 +37,7 @@ assert.strictEqual(year("2026-12-29", { "bodysculpt:planYear": "junk", "bodyscul
 
 /* 2. nothing here can write a record */
 assert.ok(!/fetch|XMLHttpRequest|sendBeacon|netlify/.test(PY.replace(/\/\*[\s\S]*?\*\//g, "")), "plan-year.js never talks to the store");
-assert.ok(!/fetch\(|netlify\/functions/.test(JS(Y)), "nor does the Yearly page");
+assert.ok(!/planning:|monthlyPlan|\{ ?month:/.test(JS(Y)) && /yearlyGoals/.test(JS(Y)), "the Yearly page writes the year's goals and nothing else (v371)");
 
 /* 3. Monthly: every month within reach, whatever today is */
 function monthly(iso, recs, search) {

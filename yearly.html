@@ -182,13 +182,8 @@
     html.nav-collapsed .sn-brand{padding:0;justify-content:center;}
     html.nav-collapsed .sn-brand .mark{width:34px;height:34px;}
     html.nav-collapsed .sn-brand>div:not(.mark){display:none;}
-    html.nav-collapsed .sn-cap{font-size:0;height:1px;background:var(--line);margin:2px 10px 10px;padding:0;}
-    html.nav-collapsed .sn-money .sn-cap{background:rgba(var(--orange-rgb),.45);}
-    html.nav-collapsed .sn-link{justify-content:center;padding:9px 0;gap:0;}
-    html.nav-collapsed .sn-lbl{display:none;}
     html.nav-collapsed .sn-top{flex-direction:column;gap:var(--sp-3);}
     html.nav-collapsed .sn-fold .ic{transform:rotate(180deg);}
-    html.nav-collapsed .sn-link.active::before{left:-12px;}
   }
   .sidenav{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:90;display:flex;
     flex-direction:column;gap:var(--sp-5);padding:var(--sp-5) var(--sp-4);overflow-y:auto;
@@ -201,30 +196,42 @@
   .sn-brand h1{font-family:var(--font-display);font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink-strong);}
   .sn-brand .sub{font-size:10.5px;color:var(--ink-faint);font-weight:500;letter-spacing:.05em;
     text-transform:uppercase;margin-top:1px;}
-  .sn-nav{display:flex;flex-direction:column;gap:var(--sp-5);}
-  .sn-group{display:flex;flex-direction:column;gap:2px;}
+  .sn-nav{display:flex;flex-direction:column;gap:6px;}
+  .sn-group{display:none;flex-direction:column;gap:2px;}
   /* v239: each part of the business has a colour, worn by its icons and by the page you are
      on — the way the Health page colours its nights. Finances keeps the brand terracotta. */
-  .sn-group:nth-child(1) .sn-link .ic,.sn-group:nth-child(1) .sn-link.active .ic{color:var(--info);}
-  .sn-group:nth-child(1) .sn-link:hover{background:rgba(var(--info-rgb),.07);}
-  .sn-group:nth-child(1) .sn-link.active{background:rgba(var(--info-rgb),.11);}
-  .sn-group:nth-child(1) .sn-link.active::before{background:var(--info);}
-  .sn-group:nth-child(2) .sn-link .ic,.sn-group:nth-child(2) .sn-link.active .ic{color:var(--teal);}
-  .sn-group:nth-child(2) .sn-link:hover{background:rgba(var(--teal-rgb),.07);}
-  .sn-group:nth-child(2) .sn-link.active{background:rgba(var(--teal-rgb),.11);}
-  .sn-group:nth-child(2) .sn-link.active::before{background:var(--teal);}
-  .sn-group:nth-child(3) .sn-link .ic,.sn-group:nth-child(3) .sn-link.active .ic{color:var(--blue);}
-  .sn-group:nth-child(3) .sn-link:hover{background:rgba(var(--blue-rgb),.07);}
-  .sn-group:nth-child(3) .sn-link.active{background:rgba(var(--blue-rgb),.11);}
-  .sn-group:nth-child(3) .sn-link.active::before{background:var(--blue);}
-  .sn-group:nth-child(4) .sn-link .ic,.sn-group:nth-child(4) .sn-link.active .ic{color:var(--red);}
-  .sn-group:nth-child(4) .sn-link:hover{background:rgba(var(--red-rgb),.07);}
-  .sn-group:nth-child(4) .sn-link.active{background:rgba(var(--red-rgb),.11);}
-  .sn-group:nth-child(4) .sn-link.active::before{background:var(--red);}
-  .sn-group:nth-child(5) .sn-link .ic,.sn-group:nth-child(5) .sn-link.active .ic{color:var(--green);}
-  .sn-group:nth-child(5) .sn-link:hover{background:rgba(var(--green-rgb),.07);}
-  .sn-group:nth-child(5) .sn-link.active{background:rgba(var(--green-rgb),.11);}
-  .sn-group:nth-child(5) .sn-link.active::before{background:var(--green);}
+  .sn-item:nth-child(1){--sc:var(--info);--sc-rgb:var(--info-rgb);}
+  .sn-item:nth-child(2){--sc:var(--teal);--sc-rgb:var(--teal-rgb);}
+  .sn-item:nth-child(3){--sc:var(--blue);--sc-rgb:var(--blue-rgb);}
+  .sn-item:nth-child(4){--sc:var(--red);--sc-rgb:var(--red-rgb);}
+  .sn-item:nth-child(5){--sc:var(--green);--sc-rgb:var(--green-rgb);}
+  .sn-item:nth-child(6){--sc:var(--orange);--sc-rgb:var(--orange-rgb);}
+  .sn-item .sn-link .ic,.sn-item .sn-link.active .ic{color:var(--sc);}
+  .sn-item .sn-link:hover{background:rgba(var(--sc-rgb),.07);}
+  .sn-item .sn-link.active{background:rgba(var(--sc-rgb),.11);}
+  /* v371: SIX ROWS. Ash: "I want just 6 links ... and on hover, or click, I can then navigate".
+     A row is .sn-head; its pages (.sn-group) sit in a panel beside it. The row holding the page
+     you are on wears its colour. Placed and opened by the script at the top of the page. */
+  .sn-head{display:flex;align-items:center;gap:13px;width:100%;font-family:inherit;font-size:14.5px;font-weight:600;
+    color:var(--ink);text-align:left;text-decoration:none;background:transparent;border:0;border-radius:var(--r-md);
+    padding:12px;cursor:pointer;position:relative;letter-spacing:-.01em;transition:background var(--tap);}
+  .sn-head .ic{width:21px;height:21px;flex:0 0 auto;color:var(--sc);}
+  .sn-head .sn-go{width:14px;height:14px;margin-left:auto;color:var(--ink-faint);transform:rotate(-90deg);opacity:.55;}
+  .sn-head:hover,.sn-item.open .sn-head{background:rgba(var(--sc-rgb),.08);}
+  .sn-item:has(.sn-link.active) .sn-head{background:rgba(var(--sc-rgb),.12);color:var(--ink-strong);font-weight:700;}
+  .sn-item:has(.sn-link.active) .sn-head::before{content:"";position:absolute;left:-16px;top:9px;bottom:9px;width:3px;
+    border-radius:0 3px 3px 0;background:var(--sc);}
+  .sn-head:focus-visible{outline:none;box-shadow:var(--focus);}
+  .sn-item.open .sn-group{display:flex;}
+  .sn-item .sn-cap{display:none;}
+  @media(min-width:901px){
+    .sn-group{position:fixed;z-index:95;min-width:216px;padding:var(--sp-2);background:var(--card);
+      border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-lift);}
+    html.nav-collapsed .sn-head{justify-content:center;padding:12px 0;}
+    html.nav-collapsed .sn-hl,html.nav-collapsed .sn-go{display:none;}
+    html.nav-collapsed .sn-item .sn-cap{display:block;padding-top:6px;}
+    html.nav-collapsed .sn-item:has(.sn-link.active) .sn-head::before{left:-12px;}
+  }
   /* the caption: small, grey, spaced — a heading for the rows under it, never a link */
   .sn-cap{font-size:10px;text-transform:uppercase;letter-spacing:.14em;font-weight:700;
     color:var(--ink-faint);padding:0 12px;margin-bottom:6px;white-space:nowrap;}
@@ -240,7 +247,6 @@
   /* where you are: a tint of its colour and a bar at the edge — never a solid fill */
   .sn-link.active{background:var(--navy-2);color:var(--ink-strong);font-weight:600;}
   .sn-link.active .ic{opacity:1;}
-  .sn-link.active::before{content:"";position:absolute;left:-16px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ink-dim);}
   .sn-link:focus-visible{outline:none;box-shadow:var(--focus);}
   /* v368: a small dashed line inside a group. Projects sits under Planning, but it is not a
      period like the four above it. */
@@ -255,7 +261,6 @@
   .sn-money .sn-link.active .ic{color:var(--orange-soft);}
   /* v277: the Content Calendar is the headline of Social, so it wears its tint at rest */
   .sn-link.sn-star{background:rgba(var(--red-rgb),.09);color:var(--ink-strong);font-weight:700;}
-  .sn-money .sn-link.active::before{background:var(--orange-soft);}
   /* the fold button: beside the brand at the top (v163.1 — Ash: "move it to the top"),
      quiet until hovered, gone in drawer mode */
   .sn-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);}
@@ -289,6 +294,8 @@
   @media(max-width:900px){
     .sidenav{transform:translateX(-100%);transition:transform .22s ease;box-shadow:none;}
     .sn-fold{display:none;}
+    .sn-item.open .sn-group{padding:4px 0 8px 20px;}
+    .sn-item.open .sn-go{transform:none;}
     body.nav-open .sidenav{transform:none;box-shadow:var(--shadow-lift);}
     body.nav-open .sn-scrim{display:block;position:fixed;inset:0;z-index:85;
       background:rgba(var(--ink-dim-rgb),.45);}
@@ -312,26 +319,78 @@
   .yr-switch button:hover{color:var(--ink);background:var(--navy-2);}
   .yr-switch button[aria-pressed="true"]{background:rgba(var(--teal-rgb),.14);color:var(--ink-strong);font-weight:700;}
   .yr-switch button:focus-visible{outline:none;box-shadow:var(--focus);}
-  /* ===================== v369: YEARLY =====================
-     The way into a year: its four quarters and twelve months, each a link. The planning
-     itself is still to come. Nothing here reads or writes a record. */
-  .yr-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;margin-top:6px;}
-  .yr-title{font-family:var(--font-display);font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);line-height:1.15;}
-  .yr-sub{font-size:13px;color:var(--ink-dim);margin-top:5px;max-width:66ch;line-height:1.5;}
-  .yr-start{margin-top:var(--sp-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);
-    padding:20px;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;}
-  .yr-start[hidden]{display:none;}
-  .yr-start b{font-size:16px;color:var(--ink-strong);}
-  .yr-go{font-family:inherit;font-size:14px;font-weight:700;color:var(--card);background:var(--teal);border:0;border-radius:var(--r-md);
-    padding:11px 18px;cursor:pointer;}
-  .yr-go:focus-visible,.yr-q a:focus-visible{outline:none;box-shadow:var(--focus);}
-  .yr-grid{margin-top:var(--sp-4);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);}
-  .yr-q{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:14px;}
-  .yr-q a{display:block;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:9px 10px;border-radius:var(--r-md);}
-  .yr-q a:hover{background:rgba(var(--teal-rgb),.08);}
-  .yr-q a.yr-qn{font-family:var(--font-display);font-size:17px;font-weight:800;color:var(--ink-strong);margin-bottom:4px;}
-  .yr-q small{font-size:11.5px;font-weight:600;color:var(--ink-faint);margin-left:6px;}
-  @media(max-width:1000px){.yr-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  /* ===================== v371: THE YEAR'S GOALS =====================
+     Ash: "two boxes side by side. One for business, one for personal ... drag them in order,
+     with the top 3 being obviously that they are top 3 ... tick it off, make it look complete
+     and that we've achieved something amazing". No explaining text: he built it, he knows. */
+  .yr-head{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;margin-top:6px;}
+  .yr-title{font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink-strong);line-height:1.1;}
+  .yr-go{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--on-accent);background:var(--teal);border:0;border-radius:var(--r-md);
+    padding:10px 16px;cursor:pointer;}
+  .yr-go[hidden]{display:none;}
+  .yr-go:focus-visible{outline:none;box-shadow:var(--focus);}
+  .g-two{margin-top:var(--sp-4);display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);align-items:start;}
+  @media(max-width:900px){.g-two{grid-template-columns:1fr;}}
+  .g-box{--gc:var(--orange);--gc-rgb:var(--orange-rgb);background:var(--card);border:1px solid var(--line);border-top:4px solid var(--gc);
+    border-radius:var(--r-lg);box-shadow:var(--shadow);padding:var(--sp-5);}
+  .g-box.personal{--gc:var(--blue);--gc-rgb:var(--blue-rgb);}
+  .g-box h2{font-size:21px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);margin-bottom:var(--sp-4);display:flex;align-items:center;gap:10px;}
+  .g-box h2 span{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--tint-green);background:rgba(var(--green-rgb),.13);border-radius:var(--r-pill);padding:3px 10px;letter-spacing:0;}
+  .g-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+  .g-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);
+    padding:9px 10px 9px 12px;cursor:grab;touch-action:pan-y;}
+  .g-row.drag{cursor:grabbing;position:relative;z-index:5;box-shadow:var(--shadow-lift);user-select:none;}
+  .g-n{flex:0 0 auto;width:28px;height:28px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card-2);color:var(--ink-dim);
+    font-family:var(--font-display);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:inherit;padding:0;touch-action:none;}
+  .g-t{flex:1;min-width:0;font-size:14.5px;font-weight:500;color:var(--ink);line-height:1.35;overflow-wrap:anywhere;cursor:text;}
+  /* the top three: bigger, filled, tinted — and the first one loudest of all */
+  .g-row.top{padding:15px 12px 15px 14px;background:rgba(var(--gc-rgb),.06);border-color:rgba(var(--gc-rgb),.35);}
+  .g-row.top .g-n{width:40px;height:40px;font-size:18px;background:var(--gc);border-color:var(--gc);color:var(--on-accent);}
+  .g-row.top .g-t{font-size:17px;font-weight:700;color:var(--ink-strong);letter-spacing:-.01em;}
+  .g-row.r1{background:rgba(var(--gc-rgb),.13);border:2px solid var(--gc);padding:20px 14px 20px 16px;}
+  .g-row.r1 .g-n{width:50px;height:50px;font-size:24px;}
+  .g-row.r1 .g-t{font-size:21px;font-weight:800;letter-spacing:-.02em;}
+  .g-row.r3{margin-bottom:12px;}
+  .g-row.r3:last-child{margin-bottom:0;}
+  .g-tick,.g-del{flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;border-radius:var(--r-pill);}
+  .g-tick{width:32px;height:32px;border:2px solid var(--line);background:var(--card);color:var(--line);transition:all var(--tap);}
+  .g-tick:hover{border-color:var(--green);background:var(--green);color:var(--on-accent);}
+  .g-tick .ic,.g-del .ic{width:16px;height:16px;}
+  .g-del{width:30px;height:30px;border:0;background:transparent;color:var(--ink-faint);opacity:.45;transition:opacity var(--tap);}
+  .g-row:hover .g-del,.g-del:focus-visible,.g-won:hover .g-del{opacity:1;}
+  .g-del:hover{color:var(--red);background:rgba(var(--red-rgb),.09);}
+  .g-n:focus-visible,.g-tick:focus-visible,.g-del:focus-visible{outline:none;box-shadow:var(--focus);}
+  .g-in{flex:1;min-width:0;width:100%;font-family:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--gc);
+    border-radius:var(--r-md);padding:12px 13px;}
+  .g-in:focus{outline:none;box-shadow:0 0 0 3px rgba(var(--gc-rgb),.16);}
+  .g-add{margin-top:12px;width:100%;font-family:inherit;font-size:14.5px;font-weight:700;color:var(--gc);background:transparent;
+    border:1.5px dashed rgba(var(--gc-rgb),.5);border-radius:var(--r-md);padding:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .g-add:hover{background:rgba(var(--gc-rgb),.07);}
+  .g-add:focus-visible{outline:none;box-shadow:var(--focus);}
+  .g-box>.g-in{margin-top:12px;}
+  /* achieved */
+  .g-wins{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;}
+  .g-won{position:relative;display:flex;align-items:center;gap:14px;border-radius:var(--r-lg);padding:18px 12px 18px 16px;color:var(--on-accent);
+    background:linear-gradient(115deg,var(--green-2),var(--green) 60%,var(--grad-mid));box-shadow:var(--shadow-lift);overflow:hidden;}
+  .g-star{flex:0 0 auto;width:48px;height:48px;border-radius:var(--r-pill);border:0;background:var(--card);color:var(--green);display:flex;
+    align-items:center;justify-content:center;cursor:pointer;padding:0;}
+  .g-star .ic{width:27px;height:27px;fill:currentColor;}
+  .g-won .g-t{color:var(--on-accent);font-size:18px;font-weight:800;letter-spacing:-.015em;cursor:default;}
+  .g-won small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin-top:4px;}
+  .g-won .g-del{color:var(--on-accent);}
+  .g-won.just{animation:gwin .6s cubic-bezier(.2,1.5,.4,1) both;}
+  .g-won.just .g-star{animation:gstar .8s ease .15s both;}
+  @keyframes gwin{from{opacity:0;transform:scale(.7);}to{opacity:1;transform:none;}}
+  @keyframes gstar{from{transform:rotate(-200deg) scale(0);}to{transform:none;}}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:390;overflow:hidden;}
+  .confetti i{--dx:0px;--dy:0px;--rot:0deg;position:absolute;width:10px;height:15px;border-radius:2px;animation:confetti 1.9s cubic-bezier(.15,.6,.4,1) forwards;}
+  @keyframes confetti{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0;}}
+  .g-msg{grid-column:1/-1;font-size:14px;color:var(--ink-dim);padding:24px 4px;}
+  .g-msg button{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--orange);background:transparent;border:0;cursor:pointer;padding:6px;}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:400;background:var(--ink-strong);color:var(--on-accent);
+    font-size:13.5px;font-weight:600;border-radius:var(--r-pill);padding:10px 10px 10px 20px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-lift);}
+  .toast[hidden]{display:none;}
+  .toast button{font-family:inherit;font-size:13px;font-weight:800;color:var(--ink-strong);background:var(--card);border:0;border-radius:var(--r-pill);padding:8px 15px;cursor:pointer;}
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
@@ -355,6 +414,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
      → in "Thinking Time → AI Analysis", the · separators and the • bullets are text. -->
 <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs>
 <symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="ic-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M9.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M6.4 6.5l.8 12.2A1.8 1.8 0 0 0 9 20.4h6a1.8 1.8 0 0 0 1.8-1.7l.8-12.2"/><path d="M10.3 10.2v6.3M13.7 10.2v6.3"/></symbol>
 <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
 <symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="ic-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
@@ -421,11 +481,16 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <button type="button" class="sn-fold" id="snFold" aria-label="Fold the menu to icons" title="Fold the menu"><svg class="ic"><use href="#ic-chevrons"/></svg></button>
   </div>
   <nav class="sn-nav">
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Today"><svg class="ic"><use href="#ic-sun"/></svg><span class="sn-hl">Today</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Today</span>
         <a href="/daily.html" class="sn-link" title="Daily Dashboard"><svg class="ic"><use href="#ic-sun"/></svg><span class="sn-lbl">Daily Dashboard</span></a>
         <a href="/leads.html" class="sn-link" title="Leads"><svg class="ic"><use href="#ic-chat"/></svg><span class="sn-lbl">Leads</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Planning"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-hl">Planning</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Planning</span>
         <a href="/index.html" class="sn-link" title="Weekly"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-lbl">Weekly</span></a>
@@ -435,12 +500,18 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
         <span class="sn-div" role="separator"></span>
         <a href="/projects.html" class="sn-link" title="Projects"><svg class="ic"><use href="#ic-kanban"/></svg><span class="sn-lbl">Projects</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Numbers"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-hl">Numbers</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Numbers</span>
         <a href="/index.html#kpi" class="sn-link" title="Weekly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Weekly KPIs</span></a>
         <a href="/monthly.html#kpi" class="sn-link" title="Monthly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Monthly KPIs</span></a>
         <a href="/quarters.html" class="sn-link" title="Quarters &amp; Year"><svg class="ic"><use href="#ic-quarters"/></svg><span class="sn-lbl">Quarters &amp; Year</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Social"><svg class="ic"><use href="#ic-camera"/></svg><span class="sn-hl">Social</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Social</span>
         <a href="/content-calendar.html" class="sn-link sn-star" title="Content Calendar"><svg class="ic"><use href="#ic-year"/></svg><span class="sn-lbl">Content Calendar</span></a>
@@ -448,13 +519,20 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
         <a href="/ads.html" class="sn-link" title="Facebook Ads"><svg class="ic"><use href="#ic-megaphone"/></svg><span class="sn-lbl">Facebook Ads</span></a>
         <a href="/schedule.html" class="sn-link" title="Scheduling"><svg class="ic"><use href="#ic-clock"/></svg><span class="sn-lbl">Scheduling</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <a class="sn-head" href="/health.html" title="Personal"><svg class="ic"><use href="#ic-heart"/></svg><span class="sn-hl">Personal</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></a>
     <div class="sn-group">
       <span class="sn-cap">Personal</span>
         <a href="/health.html" class="sn-link" title="Health &amp; Fitness"><svg class="ic"><use href="#ic-heart"/></svg><span class="sn-lbl">Health &amp; Fitness</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <a class="sn-head" href="/finances.html" title="Finances"><svg class="ic"><use href="#ic-wallet"/></svg><span class="sn-hl">Finances</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></a>
     <div class="sn-group sn-money">
       <span class="sn-cap">Finances</span>
         <a href="/finances.html" class="sn-link" title="Income &amp; Expenses"><svg class="ic"><use href="#ic-wallet"/></svg><span class="sn-lbl">Income &amp; Expenses</span></a>
+    </div>
     </div>
   </nav>
 </aside>
@@ -467,18 +545,13 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
 </header>
 <main>
   <div class="yr-head">
-    <div>
-      <div class="yr-title" id="yrTitle">Yearly</div>
-      <div class="yr-sub" id="yrSub"></div>
-    </div>
+    <div class="yr-title" id="yrTitle"></div>
     <span class="yr-switch" id="yearSwitch" role="group" aria-label="Year" hidden></span>
+    <button type="button" class="yr-go" id="yrGo" hidden></button>
   </div>
-  <div class="yr-start" id="yrStart" hidden>
-    <div><b id="yrStartT"></b><div class="yr-sub" id="yrStartS"></div></div>
-    <button type="button" class="yr-go" id="yrGo"></button>
-  </div>
-  <div class="yr-grid" id="yrGrid"></div>
+  <div class="g-two" id="gTwo"></div>
 </main>
+<div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 /* v162: the side nav's drawer, on a narrow screen. Menu opens it, the scrim or Escape
@@ -507,6 +580,47 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     if (document.documentElement.classList.contains("nav-collapsed")) setFolded(true);
     fold.addEventListener("click", function () { setFolded(!document.documentElement.classList.contains("nav-collapsed")); });
   }
+  // v371: six rows. Hover opens a row's pages beside it; a click holds them open. Personal and
+  // Finances have one page each, so their row is a link to it.
+  var heads = document.querySelectorAll ? [].slice.call(document.querySelectorAll(".sn-head")) : [];
+  var openItem = null, held = null, flyT = null;
+  function isWide() { return !window.matchMedia || window.matchMedia("(min-width:901px)").matches; }
+  function openFly(item) {
+    openItem = item;
+    if (held !== item) held = null;
+    heads.forEach(function (h) {
+      var on = h.parentNode === item;
+      h.parentNode.classList.toggle("open", on);
+      if (h.tagName === "BUTTON") h.setAttribute("aria-expanded", String(on));
+    });
+    if (!item || !isWide()) return;
+    var fly = item.querySelector(".sn-group"), top = item.getBoundingClientRect().top - 9;
+    fly.style.left = (document.getElementById("sideNav").getBoundingClientRect().right - 8) + "px";
+    fly.style.top = Math.max(8, Math.min(top, window.innerHeight - fly.offsetHeight - 8)) + "px";
+  }
+  heads.forEach(function (h) {
+    var item = h.parentNode;
+    // the short waits let the mouse cut a corner on its way to the panel
+    item.addEventListener("mouseenter", function () {
+      if (!isWide()) return;
+      clearTimeout(flyT);
+      if (openItem !== item) flyT = setTimeout(function () { openFly(item); }, openItem ? 160 : 60);
+    });
+    item.addEventListener("mouseleave", function () {
+      if (!isWide()) return;
+      clearTimeout(flyT);
+      if (held !== openItem || !held) flyT = setTimeout(function () { openFly(null); }, 280);
+    });
+    if (h.tagName === "BUTTON") h.addEventListener("click", function () {
+      clearTimeout(flyT);
+      if (held === item) { openFly(null); return; }
+      openFly(item); held = item;
+    });
+  });
+  document.addEventListener("click", function (e) {
+    if (openItem && isWide() && !(e.target.closest && e.target.closest(".sn-item"))) openFly(null);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && openItem) openFly(null); });
   // v165: the rail's mark follows the page's tab. "Weekly" and "Weekly KPIs" are the same
   // page on different tabs, so whichever tab is showing is the link that reads as current.
   // The page calls this from its own tab switch; pages with no KPI link ignore it.
@@ -520,26 +634,224 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   };
 })();
 
-/* v369: the year, and the way into it */
-const YR_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/* =====================================================================
+   v371: THE YEAR'S GOALS. One record a year in kpi-store (?yearlygoals=YYYY): two lists whose
+   ORDER is the priority. The page holds the whole record and saves it whole, one save at a
+   time, carrying the lastUpdated it loaded so an older copy is refused.
+   ===================================================================== */
+const G_STORE = "/.netlify/functions/kpi-store";
+const G_BOXES = [["business", "Business"], ["personal", "Personal"]];
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = (n) => '<svg class="ic"><use href="#ic-' + n + '"/></svg>';
+let G = null;          // the record on screen, or null until it has really loaded
+let gSeq = 0, gAdding = "", gJust = "";
+const gOpen = (k) => G[k].filter((g) => !g.done);
+const gFind = (k, id) => G[k].find((g) => g.id === id);
+
+/* ---------- loading and saving ---------- */
+async function gLoad() {
+  const y = BSYear.get(), seq = ++gSeq;
+  G = null; gAdding = "";
+  el("gTwo").innerHTML = "";
+  let rec = null;
+  try {
+    await gChain;                      // a save still on its way lands first
+    const r = await fetch(G_STORE + "?yearlygoals=" + y);
+    const j = r.ok ? await r.json() : null;
+    if (j && j.goals && Array.isArray(j.goals.business) && Array.isArray(j.goals.personal)) rec = j.goals;
+  } catch (e) {}
+  if (seq !== gSeq) return;
+  if (!rec) {
+    el("gTwo").innerHTML = '<div class="g-msg" role="alert">Your goals didn’t load. Nothing has been changed. <button type="button" id="gRetry">Try again</button></div>';
+    el("gRetry").onclick = gLoad;
+    return;
+  }
+  G = rec; G.year = y;
+  gRender();
+}
+let gChain = Promise.resolve(), gWaiting = new Set();
+function gSave() {
+  const rec = G;
+  if (gWaiting.has(rec)) return;       // one is queued already and will carry this change too
+  gWaiting.add(rec);
+  gChain = gChain.then(() => gPost(rec));
+}
+const gBody = (rec, base) => JSON.stringify(Object.assign({ yearlyGoals: { year: rec.year, business: rec.business, personal: rec.personal } }, base ? { base: rec.lastUpdated || "" } : {}));
+async function gPost(rec) {
+  gWaiting.delete(rec);
+  try {
+    const r = await fetch(G_STORE, { method: "POST", headers: { "Content-Type": "application/json" }, body: gBody(rec, true), keepalive: true });
+    if (r.status === 409) {
+      toast("Changed in another tab, so the latest is loaded. Make that change again");
+      if (rec === G) setTimeout(gLoad, 0);
+      return;
+    }
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error("save");
+    rec.lastUpdated = j.goals.lastUpdated;
+  } catch (e) {
+    toast("Not saved", "Try again", () => { if (rec === G) gSave(); else gChain = gChain.then(() => gPost(rec)); });
+  }
+}
+// leaving with a change still queued: send it now. No base, because the one ahead of it moves it on.
+window.addEventListener("pagehide", () => {
+  gWaiting.forEach((rec) => { try { fetch(G_STORE, { method: "POST", headers: { "Content-Type": "application/json" }, body: gBody(rec, false), keepalive: true }); } catch (e) {} });
+  gWaiting.clear();
+});
+
+let toastT = null;
+function toast(msg, label, fn) {
+  const t = el("toast");
+  t.textContent = msg; t.hidden = false;
+  t.style.paddingRight = label ? "" : "20px";
+  if (label) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.onclick = () => { t.hidden = true; clearTimeout(toastT); fn(); };
+    t.appendChild(b);
+  }
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 8000);
+}
+
+/* ---------- drawing ---------- */
+const gRank = (i) => "g-row" + (i < 3 ? " top r" + (i + 1) : "");
+const gDate = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); };
+function gBoxHtml(k, name) {
+  const open = gOpen(k), won = G[k].filter((g) => g.done).sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt)));
+  return '<section class="g-box ' + k + '" data-box="' + k + '"><h2>' + name + (won.length ? "<span>" + won.length + " of " + G[k].length + " achieved</span>" : "") + "</h2>" +
+    '<ol class="g-list">' + open.map((g, i) => '<li class="' + gRank(i) + '" data-id="' + esc(g.id) + '">' +
+      '<button type="button" class="g-n" aria-label="Move goal: up and down arrows">' + (i + 1) + "</button>" +
+      '<div class="g-t">' + esc(g.title) + "</div>" +
+      '<button type="button" class="g-tick" title="Achieved" aria-label="Mark achieved: ' + esc(g.title) + '">' + icon("check") + "</button>" +
+      '<button type="button" class="g-del" title="Delete" aria-label="Delete: ' + esc(g.title) + '">' + icon("trash") + "</button></li>").join("") + "</ol>" +
+    (gAdding === k ? '<input class="g-in" data-new maxlength="300" aria-label="New ' + name.toLowerCase() + ' goal">'
+      : '<button type="button" class="g-add">' + icon("plus") + " Add a new goal</button>") +
+    (won.length ? '<ul class="g-wins">' + won.map((g) => '<li class="g-won' + (g.id === gJust ? " just" : "") + '" data-id="' + esc(g.id) + '">' +
+      '<button type="button" class="g-star" title="Not achieved yet" aria-label="Put back: ' + esc(g.title) + '">' + icon("star") + "</button>" +
+      '<div class="g-t">' + esc(g.title) + "<small>Achieved " + esc(gDate(g.doneAt)) + "</small></div>" +
+      '<button type="button" class="g-del" title="Delete" aria-label="Delete: ' + esc(g.title) + '">' + icon("trash") + "</button></li>").join("") + "</ul>" : "") +
+    "</section>";
+}
+function gRender() {
+  if (!G) return;
+  el("gTwo").innerHTML = G_BOXES.map(([k, n]) => gBoxHtml(k, n)).join("");
+  document.querySelectorAll(".g-box").forEach((box) => gWire(box, box.dataset.box));
+  const add = document.querySelector("[data-new]"); if (add) add.focus();
+}
+function gWire(box, k) {
+  const add = box.querySelector(".g-add");
+  if (add) add.onclick = () => { gAdding = k; gRender(); };
+  const inp = box.querySelector("[data-new]");
+  if (inp) {
+    // Enter adds it and leaves the box ready for the next one
+    const take = () => { const t = inp.value.trim(); inp.value = ""; if (t) { G[k].push({ id: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: t, done: false, doneAt: "" }); gSave(); } return !!t; };
+    let over = false;
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter") { e.preventDefault(); over = true; if (!take()) gAdding = ""; gRender(); }
+      if (e.key === "Escape") { over = true; gAdding = ""; gRender(); }
+    };
+    inp.onblur = () => { if (over || !G) return; over = true; take(); gAdding = ""; setTimeout(gRender, 160); };   // after the click that took the focus has landed
+  }
+  box.querySelectorAll("[data-id]").forEach((row) => {
+    const id = row.dataset.id;
+    row.querySelector(".g-del").onclick = () => gDelete(k, id);
+    const tick = row.querySelector(".g-tick"), star = row.querySelector(".g-star");
+    if (tick) tick.onclick = () => gAchieve(k, id);
+    if (star) star.onclick = () => gPutBack(k, id);
+    if (row.classList.contains("g-row")) gDrag(row, k);
+  });
+}
+
+/* ---------- what can be done to a goal ---------- */
+function gDelete(k, id) {
+  const i = G[k].findIndex((g) => g.id === id); if (i < 0) return;
+  const rec = G, gone = G[k].splice(i, 1)[0];
+  gSave(); gRender();
+  toast("Goal deleted", "Undo", () => { if (rec !== G) return; G[k].splice(i, 0, gone); gSave(); gRender(); });
+}
+function gAchieve(k, id) {
+  const g = gFind(k, id), rec = G; if (!g) return;
+  g.done = true; g.doneAt = new Date().toISOString(); gJust = id;
+  gSave(); gRender(); gJust = "";
+  const card = document.querySelector(".g-won.just");
+  if (card) { card.scrollIntoView({ block: "nearest" }); setTimeout(() => confetti(card), 180); }
+  toast("Goal achieved", "Undo", () => { if (rec === G) gPutBack(k, id); });
+}
+function gPutBack(k, id) { const g = gFind(k, id); if (!g) return; g.done = false; g.doneAt = ""; gSave(); gRender(); }
+function gEdit(row, k) {
+  const g = gFind(k, row.dataset.id), t = row.querySelector(".g-t"); if (!g || !t) return;
+  const inp = document.createElement("input");
+  inp.className = "g-in"; inp.maxLength = 300; inp.value = g.title; inp.setAttribute("aria-label", "Goal");
+  t.replaceWith(inp); inp.focus();
+  let over = false;
+  const end = (keep) => { if (over) return; over = true; const v = inp.value.trim(); if (keep && v && v !== g.title) { g.title = v; gSave(); } const b = document.createElement("div"); b.className = "g-t"; b.textContent = g.title; inp.replaceWith(b); };
+  inp.onkeydown = (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); };
+  inp.onblur = () => end(true);
+}
+// the order on screen becomes the order of the list; achieved goals keep to the end of it
+function gTakeOrder(list, k) {
+  const ids = [...list.children].map((r) => r.dataset.id);
+  if (ids.join() === gOpen(k).map((g) => g.id).join()) return false;
+  G[k] = ids.map((id) => gFind(k, id)).concat(G[k].filter((g) => g.done));
+  gSave(); return true;
+}
+const gRerank = (list, held) => [...list.children].forEach((r, i) => { r.className = gRank(i) + (r === held ? " drag" : ""); r.querySelector(".g-n").textContent = i + 1; });
+function gDrag(row, k) {
+  const list = row.parentNode, n = row.querySelector(".g-n");
+  row.onpointerdown = (e) => {
+    if (e.button || e.target.closest(".g-tick,.g-del,.g-in")) return;
+    let y0 = e.clientY, on = false;
+    const shift = (y) => { row.style.transform = "translateY(" + (y - y0) + "px)"; };
+    const swap = (y, other, after) => { const was = row.offsetTop; list.insertBefore(row, after ? other.nextSibling : other); gRerank(list, row); y0 += row.offsetTop - was; shift(y); };
+    const move = (ev) => {
+      if (!on) { if (Math.abs(ev.clientY - y0) < 5) return; on = true; row.classList.add("drag"); }
+      ev.preventDefault(); shift(ev.clientY);
+      const up = row.previousElementSibling, dn = row.nextElementSibling, r = row.getBoundingClientRect();
+      const mid = (x) => { const b = x.getBoundingClientRect(); return b.top + b.height / 2; };
+      if (up && r.top < mid(up)) swap(ev.clientY, up, false);
+      else if (dn && r.bottom > mid(dn)) swap(ev.clientY, dn, true);
+    };
+    const stop = (ev) => {
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); window.removeEventListener("pointercancel", stop);
+      row.style.transform = ""; row.classList.remove("drag");
+      if (on) { gTakeOrder(list, k); return; }
+      if (ev.type === "pointerup" && ev.target.closest(".g-t")) setTimeout(() => gEdit(row, k), 0);
+    };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", stop); window.addEventListener("pointercancel", stop);
+  };
+  n.onkeydown = (e) => {
+    const to = e.key === "ArrowUp" ? row.previousElementSibling : e.key === "ArrowDown" ? row.nextElementSibling : null;
+    if (!to) return;
+    e.preventDefault(); list.insertBefore(row, e.key === "ArrowUp" ? to : to.nextSibling); gRerank(list); gTakeOrder(list, k); n.focus();
+  };
+}
+function confetti(from) {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = from.getBoundingClientRect(), box = document.createElement("div");
+  box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  const cols = ["--green", "--orange", "--amber", "--blue", "--red", "--info"];
+  for (let i = 0; i < 140; i++) {
+    const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 480, c = document.createElement("i");
+    c.style.cssText = "left:" + (r.left + r.width / 2) + "px;top:" + (r.top + r.height / 2) + "px;background:var(" + cols[i % cols.length] + ");--dx:" +
+      Math.round(Math.cos(a) * d) + "px;--dy:" + Math.round(Math.sin(a) * d + 120) + "px;--rot:" + Math.round(Math.random() * 900 - 450) + "deg;";
+    box.appendChild(c);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 2100);
+}
+
+/* ---------- the year ---------- */
 function yrRender() {
-  const y = BSYear.get(), now = new Date(), cal = BSYear.calendar(), next = cal + 1;
-  const el = (id) => document.getElementById(id);
-  el("yrTitle").textContent = y;
-  el("yrSub").textContent = y > cal ? "Your clean slate. Pick a quarter or a month to start planning it."
-    : "Everything saved for " + y + ". Open any quarter or month to look at it or change it.";
+  const next = BSYear.calendar() + 1;
+  el("yrTitle").textContent = BSYear.get();
   BSYear.draw(el("yearSwitch"), yrRender);
   // next year is offered from October, until it has been started
-  el("yrStart").hidden = BSYear.started() >= next || now.getMonth() < 9;
-  el("yrStartT").textContent = "Ready to plan " + next + "?";
-  el("yrStartS").textContent = "Monthly and Quarterly will open on " + next + ", empty. Everything from " + cal + " stays saved, and you can switch back to change it whenever you like.";
+  el("yrGo").hidden = BSYear.started() >= next || new Date().getMonth() < 9;
   el("yrGo").textContent = "Start planning " + next;
-  const curQ = Math.floor(now.getMonth() / 3);
-  el("yrGrid").innerHTML = [0, 1, 2, 3].map((q) => `<div class="yr-q"><a class="yr-qn" href="/quarterly.html?q=${y}-Q${q + 1}">Q${q + 1}${y === cal && q === curQ ? "<small>now</small>" : ""}</a>`
-    + [0, 1, 2].map((i) => { const m = q * 3 + i; return `<a href="/monthly.html?ym=${y}-${String(m + 1).padStart(2, "0")}">${YR_MONTHS[m]}${y === cal && m === now.getMonth() ? "<small>now</small>" : ""}</a>`; }).join("")
-    + "</div>").join("");
+  gLoad();
 }
-document.getElementById("yrGo").addEventListener("click", () => { BSYear.start(BSYear.calendar() + 1); yrRender(); });
+el("yrGo").addEventListener("click", () => { BSYear.start(BSYear.calendar() + 1); yrRender(); });
 yrRender();
 </script>
 </body>

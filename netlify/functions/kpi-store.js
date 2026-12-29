@@ -42,6 +42,20 @@ function defaultPlanning(year, quarter) {
   };
 }
 
+// v371: the year's goals, one record a year under "yearly-goals-YYYY". Two lists, business and
+// personal; the ORDER of a list is its priority, so the first three are the top three.
+const YEARLY_GOALS_PREFIX = "yearly-goals-"; // + "YYYY"
+const yearlyGoalsKeyOf = (y) => YEARLY_GOALS_PREFIX + y;
+const validYear = (y) => /^20\d{2}$/.test(String(y));
+function cleanYearlyGoals(list) {
+  return list.map((g) => {
+    const title = g && typeof g.title === "string" ? g.title.trim().slice(0, 300) : "";
+    if (!title || typeof g.id !== "string" || !g.id) return null;
+    const done = g.done === true;
+    return { id: g.id.slice(0, 40), title, done, doneAt: done && typeof g.doneAt === "string" ? g.doneAt.slice(0, 30) : "" };
+  }).filter(Boolean).slice(0, 100);
+}
+
 // Weekly Plan (Phase 1). Each week's plan is stored under its OWN blob key
 // "weekly-plan-YYYY-MM-DD" (keyed by week-ending date). Recurring defaults live in
 // their own key so a new week can pre-fill recurring tasks without retyping.
@@ -933,6 +947,14 @@ export default async (req) => {
     return Response.json({ months: await withBankIn(store, months) });
   }
 
+  // v371: GET ?yearlygoals=YYYY → { goals: { year, business, personal, lastUpdated } }
+  if (req.method === "GET" && url.searchParams.get("yearlygoals")) {
+    const y = url.searchParams.get("yearlygoals");
+    if (!validYear(y)) return new Response("Bad year", { status: 400 });
+    const goals = (await store.get(yearlyGoalsKeyOf(y), { type: "json" })) || { year: Number(y), business: [], personal: [], lastUpdated: "" };
+    return Response.json({ goals });
+  }
+
   // Quarterly planning: GET ?planning=YYYY-QN returns that quarter's planning object
   // (or a safe, fully-formed empty default if none has been saved yet).
   if (req.method === "GET" && url.searchParams.get("planning")) {
@@ -1306,6 +1328,23 @@ export default async (req) => {
         lastUpdated: new Date().toISOString() };
       await store.set(key, JSON.stringify(merged));
       return Response.json({ ok:true, planning: merged });
+    }
+
+    // v371: save a year's goals. Both lists must be there, so a half-made request can never
+    // empty one; an older copy is refused; and the copy before is kept (keepPrevious).
+    if (body.yearlyGoals) {
+      const g = body.yearlyGoals;
+      if (!validYear(g.year) || !Array.isArray(g.business) || !Array.isArray(g.personal)) {
+        return Response.json({ ok: false, error: "yearlyGoals needs a year and both lists" }, { status: 400 });
+      }
+      const key = yearlyGoalsKeyOf(g.year);
+      const existing = await store.get(key, { type: "json" });
+      { const stale = staleWrite(body, existing); if (stale) return stale; }
+      await keepPrevious(store, key);
+      const goals = { year: Number(g.year), business: cleanYearlyGoals(g.business), personal: cleanYearlyGoals(g.personal),
+        lastUpdated: new Date().toISOString() };
+      await store.set(key, JSON.stringify(goals));
+      return Response.json({ ok: true, goals });
     }
 
     // Save one week's plan under its own key "weekly-plan-YYYY-MM-DD".

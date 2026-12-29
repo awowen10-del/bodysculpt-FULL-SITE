@@ -44,7 +44,7 @@ const RETIRED_GLYPHS = ["✕", "▸", "▾", "▲", "▼", "◐", "▶", "×", "
     assert.strictEqual(paletteOf(style), paletteOf(styleOf(DAILY)), label + "the palette is byte-identical to daily.html's");
     assert.strictEqual(metricsOf(style), metricsOf(styleOf(DAILY)), label + "…and so are the metric scales");
     const bare = style.replace(/\/\*[\s\S]*?\*\//g, "");
-    const defined = new Set([...Object.keys(tokensOf(paletteOf(style))), ...Object.keys(tokensOf(metricsOf(style)))]);
+    const defined = new Set([...Object.keys(tokensOf(paletteOf(style))), ...Object.keys(tokensOf(metricsOf(style))), ...[...bare.matchAll(/[{;](--sc(?:-rgb)?|--gc(?:-rgb)?):/g)].map((m) => m[1])]);
     for (const m of bare.matchAll(/var\((--[a-z0-9-]+)[,)]/g)) assert.ok(defined.has(m[1]), label + m[1] + " is used and defined");
     const rest = bare.replace(paletteOf(style).replace(/\/\*[\s\S]*?\*\//g, ""), "");
     assert.strictEqual(rest.match(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/g), null, label + "no literal colour outside the palette");
@@ -63,7 +63,7 @@ const RETIRED_GLYPHS = ["✕", "▸", "▾", "▲", "▼", "◐", "▶", "×", "
     assert.ok(syms.has("ic-play") && syms.has("ic-megaphone"), label + "the play and megaphone icons are on the sprite");
     // no import of anything — one file, like the others
     // v230: the one shared script every page loads — the focus timer — and nothing else
-    assert.ok(!/<script src="(?!\/(?:focus-timer|coming-up)\.js")|<link rel="stylesheet" href="(?!https:\/\/fonts)/.test(ADS), label + "one file, no bundles");
+    assert.ok(!/<script src="(?!\/focus-timer\.js")|<link rel="stylesheet" href="(?!https:\/\/fonts)/.test(ADS), label + "one file, no bundles");
   }
 
   /* ================= 2. the page talks to one place, and judges nothing ================= */

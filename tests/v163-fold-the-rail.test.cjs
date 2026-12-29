@@ -49,10 +49,10 @@ const scriptOf = (src) => src.slice(src.lastIndexOf("<script>") + 8, src.lastInd
     assert.ok(wide.length > 0, label + "the folded rules live inside the wide-screen query");
     assert.ok(/html\.nav-collapsed\{padding-left:72px;\}/.test(wide), label + "the root's padding shrinks to 72px");
     assert.ok(/html\.nav-collapsed \.sidenav\{width:72px/.test(wide), label + "…and so does the rail");
-    assert.ok(/html\.nav-collapsed \.sn-lbl\{display:none;\}/.test(wide), label + "the labels go");
+    assert.ok(/html\.nav-collapsed \.sn-hl,html\.nav-collapsed \.sn-go\{display:none;\}/.test(wide), label + "the labels go");
     assert.ok(/html\.nav-collapsed \.sn-brand>div:not\(\.mark\)\{display:none;\}/.test(wide), label + "the wordmark goes; the mark stays");
-    assert.ok(/html\.nav-collapsed \.sn-cap\{font-size:0;height:1px;background:var\(--line\)/.test(wide), label + "captions become hairlines");
-    assert.ok(/html\.nav-collapsed \.sn-link\{justify-content:center/.test(wide), label + "icons centre in the narrow rail");
+    assert.ok(/html\.nav-collapsed \.sn-item \.sn-cap\{display:block/.test(style), label + "v371: the panel is headed with the row\'s name, since the row has lost it");
+    assert.ok(/html\.nav-collapsed \.sn-head\{justify-content:center/.test(wide), label + "icons centre in the narrow rail");
     assert.ok(/html\.nav-collapsed \.sn-fold \.ic\{transform:rotate\(180deg\);\}/.test(wide), label + "the arrows turn round to say 'unfold'");
     // every link carries its name as a tooltip, so a folded icon is never nameless
     const links = [...src.matchAll(/<a href="[^"]+" class="sn-link(?: active)?" title="([^"]+)"><svg[^]*?<span class="sn-lbl">([^<]+)<\/span><\/a>/g)];

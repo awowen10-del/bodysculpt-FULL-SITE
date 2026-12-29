@@ -103,7 +103,7 @@ function rowOf(html, key) {
   assert.ok(!/method\s*:\s*["']POST/.test(js), "the page never writes");
   const markup = QY.slice(QY.indexOf("</style>"));   // the shared stylesheet names inputs it styles; the page has none
   assert.ok(!/mentor-ai|anthropic|<canvas|<input|<textarea|<select|contenteditable/i.test(markup), "no AI, no chart, nothing to type");
-  assert.ok(!/target/i.test(js.replace(/ic-target/g, "")), "no targets");
+  assert.ok(!/target/i.test(js.replace(/ic-target|e\.target/g, "")), "no targets");
 
   /* ================= 3. the figures for 2026, seen in July… ================= */
   {

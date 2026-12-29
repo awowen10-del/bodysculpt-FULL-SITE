@@ -187,13 +187,8 @@
     html.nav-collapsed .sn-brand{padding:0;justify-content:center;}
     html.nav-collapsed .sn-brand .mark{width:34px;height:34px;}
     html.nav-collapsed .sn-brand>div:not(.mark){display:none;}
-    html.nav-collapsed .sn-cap{font-size:0;height:1px;background:var(--line);margin:2px 10px 10px;padding:0;}
-    html.nav-collapsed .sn-money .sn-cap{background:rgba(var(--orange-rgb),.45);}
-    html.nav-collapsed .sn-link{justify-content:center;padding:9px 0;gap:0;}
-    html.nav-collapsed .sn-lbl{display:none;}
     html.nav-collapsed .sn-top{flex-direction:column;gap:var(--sp-3);}
     html.nav-collapsed .sn-fold .ic{transform:rotate(180deg);}
-    html.nav-collapsed .sn-link.active::before{left:-12px;}
   }
   .sidenav{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:90;display:flex;
     flex-direction:column;gap:var(--sp-5);padding:var(--sp-5) var(--sp-4);overflow-y:auto;
@@ -206,30 +201,42 @@
   .sn-brand h1{font-family:var(--font-display);font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink-strong);}
   .sn-brand .sub{font-size:10.5px;color:var(--ink-faint);font-weight:500;letter-spacing:.05em;
     text-transform:uppercase;margin-top:1px;}
-  .sn-nav{display:flex;flex-direction:column;gap:var(--sp-5);}
-  .sn-group{display:flex;flex-direction:column;gap:2px;}
+  .sn-nav{display:flex;flex-direction:column;gap:6px;}
+  .sn-group{display:none;flex-direction:column;gap:2px;}
   /* v239: each part of the business has a colour, worn by its icons and by the page you are
      on — the way the Health page colours its nights. Finances keeps the brand terracotta. */
-  .sn-group:nth-child(1) .sn-link .ic,.sn-group:nth-child(1) .sn-link.active .ic{color:var(--info);}
-  .sn-group:nth-child(1) .sn-link:hover{background:rgba(var(--info-rgb),.07);}
-  .sn-group:nth-child(1) .sn-link.active{background:rgba(var(--info-rgb),.11);}
-  .sn-group:nth-child(1) .sn-link.active::before{background:var(--info);}
-  .sn-group:nth-child(2) .sn-link .ic,.sn-group:nth-child(2) .sn-link.active .ic{color:var(--teal);}
-  .sn-group:nth-child(2) .sn-link:hover{background:rgba(var(--teal-rgb),.07);}
-  .sn-group:nth-child(2) .sn-link.active{background:rgba(var(--teal-rgb),.11);}
-  .sn-group:nth-child(2) .sn-link.active::before{background:var(--teal);}
-  .sn-group:nth-child(3) .sn-link .ic,.sn-group:nth-child(3) .sn-link.active .ic{color:var(--blue);}
-  .sn-group:nth-child(3) .sn-link:hover{background:rgba(var(--blue-rgb),.07);}
-  .sn-group:nth-child(3) .sn-link.active{background:rgba(var(--blue-rgb),.11);}
-  .sn-group:nth-child(3) .sn-link.active::before{background:var(--blue);}
-  .sn-group:nth-child(4) .sn-link .ic,.sn-group:nth-child(4) .sn-link.active .ic{color:var(--red);}
-  .sn-group:nth-child(4) .sn-link:hover{background:rgba(var(--red-rgb),.07);}
-  .sn-group:nth-child(4) .sn-link.active{background:rgba(var(--red-rgb),.11);}
-  .sn-group:nth-child(4) .sn-link.active::before{background:var(--red);}
-  .sn-group:nth-child(5) .sn-link .ic,.sn-group:nth-child(5) .sn-link.active .ic{color:var(--green);}
-  .sn-group:nth-child(5) .sn-link:hover{background:rgba(var(--green-rgb),.07);}
-  .sn-group:nth-child(5) .sn-link.active{background:rgba(var(--green-rgb),.11);}
-  .sn-group:nth-child(5) .sn-link.active::before{background:var(--green);}
+  .sn-item:nth-child(1){--sc:var(--info);--sc-rgb:var(--info-rgb);}
+  .sn-item:nth-child(2){--sc:var(--teal);--sc-rgb:var(--teal-rgb);}
+  .sn-item:nth-child(3){--sc:var(--blue);--sc-rgb:var(--blue-rgb);}
+  .sn-item:nth-child(4){--sc:var(--red);--sc-rgb:var(--red-rgb);}
+  .sn-item:nth-child(5){--sc:var(--green);--sc-rgb:var(--green-rgb);}
+  .sn-item:nth-child(6){--sc:var(--orange);--sc-rgb:var(--orange-rgb);}
+  .sn-item .sn-link .ic,.sn-item .sn-link.active .ic{color:var(--sc);}
+  .sn-item .sn-link:hover{background:rgba(var(--sc-rgb),.07);}
+  .sn-item .sn-link.active{background:rgba(var(--sc-rgb),.11);}
+  /* v371: SIX ROWS. Ash: "I want just 6 links ... and on hover, or click, I can then navigate".
+     A row is .sn-head; its pages (.sn-group) sit in a panel beside it. The row holding the page
+     you are on wears its colour. Placed and opened by the script at the top of the page. */
+  .sn-head{display:flex;align-items:center;gap:13px;width:100%;font-family:inherit;font-size:14.5px;font-weight:600;
+    color:var(--ink);text-align:left;text-decoration:none;background:transparent;border:0;border-radius:var(--r-md);
+    padding:12px;cursor:pointer;position:relative;letter-spacing:-.01em;transition:background var(--tap);}
+  .sn-head .ic{width:21px;height:21px;flex:0 0 auto;color:var(--sc);}
+  .sn-head .sn-go{width:14px;height:14px;margin-left:auto;color:var(--ink-faint);transform:rotate(-90deg);opacity:.55;}
+  .sn-head:hover,.sn-item.open .sn-head{background:rgba(var(--sc-rgb),.08);}
+  .sn-item:has(.sn-link.active) .sn-head{background:rgba(var(--sc-rgb),.12);color:var(--ink-strong);font-weight:700;}
+  .sn-item:has(.sn-link.active) .sn-head::before{content:"";position:absolute;left:-16px;top:9px;bottom:9px;width:3px;
+    border-radius:0 3px 3px 0;background:var(--sc);}
+  .sn-head:focus-visible{outline:none;box-shadow:var(--focus);}
+  .sn-item.open .sn-group{display:flex;}
+  .sn-item .sn-cap{display:none;}
+  @media(min-width:901px){
+    .sn-group{position:fixed;z-index:95;min-width:216px;padding:var(--sp-2);background:var(--card);
+      border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-lift);}
+    html.nav-collapsed .sn-head{justify-content:center;padding:12px 0;}
+    html.nav-collapsed .sn-hl,html.nav-collapsed .sn-go{display:none;}
+    html.nav-collapsed .sn-item .sn-cap{display:block;padding-top:6px;}
+    html.nav-collapsed .sn-item:has(.sn-link.active) .sn-head::before{left:-12px;}
+  }
   /* the caption: small, grey, spaced — a heading for the rows under it, never a link */
   .sn-cap{font-size:10px;text-transform:uppercase;letter-spacing:.14em;font-weight:700;
     color:var(--ink-faint);padding:0 12px;margin-bottom:6px;white-space:nowrap;}
@@ -245,7 +252,6 @@
   /* where you are: a tint of its colour and a bar at the edge — never a solid fill */
   .sn-link.active{background:var(--navy-2);color:var(--ink-strong);font-weight:600;}
   .sn-link.active .ic{opacity:1;}
-  .sn-link.active::before{content:"";position:absolute;left:-16px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ink-dim);}
   .sn-link:focus-visible{outline:none;box-shadow:var(--focus);}
   /* v368: a small dashed line inside a group. Projects sits under Planning, but it is not a
      period like the four above it. */
@@ -260,7 +266,6 @@
   .sn-money .sn-link.active .ic{color:var(--orange-soft);}
   /* v277: the Content Calendar is the headline of Social, so it wears its tint at rest */
   .sn-link.sn-star{background:rgba(var(--red-rgb),.09);color:var(--ink-strong);font-weight:700;}
-  .sn-money .sn-link.active::before{background:var(--orange-soft);}
   /* the fold button: beside the brand at the top (v163.1 — Ash: "move it to the top"),
      quiet until hovered, gone in drawer mode */
   .sn-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);}
@@ -294,6 +299,8 @@
   @media(max-width:900px){
     .sidenav{transform:translateX(-100%);transition:transform .22s ease;box-shadow:none;}
     .sn-fold{display:none;}
+    .sn-item.open .sn-group{padding:4px 0 8px 20px;}
+    .sn-item.open .sn-go{transform:none;}
     body.nav-open .sidenav{transform:none;box-shadow:var(--shadow-lift);}
     body.nav-open .sn-scrim{display:block;position:fixed;inset:0;z-index:85;
       background:rgba(var(--ink-dim-rgb),.45);}
@@ -1775,7 +1782,6 @@
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
-<script src="/coming-up.js"></script>
 </head>
 <body>
 <script>
@@ -1850,11 +1856,16 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <button type="button" class="sn-fold" id="snFold" aria-label="Fold the menu to icons" title="Fold the menu"><svg class="ic"><use href="#ic-chevrons"/></svg></button>
   </div>
   <nav class="sn-nav">
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Today"><svg class="ic"><use href="#ic-sun"/></svg><span class="sn-hl">Today</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Today</span>
         <a href="/daily.html" class="sn-link active" title="Daily Dashboard"><svg class="ic"><use href="#ic-sun"/></svg><span class="sn-lbl">Daily Dashboard</span></a>
         <a href="/leads.html" class="sn-link" title="Leads"><svg class="ic"><use href="#ic-chat"/></svg><span class="sn-lbl">Leads</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Planning"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-hl">Planning</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Planning</span>
         <a href="/index.html" class="sn-link" title="Weekly"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-lbl">Weekly</span></a>
@@ -1864,12 +1875,18 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
         <span class="sn-div" role="separator"></span>
         <a href="/projects.html" class="sn-link" title="Projects"><svg class="ic"><use href="#ic-kanban"/></svg><span class="sn-lbl">Projects</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Numbers"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-hl">Numbers</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Numbers</span>
         <a href="/index.html#kpi" class="sn-link" title="Weekly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Weekly KPIs</span></a>
         <a href="/monthly.html#kpi" class="sn-link" title="Monthly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Monthly KPIs</span></a>
         <a href="/quarters.html" class="sn-link" title="Quarters &amp; Year"><svg class="ic"><use href="#ic-quarters"/></svg><span class="sn-lbl">Quarters &amp; Year</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Social"><svg class="ic"><use href="#ic-camera"/></svg><span class="sn-hl">Social</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
     <div class="sn-group">
       <span class="sn-cap">Social</span>
         <a href="/content-calendar.html" class="sn-link sn-star" title="Content Calendar"><svg class="ic"><use href="#ic-year"/></svg><span class="sn-lbl">Content Calendar</span></a>
@@ -1877,13 +1894,20 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
         <a href="/ads.html" class="sn-link" title="Facebook Ads"><svg class="ic"><use href="#ic-megaphone"/></svg><span class="sn-lbl">Facebook Ads</span></a>
         <a href="/schedule.html" class="sn-link" title="Scheduling"><svg class="ic"><use href="#ic-clock"/></svg><span class="sn-lbl">Scheduling</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <a class="sn-head" href="/health.html" title="Personal"><svg class="ic"><use href="#ic-heart"/></svg><span class="sn-hl">Personal</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></a>
     <div class="sn-group">
       <span class="sn-cap">Personal</span>
         <a href="/health.html" class="sn-link" title="Health &amp; Fitness"><svg class="ic"><use href="#ic-heart"/></svg><span class="sn-lbl">Health &amp; Fitness</span></a>
     </div>
+    </div>
+    <div class="sn-item">
+    <a class="sn-head" href="/finances.html" title="Finances"><svg class="ic"><use href="#ic-wallet"/></svg><span class="sn-hl">Finances</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></a>
     <div class="sn-group sn-money">
       <span class="sn-cap">Finances</span>
         <a href="/finances.html" class="sn-link" title="Income &amp; Expenses"><svg class="ic"><use href="#ic-wallet"/></svg><span class="sn-lbl">Income &amp; Expenses</span></a>
+    </div>
     </div>
   </nav>
 </aside>
@@ -2113,6 +2137,47 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     if (document.documentElement.classList.contains("nav-collapsed")) setFolded(true);
     fold.addEventListener("click", function () { setFolded(!document.documentElement.classList.contains("nav-collapsed")); });
   }
+  // v371: six rows. Hover opens a row's pages beside it; a click holds them open. Personal and
+  // Finances have one page each, so their row is a link to it.
+  var heads = document.querySelectorAll ? [].slice.call(document.querySelectorAll(".sn-head")) : [];
+  var openItem = null, held = null, flyT = null;
+  function isWide() { return !window.matchMedia || window.matchMedia("(min-width:901px)").matches; }
+  function openFly(item) {
+    openItem = item;
+    if (held !== item) held = null;
+    heads.forEach(function (h) {
+      var on = h.parentNode === item;
+      h.parentNode.classList.toggle("open", on);
+      if (h.tagName === "BUTTON") h.setAttribute("aria-expanded", String(on));
+    });
+    if (!item || !isWide()) return;
+    var fly = item.querySelector(".sn-group"), top = item.getBoundingClientRect().top - 9;
+    fly.style.left = (document.getElementById("sideNav").getBoundingClientRect().right - 8) + "px";
+    fly.style.top = Math.max(8, Math.min(top, window.innerHeight - fly.offsetHeight - 8)) + "px";
+  }
+  heads.forEach(function (h) {
+    var item = h.parentNode;
+    // the short waits let the mouse cut a corner on its way to the panel
+    item.addEventListener("mouseenter", function () {
+      if (!isWide()) return;
+      clearTimeout(flyT);
+      if (openItem !== item) flyT = setTimeout(function () { openFly(item); }, openItem ? 160 : 60);
+    });
+    item.addEventListener("mouseleave", function () {
+      if (!isWide()) return;
+      clearTimeout(flyT);
+      if (held !== openItem || !held) flyT = setTimeout(function () { openFly(null); }, 280);
+    });
+    if (h.tagName === "BUTTON") h.addEventListener("click", function () {
+      clearTimeout(flyT);
+      if (held === item) { openFly(null); return; }
+      openFly(item); held = item;
+    });
+  });
+  document.addEventListener("click", function (e) {
+    if (openItem && isWide() && !(e.target.closest && e.target.closest(".sn-item"))) openFly(null);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && openItem) openFly(null); });
   // v165: the rail's mark follows the page's tab. "Weekly" and "Weekly KPIs" are the same
   // page on different tabs, so whichever tab is showing is the link that reads as current.
   // The page calls this from its own tab switch; pages with no KPI link ignore it.

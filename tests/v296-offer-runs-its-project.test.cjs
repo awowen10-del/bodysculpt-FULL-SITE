@@ -41,16 +41,6 @@ async function main() {
   assert.strictEqual(m.cleanItem({ cat: "lead", title: "x", start: "2026-11-02", projectId: "a b" }).projectId, "", "cleanItem only keeps a real id");
   assert.strictEqual(m.cleanItem({ cat: "lead", title: "x", start: "2026-11-02", projectId: "p_ok-1" }).projectId, "p_ok-1");
 
-  // ---- the strip: a project joined to a plan shows on the social pages
-  const cu = {}; vm.createContext(cu);
-  vm.runInContext(read("coming-up.js") + "\nthis.cuCollect=cuCollect;this.CU_PAGES=CU_PAGES;", cu);
-  const PR = [{ id: "p1", name: "BF offers", status: "active", targetDate: "2026-11-13", steps: [] }];
-  const items = [{ id: "i", cat: "moments", title: "Black Friday", start: "2026-11-13", end: "2026-11-26", fixed: true, prepWeeks: 4, projectId: "p1" }];
-  const soc = (it) => Array.from(cu.cuCollect({ items: it }, PR, "2026-11-05", cu.CU_PAGES["/social.html"])).map((x) => x.title);
-  assert.ok(soc(items).includes("BF offers deadline"), "joined to a plan = made on the calendar");
-  assert.ok(!soc([Object.assign({}, items[0], { projectId: "" })]).includes("BF offers deadline"), "unjoined, it stays off");
-  assert.ok(!soc([Object.assign({}, items[0], { del: true })]).includes("BF offers deadline"), "a deleted plan joins nothing");
-
   // ---- the page: narrow doors only
   const js = PAGE.slice(PAGE.indexOf("v296: a plan's project"));
   assert.ok(/stepLink: Object\.assign\(\{ projectId: pid, stepId: sid \}, patch\)/.test(PAGE), "task changes go through stepLink");
