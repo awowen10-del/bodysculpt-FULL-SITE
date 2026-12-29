@@ -367,8 +367,8 @@ function fullStep() {
       "projects.html marks its own rail link");
     const planning = /<span class="sn-cap">Planning<\/span>([\s\S]*?)<\/div>/.exec(PAGE)[1];
     assert.deepStrictEqual([...planning.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]),
-      ["/index.html", "/monthly.html", "/quarterly.html", "/projects.html"],
-      "Projects sits after the three periods — it is what the periods are for, not a fourth one");
+      ["/index.html", "/monthly.html", "/quarterly.html", "/yearly.html", "/projects.html"],
+      "Projects sits after the four periods (v368: Yearly) — it is what the periods are for, not a fifth one");
     assert.ok(/<title>Bodysculpt Projects<\/title>/.test(PAGE), "the page is titled Projects");
     // the rail's drawer script still leads the app script (v162's rule)
     assert.ok(JS.trimStart().startsWith("/* v162: the side nav's drawer"), "the drawer script leads the app script");

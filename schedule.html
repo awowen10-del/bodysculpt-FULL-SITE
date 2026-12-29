@@ -242,6 +242,9 @@
   .sn-link.active .ic{opacity:1;}
   .sn-link.active::before{content:"";position:absolute;left:-16px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--ink-dim);}
   .sn-link:focus-visible{outline:none;box-shadow:var(--focus);}
+  /* v368: a small dashed line inside a group. Projects sits under Planning, but it is not a
+     period like the four above it. */
+  .sn-div{display:block;height:0;border-top:1px dashed var(--ink-faint);opacity:.5;margin:7px 10px;}
   /* Finances carries the brand as COLOUR — caption, label, icon, and a tinted chip when you
      are on it — never as a saturated fill. */
   .sn-money .sn-cap{color:var(--orange);}
@@ -800,6 +803,8 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
         <a href="/index.html" class="sn-link" title="Weekly"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-lbl">Weekly</span></a>
         <a href="/monthly.html" class="sn-link" title="Monthly"><svg class="ic"><use href="#ic-grid"/></svg><span class="sn-lbl">Monthly</span></a>
         <a href="/quarterly.html" class="sn-link" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
+        <a href="/yearly.html" class="sn-link" title="Yearly"><svg class="ic"><use href="#ic-flag"/></svg><span class="sn-lbl">Yearly</span></a>
+        <span class="sn-div" role="separator"></span>
         <a href="/projects.html" class="sn-link" title="Projects"><svg class="ic"><use href="#ic-kanban"/></svg><span class="sn-lbl">Projects</span></a>
     </div>
     <div class="sn-group">
