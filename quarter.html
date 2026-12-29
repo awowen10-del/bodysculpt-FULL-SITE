@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+<title>Bodysculpt Quarterly</title>
+<!-- v119: Inter, the one typeface for the whole suite. The system stack stays behind it
+     as the fallback, so an offline/blocked load renders exactly as it did before. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ===================== THEME TOKENS =====================
+     Every colour in this stylesheet resolves to one of these — there are no literal
+     colours below this block. ONE theme: the neutral light palette. (v106 shipped a
+     dark/light pair and v108 re-cut the light half; v121 dropped dark entirely, because
+     it was never used. Every token NAME is unchanged, so all ~140 var(--x) references
+     across the three pages still resolve.)
+     The *-rgb tokens are bare "r,g,b" triples, so the many rgba(<accent>,<alpha>) tints
+     throughout the stylesheet stay tied to the same single source of truth.
+     The accents CARRY MEANING and must stay distinct from each other:
+       orange = business / brand          teal  = recurring
+       green  = training + done           blue  = home location, buffer, decisions
+       amber  = watch / warning           red   = problem / delete
+       info   = acquisition + decision panels   loc-warrington = the other location badge
+     "orange" is a TOKEN NAME, not a promise of hue. Renaming it would touch every one of
+     those references across three files, so the name stayed. */
+  :root{
+    /* ===== METRICS — not colours =====
+       v121 put the ad-hoc numbers on scales. Radius was six values (8/10/12/16/20/pill)
+       often nested inside each other; it is now three plus the pill. Spacing was 14/16/26
+       used interchangeably for the same job; it is now a 4-based ramp. --radius is kept as
+       the old name for the card radius so existing rules keep resolving. */
+    --r-sm:6px;      /* chips, inputs, the small stuff inside a control */
+    --r-md:10px;     /* buttons, selects, toolbars */
+    --r-lg:14px;     /* cards, panels, modals */
+    --r-pill:999px;
+    --radius:var(--r-lg);
+    --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+    /* motion + focus. Every interactive element takes --focus on :focus-visible. */
+    --tap:.12s ease;
+    --chev-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');
+    --focus:0 0 0 2px var(--card), 0 0 0 4px rgba(var(--orange-rgb),.55);
+    /* v233: two faces. Plus Jakarta Sans for headings — warmer and more characterful than
+       Inter at display sizes — and Inter kept for everything read at small sizes, where it
+       is hard to beat. */
+    --font-display:"Plus Jakarta Sans","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  :root{
+    color-scheme:light;
+    /* THREE TIERS OF DEPTH, and they must stay three: the page (--navy) is "Mist", a soft,
+       light cool grey (v234 — Ash chose it from four over v233's warm paper, which read as
+       beige); the card (--card) is white and therefore visibly LIFTS off it; --line is a fine
+       cool hairline that draws the card's edge. Tone step + hairline do the
+       work — the shadows below are deliberately soft. --navy-2 is the recessed inset inside
+       a card (toolbars, sticky heads, sub-panels), so it sits BELOW the card, not above.
+       v121 deepened the page a step and tightened the hairline, so a white card reads as an
+       object on the page rather than blending into it. */
+    --navy:#f3f5f8; --navy-2:#e9ecf1; --card:#ffffff; --card-2:#f9fafc;
+    --line:#e1e5eb; --line-rgb:225,229,235;
+    /* dark-but-soft ink — a cool near-black, never #000; --ink-dim/-faint are muted greys.
+       The ramp runs strong → ink → dim → faint, lightening at every step. */
+    --ink:#171b22; --ink-dim:#59616f; --ink-faint:#737c8a; --ink-strong:#0b0e14;
+    --ink-dim-rgb:89,97,111; --ink-faint-rgb:115,124,138;
+    --on-accent:#fff;
+    /* THE BRAND. v108 pointed this at a muted slate-blue, which was safe and completely
+       anonymous — near enough the framework default that the app read as unbranded. v121
+       brings back the terracotta the dark theme always had, deepened so it holds its own
+       on a near-white card (5.44:1 on --card, and white on the solid fill is the same). */
+    --orange:#b4471b; --orange-soft:#93380f; --orange-rgb:180,71,27; --orange-soft-rgb:147,56,15;
+    --green:#17804d; --green-2:#0f6d40; --green-rgb:23,128,77; --green2-rgb:15,109,64;
+    /* amber shifted yellower and red shifted toward crimson: both had to clear the brand by
+       85 of summed RGB distance once the brand went warm, or "watch" and "problem" would
+       have read as shades of the brand instead of as states. */
+    --amber:#96700a; --amber-2:#85620a; --amber-rgb:150,112,10; --amber2-rgb:133,98,10;
+    --red:#ab1338; --red-2:#911029; --red-rgb:171,19,56; --red2-rgb:145,16,41;
+    /* "teal" is a NAME, like "orange": it is recurring / from-the-weekly-plan. v234 made it a
+       deep slate — Ash did not like the teal, and slate is terracotta's natural partner on a
+       warm page. Still clear of green (done) and the purples (home, Warrington). */
+    --teal:#3e5c76; --teal-soft:#344f66; --teal-bright:#2b4357; --teal-rgb:62,92,118;
+    /* home/buffer is indigo; the Warrington badge moved off copper to plum in v121, because
+       copper existed only to dodge a blue brand and now sat right on top of a warm one. */
+    --blue:#6247b5; --blue-soft:#513a99; --blue-rgb:98,71,181;
+    --info:#2b6cd9; --info-rgb:43,108,217;
+    --loc-warrington:#7a3363; --grad-mid:#6d9a2e;
+    /* the DEEP version of each accent — the chip behind them is a pale tint of the same
+       hue, so a pale text colour would vanish */
+    --tint-red:#8f1030; --tint-amber:#6f5308; --tint-green:#136540;
+    --tint-blue:#46337f; --tint-orange:#8f3813;
+    --panel-0:#f6f8fb; --panel-1:#f0f3f7; --panel-2:#e9edf3;
+    --hero-1:#f8f9fc; --hero-2:#f3f5f8; --hero-3:#e9ecf2;
+    --mark-bg:#edf0f5; --chart-grid:#e2e7ee;
+    /* a cool near-black scrim genuinely dims the page behind a modal; the shadow and the
+       hover "lift" are the ink tone at low alpha, so a hover DARKENS the surface it sits on. */
+    --backdrop-rgb:20,26,38;
+    --shadow-rgb:23,27,34;
+    --lift-rgb:23,27,34;
+    /* TWO shadow steps, not one. A single large soft shadow on every card reads as haze on
+       a light page: --shadow just separates a card from the ground, --shadow-lift is for
+       things that genuinely float (modals, popovers, the week picker). */
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.04), 0 1px 3px rgba(var(--shadow-rgb),.07);
+    --shadow-lift:0 4px 6px -1px rgba(var(--shadow-rgb),.06), 0 12px 24px -6px rgba(var(--shadow-rgb),.14);
+  }
+  /* v121: every icon in the suite. Sized in em so it always matches its text, and drawn
+     in currentColor so it always matches its colour — the whole reason the emoji went. */
+  .ic{width:1em;height:1em;display:inline-block;vertical-align:-.135em;flex:0 0 auto;}
+  /* v233: headings in the display face */
+  h1,h2,h3,.chead,.day-date{font-family:var(--font-display);}
+  .ic-lg{width:1.25em;height:1.25em;}
+  /* v121: there was no :focus-visible styling anywhere in the suite. One ring, everywhere. */
+  a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,
+  textarea:focus-visible,[tabindex]:focus-visible,[contenteditable]:focus-visible{
+    outline:none;box-shadow:var(--focus);border-radius:var(--r-sm);}
+  @media (prefers-reduced-motion:reduce){ *,*::before,*::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important;} }
+  /* v121: the collapse caret is one icon that rotates, not two different glyphs. */
+  .chev .ic,.qsnap-chev .ic,.mp-chev .ic{transition:transform var(--tap);transform:rotate(-90deg);}
+  .chev.open .ic,.open>.chev .ic,.qsnap-chev.open .ic{transform:rotate(0deg);}
+  /* carets that used to be a " ▾" in a ::after. Masked so they still follow currentColor. */
+  .chev-after::after{content:"";display:inline-block;width:.62em;height:.62em;margin-left:.34em;
+    background:currentColor;vertical-align:.02em;
+    -webkit-mask:var(--chev-mask) center/contain no-repeat;mask:var(--chev-mask) center/contain no-repeat;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--navy);color:var(--ink);}
+  /* v94: the same container as the Weekly Dashboard's .wrap — max-width:1500px, centred,
+     20px gutters — so the two pages render at one width. Weekly puts this on a .wrap div;
+     here the body IS the container, so the same numbers live on it. Keep them in step. */
+  body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.4;padding:0 20px 64px;max-width:1500px;margin:0 auto;}
+  a{color:inherit;}
+  h1{font-size:14.5px;font-weight:600;letter-spacing:-.012em;line-height:1.15;}
+  .sub{font-size:10.5px;color:var(--ink-faint);font-weight:500;letter-spacing:.05em;
+    text-transform:uppercase;margin-top:1px;}
+  header{padding:18px 0 8px;}
+  .htop{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .mark{width:32px;height:32px;border-radius:var(--r-md);overflow:hidden;flex:0 0 auto;
+    border:1px solid var(--line);background:var(--mark-bg);}
+  .monthpick{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-dim);}
+  .periodbar{display:flex;align-items:center;gap:10px;margin-top:12px;background:var(--navy-2);
+    border:1px solid var(--line);border-radius:12px;padding:8px 10px;}
+  .pb-arrow{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:8px;
+    width:38px;height:36px;font-size:16px;font-weight:800;cursor:pointer;flex:0 0 auto;}
+  .pb-arrow:hover:not(:disabled){border-color:var(--orange);color:var(--orange-soft);}
+  .pb-arrow:disabled{opacity:.35;cursor:not-allowed;}
+  .pb-label{flex:1;text-align:center;font-size:15px;font-weight:800;color:var(--ink-strong);letter-spacing:-.2px;}
+  .pb-jump{background:var(--card);border:1px solid var(--line);color:var(--ink-dim);border-radius:8px;
+    padding:8px 13px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto;}
+  .pb-jump:hover{border-color:var(--orange);color:var(--ink);}
+  .monthpick select{font-family:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);
+    border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;}
+  /* ===================== v162: THE SIDE NAV =====================
+     Ash: "I no longer want the navigation accessible from the top. I now want a side
+     navigation" — with a reference: a quiet left rail, the brand at the top, small grey
+     captions over groups of icon + label rows, and nothing competing with the page.
+     The app bar (v121–v127) is gone. What it carried has moved, not changed: the same four
+     groups in the same order, the same six links, one active per page, Finances still in
+     the brand colour and still not a fourth period. The section tabs (.viewtoggle/#tabBar)
+     stay in the page, because they steer the page's CONTENT, not which page you are on.
+
+     How the page makes room: on a wide screen the rail is fixed to the left edge and the
+     ROOT is padded by its width, so every page's centred 1500px shell centres itself in
+     what is left — no page had to learn about the rail. Under 900px the rail becomes a
+     drawer: a slim bar with the wordmark and a Menu button sits where the app bar was, and
+     the rail slides in over the page with a scrim behind it. The rail is one block of
+     markup and one block of CSS, byte-identical on all six pages. */
+  @media(min-width:901px){ html{padding-left:236px;} }
+  /* v163: FOLDED. Ash: "add an option, maybe two little arrows, to collapse the nav bar and
+     have just icons instead of the full text, just in case I wanted more space on my main
+     screen." A double chevron at the foot of the rail folds it to 72px: the mark stays,
+     the words go, each icon keeps its name as a tooltip, and the root's padding shrinks
+     with it so the page takes the space. The choice is kept per browser
+     (localStorage bodysculpt:nav) and applied before first paint by the boot script in
+     <head>. Folding is a wide-screen idea only — under 900px the rail is a drawer, always
+     full width, and the button is hidden. */
+  @media(min-width:901px){
+    html.nav-collapsed{padding-left:72px;}
+    html.nav-collapsed .sidenav{width:72px;padding-left:var(--sp-3);padding-right:var(--sp-3);}
+    html.nav-collapsed .sn-brand{padding:0;justify-content:center;}
+    html.nav-collapsed .sn-brand .mark{width:34px;height:34px;}
+    html.nav-collapsed .sn-brand>div:not(.mark){display:none;}
+    html.nav-collapsed .sn-top{flex-direction:column;gap:var(--sp-3);}
+    html.nav-collapsed .sn-fold .ic{transform:rotate(180deg);}
+  }
+  .sidenav{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:90;display:flex;
+    flex-direction:column;gap:var(--sp-5);padding:var(--sp-5) var(--sp-4);overflow-y:auto;
+    background:var(--card);border-right:1px solid var(--line);}
+  .sn-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;
+    padding:0 var(--sp-2);border-radius:var(--r-md);}
+  .sn-brand:focus-visible{outline:none;box-shadow:var(--focus);}
+  .sn-brand .mark{width:40px;height:40px;border-radius:var(--r-md);overflow:hidden;flex:0 0 auto;
+    border:1px solid var(--line);background:var(--mark-bg);box-shadow:var(--shadow);}
+  .sn-brand h1{font-family:var(--font-display);font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink-strong);}
+  .sn-brand .sub{font-size:10.5px;color:var(--ink-faint);font-weight:500;letter-spacing:.05em;
+    text-transform:uppercase;margin-top:1px;}
+  .sn-nav{display:flex;flex-direction:column;gap:6px;}
+  .sn-group{display:none;flex-direction:column;gap:2px;}
+  /* v239: each part of the business has a colour, worn by its icons and by the page you are
+     on — the way the Health page colours its nights. Finances keeps the brand terracotta. */
+  .sn-item:nth-child(1){--sc:var(--info);--sc-rgb:var(--info-rgb);}
+  .sn-item:nth-child(2){--sc:var(--teal);--sc-rgb:var(--teal-rgb);}
+  .sn-item:nth-child(3){--sc:var(--blue);--sc-rgb:var(--blue-rgb);}
+  .sn-item:nth-child(4){--sc:var(--red);--sc-rgb:var(--red-rgb);}
+  .sn-item:nth-child(5){--sc:var(--green);--sc-rgb:var(--green-rgb);}
+  .sn-item:nth-child(6){--sc:var(--orange);--sc-rgb:var(--orange-rgb);}
+  .sn-item .sn-link .ic,.sn-item .sn-link.active .ic{color:var(--sc);}
+  .sn-item .sn-link:hover{background:rgba(var(--sc-rgb),.07);}
+  .sn-item .sn-link.active{background:rgba(var(--sc-rgb),.11);}
+  /* v371: SIX ROWS. Ash: "I want just 6 links ... and on hover, or click, I can then navigate".
+     A row is .sn-head; its pages (.sn-group) sit in a panel beside it. The row holding the page
+     you are on wears its colour. Placed and opened by the script at the top of the page. */
+  .sn-head{display:flex;align-items:center;gap:13px;width:100%;font-family:inherit;font-size:14.5px;font-weight:600;
+    color:var(--ink);text-align:left;text-decoration:none;background:transparent;border:0;border-radius:var(--r-md);
+    padding:12px;cursor:pointer;position:relative;letter-spacing:-.01em;transition:background var(--tap);}
+  .sn-head .ic{width:21px;height:21px;flex:0 0 auto;color:var(--sc);}
+  .sn-head .sn-go{width:14px;height:14px;margin-left:auto;color:var(--ink-faint);transform:rotate(-90deg);opacity:.55;}
+  .sn-head:hover,.sn-item.open .sn-head{background:rgba(var(--sc-rgb),.08);}
+  .sn-item:has(.sn-link.active) .sn-head{background:rgba(var(--sc-rgb),.12);color:var(--ink-strong);font-weight:700;}
+  .sn-item:has(.sn-link.active) .sn-head::before{content:"";position:absolute;left:-16px;top:9px;bottom:9px;width:3px;
+    border-radius:0 3px 3px 0;background:var(--sc);}
+  .sn-head:focus-visible{outline:none;box-shadow:var(--focus);}
+  .sn-item.open .sn-group{display:flex;}
+  .sn-item .sn-cap{display:none;}
+  @media(min-width:901px){
+    .sn-group{position:fixed;z-index:95;min-width:216px;padding:var(--sp-2);background:var(--card);
+      border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-lift);}
+    html.nav-collapsed .sn-head{justify-content:center;padding:12px 0;}
+    html.nav-collapsed .sn-hl,html.nav-collapsed .sn-go{display:none;}
+    html.nav-collapsed .sn-item .sn-cap{display:block;padding-top:6px;}
+    html.nav-collapsed .sn-item:has(.sn-link.active) .sn-head::before{left:-12px;}
+  }
+  /* the caption: small, grey, spaced — a heading for the rows under it, never a link */
+  .sn-cap{font-size:10px;text-transform:uppercase;letter-spacing:.14em;font-weight:700;
+    color:var(--ink-faint);padding:0 12px;margin-bottom:6px;white-space:nowrap;}
+  /* a row: an icon and a word. Plain text at rest; only the one you are on takes a soft
+     chip — the v127 rule, kept: the accent is for actions, and where you are is stated
+     quietly. */
+  .sn-link{display:flex;align-items:center;gap:12px;text-decoration:none;font-size:13.5px;
+    font-weight:500;color:var(--ink-dim);padding:9px 12px;border-radius:var(--r-md);position:relative;
+    letter-spacing:-.005em;white-space:nowrap;transition:color var(--tap),background var(--tap);}
+  .sn-link .ic{width:19px;height:19px;flex:0 0 auto;color:var(--ink-faint);opacity:.85;transition:color var(--tap),opacity var(--tap);}
+  .sn-link:hover{color:var(--ink);background:var(--navy-2);}
+  .sn-link:hover .ic{opacity:1;}
+  /* where you are: a tint of its colour and a bar at the edge — never a solid fill */
+  .sn-link.active{background:var(--navy-2);color:var(--ink-strong);font-weight:600;}
+  .sn-link.active .ic{opacity:1;}
+  .sn-link:focus-visible{outline:none;box-shadow:var(--focus);}
+  /* v368: a small dashed line inside a group. Projects sits under Planning, but it is not a
+     period like the four above it. */
+  .sn-div{display:block;height:0;border-top:1px dashed var(--ink-faint);opacity:.5;margin:7px 10px;}
+  /* Finances carries the brand as COLOUR — caption, label, icon, and a tinted chip when you
+     are on it — never as a saturated fill. */
+  .sn-money .sn-cap{color:var(--orange);}
+  .sn-money .sn-link{color:var(--orange);font-weight:600;}
+  .sn-money .sn-link .ic{color:var(--orange);}
+  .sn-money .sn-link:hover{color:var(--orange-soft);background:rgba(var(--orange-rgb),.09);}
+  .sn-money .sn-link.active{background:rgba(var(--orange-rgb),.12);color:var(--orange-soft);}
+  .sn-money .sn-link.active .ic{color:var(--orange-soft);}
+  /* v277: the Content Calendar is the headline of Social, so it wears its tint at rest */
+  .sn-link.sn-star{background:rgba(var(--red-rgb),.09);color:var(--ink-strong);font-weight:700;}
+  /* the fold button: beside the brand at the top (v163.1 — Ash: "move it to the top"),
+     quiet until hovered, gone in drawer mode */
+  .sn-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);}
+  .sn-fold{flex:0 0 auto;font-family:inherit;background:transparent;
+    border:1px solid transparent;border-radius:var(--r-md);color:var(--ink-faint);cursor:pointer;
+    width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+    transition:color var(--tap),border-color var(--tap),background var(--tap);}
+  .sn-fold .ic{width:18px;height:18px;transition:transform var(--tap);}
+  .sn-fold:hover{color:var(--ink);border-color:var(--line);background:var(--navy-2);}
+  .sn-fold:focus-visible{outline:none;box-shadow:var(--focus);}
+  /* the narrow-screen bar and the scrim: both absent on a wide screen */
+  .mobilebar{display:none;}
+  .sn-scrim{display:none;}
+  .vt-right{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:var(--sp-2);
+    padding-left:var(--sp-4);}
+  /* the section tabs: an underline row. It used to hang off the bottom of the app bar and
+     borrowed its top edge; it is its own block now. */
+  .viewtoggle{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--r-lg);padding:0 var(--sp-4);
+    margin:0 0 var(--sp-4);overflow-x:auto;}
+  /* v166: the plan side has no tab row — the row hides itself, and `hidden` must beat the
+     display:flex above or the attribute would be ignored. */
+  .viewtoggle[hidden]{display:none;}
+  .viewtoggle .vt{flex:0 0 auto;font-family:inherit;font-size:13.5px;font-weight:500;
+    color:var(--ink-dim);background:transparent;border:0;border-bottom:2px solid transparent;
+    border-radius:0;padding:12px 15px 10px;cursor:pointer;white-space:nowrap;
+    letter-spacing:-.005em;transition:color var(--tap),border-color var(--tap);}
+  .viewtoggle .vt:hover{color:var(--ink);}
+  .viewtoggle .vt.active{color:var(--ink);font-weight:600;border-bottom-color:var(--orange);}
+  .viewtoggle .vt:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-sm);}
+  @media(max-width:900px){
+    .sidenav{transform:translateX(-100%);transition:transform .22s ease;box-shadow:none;}
+    .sn-fold{display:none;}
+    .sn-item.open .sn-group{padding:4px 0 8px 20px;}
+    .sn-item.open .sn-go{transform:none;}
+    body.nav-open .sidenav{transform:none;box-shadow:var(--shadow-lift);}
+    body.nav-open .sn-scrim{display:block;position:fixed;inset:0;z-index:85;
+      background:rgba(var(--ink-dim-rgb),.45);}
+    body.nav-open{overflow:hidden;}
+    .mobilebar{display:flex;align-items:center;gap:var(--sp-3);position:sticky;top:0;z-index:60;
+      min-height:56px;background:var(--card);border:1px solid var(--line);
+      border-radius:var(--r-lg);padding:0 var(--sp-3);}
+    .mbar-menu{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink);
+      background:transparent;border:1px solid var(--line);border-radius:var(--r-md);
+      padding:7px 11px 7px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;}
+    .mbar-menu .ic{width:18px;height:18px;}
+    .mbar-menu:focus-visible{outline:none;box-shadow:var(--focus);}
+    .mbar-name{font-size:14.5px;font-weight:600;letter-spacing:-.012em;color:var(--ink-strong);}
+    .vt-right{padding-left:0;}
+  }
+  /* v369: the year switch, drawn by /plan-year.js. Same block on monthly and yearly. */
+  .yr-switch{display:inline-flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;}
+  .yr-switch[hidden]{display:none;}
+  .yr-switch button{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-dim);background:transparent;border:0;
+    border-radius:var(--r-pill);padding:6px 14px;cursor:pointer;font-variant-numeric:tabular-nums;}
+  .yr-switch button:hover{color:var(--ink);background:var(--navy-2);}
+  .yr-switch button[aria-pressed="true"]{background:rgba(var(--teal-rgb),.14);color:var(--ink-strong);font-weight:700;}
+  .yr-switch button:focus-visible{outline:none;box-shadow:var(--focus);}
+  .yr-head{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap;margin-top:6px;}
+  .yr-title{font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--ink-strong);line-height:1.1;}
+  /* v374: the plan and the chat behind the year. Paste a link once; the cross takes it off again. */
+  .yr-links{display:flex;gap:var(--sp-2);margin-left:auto;align-items:center;}
+  .yr-link{display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);}
+  .yr-link:hover{border-color:var(--teal);}
+  .yr-link a,.yr-addlink{display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--ink);text-decoration:none;padding:8px 4px 8px 13px;border-radius:var(--r-md);}
+  .yr-addlink{background:transparent;border:1px dashed var(--line);color:var(--ink-dim);padding:8px 13px;cursor:pointer;}
+  .yr-addlink:hover{border-color:var(--teal);color:var(--ink);}
+  .yr-links .ic{width:16px;height:16px;color:var(--teal);}
+  .yr-link button{display:grid;place-items:center;width:28px;height:32px;background:transparent;border:0;border-radius:var(--r-md);cursor:pointer;opacity:.45;}
+  .yr-link button:hover,.yr-link button:focus-visible{opacity:1;}
+  .yr-link button .ic{width:13px;height:13px;color:var(--ink-dim);}
+  .yr-links input{font-family:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--teal);border-radius:var(--r-md);padding:8px 13px;width:260px;}
+  .yr-link a:focus-visible,.yr-link button:focus-visible,.yr-addlink:focus-visible,.yr-links input:focus-visible{outline:none;box-shadow:var(--focus);}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:390;overflow:hidden;}
+  .confetti i{--dx:0px;--dy:0px;--rot:0deg;position:absolute;width:10px;height:15px;border-radius:2px;animation:confetti 1.9s cubic-bezier(.15,.6,.4,1) forwards;}
+  @keyframes confetti{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0;}}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:400;background:var(--ink-strong);color:var(--on-accent);
+    font-size:13.5px;font-weight:600;border-radius:var(--r-pill);padding:10px 10px 10px 20px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-lift);}
+  .toast[hidden]{display:none;}
+  .toast button{font-family:inherit;font-size:13px;font-weight:800;color:var(--ink-strong);background:var(--card);border:0;border-radius:var(--r-pill);padding:8px 15px;cursor:pointer;}
+  /* ===================== v375: A QUARTER, PLANNED =====================
+     From 2027. Goals first (picked from the year's), the projects under each, then the numbers,
+     then the review. 2026 stays on quarterly.html as it was. No explaining text: he built it. */
+  .q-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-4);margin-top:var(--sp-4);}
+  .q-chip{font-family:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:var(--r-lg);
+    box-shadow:var(--shadow);padding:10px 16px;cursor:pointer;color:var(--ink);font-size:13px;min-height:64px;}
+  .q-chip b{font-family:var(--font-display);font-size:16px;color:var(--ink-strong);}
+  .q-chip i{float:right;font-style:normal;font-size:12px;font-weight:600;color:var(--ink-dim);line-height:22px;display:inline-flex;gap:5px;align-items:center;}
+  .q-chip i .ic{width:14px;height:14px;}
+  .q-chip span{display:block;}
+  .q-chip.completed{border-top-color:var(--green);} .q-chip.completed i{color:var(--green);}
+  .q-chip.locked{background:none;box-shadow:none;border:1px dashed var(--line);padding-top:12px;} .q-chip.locked b{color:var(--ink-dim);}
+  .q-chip[aria-pressed="true"]{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal),var(--shadow);}
+  h2.q-sec{font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-.025em;color:var(--ink-strong);display:flex;align-items:center;gap:16px;margin:32px 0 12px;}
+  h2.q-sec::after{content:"";flex:1;height:1px;background:var(--line);}
+  .q-three{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4);align-items:stretch;}
+  .q-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);}
+  .q-three>*,.q-two>*{min-width:0;}
+  .q-three+.q-three{margin-top:var(--sp-4);}
+  @media(max-width:1000px){.q-three,.q-two,.q-chips{grid-template-columns:1fr;}}
+  .q-box{--gc:var(--teal);--gc-rgb:var(--teal-rgb);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 20px;}
+  .q-box h3{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink-strong);margin:0;}
+  /* a goal */
+  .q-goal{--gc:var(--orange);--gc-rgb:var(--orange-rgb);border-top:4px solid var(--gc);}
+  .q-goal.personal{--gc:var(--blue);--gc-rgb:var(--blue-rgb);}
+  .q-top{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;}
+  .q-num{width:22px;height:22px;border-radius:var(--r-pill);background:var(--gc);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:12px;}
+  .q-date{position:relative;font-size:12.5px;font-weight:600;color:var(--ink-dim);white-space:nowrap;justify-self:start;line-height:18px;}
+  .q-date input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;}
+  .q-date:focus-within{box-shadow:var(--focus);border-radius:var(--r-sm);}
+  .q-act{display:flex;gap:4px;margin-right:-5px;}
+  .q-ib{width:24px;height:24px;padding:0;border:0;background:none;color:var(--ink-dim);cursor:pointer;display:grid;place-items:center;border-radius:var(--r-sm);}
+  .q-ib .ic{width:13px;height:13px;} .q-ib.eye .ic{width:17px;height:17px;}
+  .q-ib:hover,.q-ib[aria-pressed="true"]{color:var(--gc,var(--ink));background:rgba(var(--gc-rgb,var(--teal-rgb)),.1);}
+  .q-name{font-size:14.5px;font-weight:700;letter-spacing:-.012em;color:var(--ink-strong);line-height:1.35;padding:9px 0 3px;overflow-wrap:anywhere;}
+  /* a project under it */
+  .q-proj{position:relative;border:1px solid var(--line);border-radius:var(--r-md);margin-top:8px;padding:0 10px;}
+  .q-proj.open{border-color:rgba(var(--gc-rgb),.4);background:rgba(var(--gc-rgb),.035);}
+  .q-ph{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 0 8px;}
+  .q-ph button{font-family:inherit;font-size:13px;font-weight:700;letter-spacing:-.008em;line-height:18px;color:var(--ink-strong);text-align:left;background:none;border:0;padding:0;cursor:pointer;overflow-wrap:anywhere;}
+  .q-ph .q-date{color:var(--gc);font-size:12px;}
+  .q-proj.won .q-ph button,.q-proj.won .q-date{color:var(--green);}
+  .q-bar{height:3px;border-radius:var(--r-pill);background:var(--line);margin-bottom:9px;overflow:hidden;} .q-bar i{display:block;height:100%;background:var(--green);}
+  .q-steps{list-style:none;margin:0;padding:0;} .q-proj .q-steps{border-top:1px solid var(--line);}
+  .q-step{position:relative;display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:19px;color:var(--ink);}
+  .q-step .t{width:19px;height:19px;padding:0;background:none;border:1.5px solid var(--line);border-radius:var(--r-pill);display:grid;place-items:center;color:transparent;cursor:pointer;}
+  .q-step .t .ic{width:11px;height:11px;} .q-step .t:hover{border-color:var(--green);color:var(--green);}
+  .q-step.done .t{background:var(--green);border-color:var(--green);color:var(--on-accent);}
+  .q-step .w{font-family:inherit;font-size:13px;line-height:19px;letter-spacing:-.008em;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:text;overflow-wrap:anywhere;}
+  .q-step.done .w{color:var(--ink-dim);text-decoration:line-through;}
+  .q-step .q-date{color:var(--gc);font-size:12px;} .q-step .q-date.none{color:var(--ink-dim);opacity:.6;} .q-date .ic{width:14px;height:14px;display:block;}
+  .q-step.late .q-date{color:var(--red);}
+  .q-ib.hov{position:absolute;right:-9px;top:-9px;width:19px;height:19px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);opacity:0;}
+  .q-ib.hov .ic{width:9px;height:9px;} .q-step .q-ib.hov{right:-19px;top:50%;margin-top:-9px;border:0;background:none;}
+  .q-proj:hover>.q-ib.hov,.q-step:hover>.q-ib.hov,.q-ib.hov:focus-visible{opacity:1;}
+  .q-add{display:flex;align-items:center;gap:10px;font-family:inherit;font-size:13px;font-weight:700;color:var(--gc);background:none;border:0;padding:9px 0 9px 2px;cursor:pointer;}
+  .q-add .ic{width:16px;height:16px;} .q-add:hover{text-decoration:underline;text-underline-offset:3px;} .q-goal>.q-add{padding:12px 0 0 12px;}
+  .q-in{font-family:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--gc,var(--teal));border-radius:var(--r-md);padding:7px 10px;width:100%;margin:8px 0;}
+  .q-step .q-in{margin:-5px 0;padding:4px 8px;}
+  .q-have{display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto;}
+  .q-have button{font-family:inherit;font-size:13px;text-align:left;color:var(--ink);background:none;border:1px solid var(--line);border-radius:var(--r-md);padding:7px 10px;cursor:pointer;} .q-have button:hover{border-color:var(--gc);}
+  .q-win{font-family:inherit;font-size:13px;font-weight:700;width:100%;background:var(--green);color:var(--on-accent);border:0;border-radius:var(--r-md);padding:8px;margin:1px 0 10px;cursor:pointer;display:flex;justify-content:center;gap:7px;align-items:center;} .q-win .ic{width:15px;height:15px;}
+  .q-pick{min-height:130px;border:2px dashed var(--line);border-radius:var(--r-lg);background:none;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .q-pick:hover{border-color:var(--teal);} .q-pick .ic{width:17px;height:17px;}
+  .q-mk{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--teal);background:none;border:0;padding:0;cursor:pointer;white-space:nowrap;} .q-mk:hover{text-decoration:underline;text-underline-offset:3px;}
+  /* the numbers */
+  .n-big{display:grid;grid-template-columns:1fr auto;row-gap:12px;align-items:baseline;} .n-big h3{grid-column:1/3;}
+  .q-box b.n{display:block;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink-strong);}
+  .q-box small{display:block;font-size:12px;font-weight:500;color:var(--ink-dim);white-space:nowrap;min-height:15px;}
+  .c-in{--c:var(--info);} .c-up{--c:var(--orange);} .c-keep{--c:var(--green);}
+  .n-ring{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;}
+  .n-g{position:relative;width:112px;height:112px;flex:0 0 auto;} .n-g svg{width:112px;height:112px;transform:rotate(-90deg);display:block;}
+  .n-g circle{fill:none;stroke-width:9;stroke:var(--line);} .n-g circle+circle{stroke:var(--c);}
+  .n-g div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;} .q-box .n-g b.n{font-size:23px;} .q-box .n-g small{font-size:11px;margin-top:4px;}
+  .n-s{text-align:center;} .q-box .n-s b.n{color:var(--c);} .n-s span{display:block;font-size:13px;font-weight:600;color:var(--ink);margin:8px 0 3px;white-space:nowrap;}
+  /* the review */
+  .q-sum label{display:block;font-size:12px;font-weight:600;color:var(--ink-dim);margin-top:9px;}
+  .q-sum textarea{display:block;width:100%;font-family:inherit;font-size:13px;font-weight:400;line-height:19px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:3px 0;resize:none;height:26px;overflow:hidden;}
+  .q-sum textarea:focus{outline:none;border-color:var(--teal);}
+  /* locked */
+  .q-lock{border:1px dashed var(--line);border-radius:var(--r-lg);margin-top:var(--sp-4);min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--ink-dim);} .q-lock>.ic{width:34px;height:34px;}
+  .q-b{font-family:inherit;font-size:14px;font-weight:700;border-radius:var(--r-md);padding:10px 18px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;gap:8px;align-items:center;}
+  .q-b.p{background:var(--teal);border-color:var(--teal);color:var(--on-accent);} .q-b .ic{width:16px;height:16px;} .q-b:hover{border-color:var(--teal);}
+  /* popups */
+  .q-back{position:fixed;inset:0;background:rgba(var(--ink-dim-rgb),.45);z-index:200;display:grid;place-items:center;padding:20px;}
+  .q-pop{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-lift);width:min(1040px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;}
+  .q-pop.wide{width:min(1120px,100%);} .q-pop.slim{width:min(540px,100%);}
+  .w-top{display:flex;align-items:center;gap:22px;padding:15px 24px;border-bottom:1px solid var(--line);} .w-top ol{display:flex;gap:22px;list-style:none;margin:0;padding:0;flex:1;}
+  .w-top li{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--ink-dim);} .w-top li b{width:22px;height:22px;border-radius:var(--r-pill);border:1.5px solid var(--line);display:grid;place-items:center;font-size:12px;} .w-top li .ic{width:12px;height:12px;}
+  .w-top li.on{color:var(--ink-strong);} .w-top li.on b{background:var(--teal);border-color:var(--teal);color:var(--on-accent);} .w-top li.ok b{background:var(--green);border-color:var(--green);color:var(--on-accent);}
+  .w-top h2{flex:1;font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);margin:0;}
+  .w-main{padding:22px 24px;overflow:auto;} .w-main>h2,.w-ask h2{font-family:var(--font-display);font-size:24px;font-weight:800;letter-spacing:-.025em;margin:0 0 14px;color:var(--ink-strong);}
+  .w-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 24px;border-top:1px solid var(--line);} .w-foot .bk{margin-right:auto;}
+  .w-ask{text-align:center;padding:40px 24px 48px;} .w-ask h2{margin-bottom:22px;}
+  .w-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;} .w-t th{font-size:12.5px;font-weight:600;color:var(--ink-dim);text-align:right;padding:0 11px 7px;}
+  .w-t td{border-top:1px solid var(--line);padding:3px 0;text-align:right;height:34px;} .w-t th:first-child,.w-t td:first-child{text-align:left;padding-left:0;} .w-t td:first-child{font-weight:600;color:var(--ink);} .w-t td:last-child{font-weight:800;color:var(--ink-strong);font-size:14.5px;padding-right:11px;width:130px;}
+  .w-t input{font-family:inherit;font-size:13.5px;width:110px;text-align:right;color:var(--ink);background:none;border:1px solid transparent;border-radius:var(--r-sm);padding:4px 10px;} .w-t tr:hover input{border-color:var(--line);} .w-t input:focus{outline:none;border-color:var(--teal);background:var(--card);}
+  .w-t a{color:var(--ink);text-decoration:none;padding:4px 11px;border-radius:var(--r-sm);} .w-t a:hover{color:var(--teal);text-decoration:underline;text-underline-offset:3px;}
+  .w-get{display:grid;grid-template-columns:auto 1fr;gap:12px;margin-bottom:16px;} .w-get textarea{font-family:inherit;font-size:13.5px;height:41px;resize:none;border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;color:var(--ink);background:var(--card);} .w-get textarea:focus{outline:none;border-color:var(--teal);}
+  .w-main .q-box{box-shadow:none;} .w-main .q-step{grid-template-columns:1fr auto;}
+  .q-opt{--gc:var(--orange);--gc-rgb:var(--orange-rgb);display:grid;grid-template-columns:22px 1fr;gap:10px;width:100%;text-align:left;font-family:inherit;font-size:14px;line-height:1.4;color:var(--ink);background:none;border:1px solid var(--line);border-radius:var(--r-md);padding:9px 12px;margin-top:7px;cursor:pointer;}
+  .q-opt.personal{--gc:var(--blue);--gc-rgb:var(--blue-rgb);} .q-opt b{color:var(--gc);} .q-opt:hover{border-color:var(--gc);background:rgba(var(--gc-rgb),.06);} .q-opt:disabled{opacity:.45;cursor:default;}
+  .w-main h3{font-size:14px;color:var(--ink-dim);margin:0;}
+  .w-main .q-box h3{color:var(--ink-strong);font-size:15px;}
+  /* the table view: the year on one screen, like the old spreadsheet */
+  .q-sheet{margin-top:var(--sp-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:auto;}
+  .q-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px;line-height:17px;color:var(--ink);}
+  .q-t th,.q-t td{border-left:1px solid var(--line);border-top:1px solid var(--line);padding:4px 12px;vertical-align:top;text-align:left;overflow-wrap:anywhere;} .q-t tr>:first-child{border-left:0;width:150px;font-weight:600;} .q-t thead th{border-top:0;}
+  .q-t thead th{padding:10px 12px;background:var(--card-2);} .q-t thead button{font-family:var(--font-display);font-size:16px;font-weight:800;color:var(--ink-strong);background:none;border:0;padding:0;cursor:pointer;} .q-t thead button:hover{color:var(--teal);} .q-t thead span{display:block;font-size:12px;font-weight:500;color:var(--ink-dim);}
+  .q-t thead .ic{width:13px;height:13px;color:var(--ink-dim);margin-left:6px;}
+  .q-t .band th{font-family:var(--font-display);font-size:13.5px;font-weight:800;color:var(--on-accent);background:var(--teal);padding:5px 12px;border-color:var(--teal);}
+  .q-t td.v{font-weight:700;color:var(--ink-strong);font-variant-numeric:tabular-nums;}
+  .q-t ol{list-style:none;margin:0;padding:0;} .q-t .gl{display:grid;grid-template-columns:16px 1fr auto;gap:4px;font-weight:700;color:var(--ink-strong);} .q-t .gl+.gl,.q-t .pl+.gl{margin-top:5px;} .q-t .gl b{color:var(--orange);} .q-t .gl.personal b{color:var(--blue);}
+  .q-t .pl{display:grid;grid-template-columns:1fr auto;gap:8px;padding-left:20px;} .q-t .pl span:last-child{color:var(--ink-dim);white-space:nowrap;} .q-t .pl.won,.q-t .pl.won span:last-child{color:var(--green);} .q-t .off{color:var(--ink-dim);text-decoration:line-through;}
+  .q-msg{font-size:14px;color:var(--ink-dim);padding:24px 4px;} .q-msg button{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--orange);background:transparent;border:0;cursor:pointer;padding:6px;}
+  .q-chip:focus-visible,.q-ib:focus-visible,.q-ph button:focus-visible,.q-step button:focus-visible,.q-add:focus-visible,.q-win:focus-visible,.q-pick:focus-visible,.q-mk:focus-visible,.q-b:focus-visible,.q-opt:focus-visible,.q-have button:focus-visible,.q-t button:focus-visible{outline:none;box-shadow:var(--focus);}
+  [hidden]{display:none !important;}
+</style>
+<!-- v230: the focus timer, shared by every page so a block follows you between them -->
+<script src="/focus-timer.js"></script>
+<script src="/plan-year.js"></script>
+</head>
+<body>
+<script>
+/* v163: the rail remembers whether you folded it — read as the FIRST thing in <body>, before
+   anything is on screen, so a folded rail does not flash open on every load. One class on
+   <html>; the stylesheet does the rest. (Not in <head>: nothing reads storage before the
+   stylesheet — the v121 rule that keeps a theme boot from ever coming back.) */
+try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.documentElement.classList.add("nav-collapsed"); } catch (e) {}
+</script>
+<!-- ===================== v121: THE ICON SET =====================
+     One sprite, injected on every page, replacing the emoji and typographic glyphs the
+     suite used to use as icons (✕ ▸ ▾ ▲ ▼ 📅 📍 🗒 🔥 ⚠ ↻ and the training set).
+     Emoji rendered differently on every OS, could not take an accent colour and could not
+     be sized reliably. These are one 24px grid at 1.7 stroke, drawn in currentColor — so
+     an icon is always exactly the colour of the text it sits in, at any size.
+     Use: <svg class="ic"><use href="#ic-close"/></svg>. Prose keeps its typography: the
+     → in "Thinking Time → AI Analysis", the · separators and the • bullets are text. -->
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs>
+<symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="ic-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16M9.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7"/><path d="M6.4 6.5l.8 12.2A1.8 1.8 0 0 0 9 20.4h6a1.8 1.8 0 0 0 1.8-1.7l.8-12.2"/><path d="M10.3 10.2v6.3M13.7 10.2v6.3"/></symbol>
+<symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
+<symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="ic-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+<symbol id="ic-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="ic-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="ic-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 10-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+<symbol id="ic-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h9l7-7V5a2 2 0 00-2-2z"/><path d="M14 21v-5a2 2 0 012-2h5M8 8h8M8 12h5"/></symbol>
+<symbol id="ic-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4v5.2M12 16.3v.1"/></symbol>
+<symbol id="ic-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c3.9 0 7-2.9 7-6.6 0-4.3-3.4-6.6-4.6-10.4-1.5 1-2.2 2.5-2.2 4.2C10.6 7.5 9.4 5.7 9.4 3.7 6.9 5.7 5 9.1 5 15.4 5 19.1 8.1 22 12 22z"/></symbol>
+<symbol id="ic-trend-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+<symbol id="ic-trend-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></symbol>
+<symbol id="ic-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3.2-6.9"/><path d="M21 4v5h-5"/></symbol>
+<symbol id="ic-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="ic-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+<symbol id="ic-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/></symbol>
+<symbol id="ic-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 3.5L16 11H5"/></symbol>
+<symbol id="ic-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5a4 4 0 006 .4l2.5-2.5a4.2 4.2 0 00-6-6l-1.4 1.4"/><path d="M13.5 10.5a4 4 0 00-6-.4L5 12.6a4.2 4.2 0 006 6l1.4-1.4"/></symbol>
+<symbol id="ic-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.4 2"/></symbol>
+<symbol id="ic-dot" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="12" cy="12" r="5"/></symbol>
+<!-- the training set: wpDetectTrainingEmoji picks one of these from the task's title -->
+<symbol id="ic-lift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M6 6.5v11M18 6.5v11M21 9v6M6 12h12"/></symbol>
+<symbol id="ic-run" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="15.5" cy="4.5" r="2"/><path d="M8 21l2.6-4.6.9-4.4L8.5 14 6 12.4"/><path d="M11.5 12l3.6-3.4 2.4 3 2.5.9"/><path d="M15.1 8.6L12 7.2 8.8 8.4"/></symbol>
+<symbol id="ic-bike" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-9h4M9.5 8l4 9h5M14 5h3"/></symbol>
+<symbol id="ic-swim" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="7" r="1.8"/><path d="M3 12.5l3.5-2.5 4 3 3.5-2.5"/><path d="M2 18.5c1.7 0 1.7 1.4 3.3 1.4s1.7-1.4 3.4-1.4 1.7 1.4 3.3 1.4 1.7-1.4 3.4-1.4 1.7 1.4 3.3 1.4 1.7-1.4 3.3-1.4"/></symbol>
+<symbol id="ic-walk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.2" r="2"/><path d="M9.5 21l2.5-5.5V11L9 13"/><path d="M12 15.5l3 5.5M12 9l3 2 2.5-.8M12 9l-3 1.5"/></symbol>
+<symbol id="ic-yoga" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.2" r="2"/><path d="M12 7v6M12 13l-5 6M12 13l5 6M4 10.5l8 1.5 8-1.5"/></symbol>
+<symbol id="ic-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.5 2.6c-.8.3-1.2.9-1.2 1.7v.5"/><path d="M11.7 17.3h.01"/></symbol>
+<symbol id="ic-wallet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h11.2a1 1 0 0 1 1 1v2"/><path d="M3 7.5v9.8A2.7 2.7 0 0 0 5.7 20h12.8a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 18.5 8H5.5"/><circle cx="16.3" cy="13.6" r="1.15"/></symbol>
+<symbol id="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2M12 19.4v2M4.6 12h-2M21.4 12h-2M6.7 6.7L5.3 5.3M18.7 18.7l-1.4-1.4M6.7 17.3l-1.4 1.4M18.7 5.3l-1.4 1.4"/></symbol>
+<symbol id="ic-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M3.6 6.7l7.3 5.2a2 2 0 0 0 2.2 0l7.3-5.2"/></symbol>
+<symbol id="ic-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.4"/><path d="M2.5 9.8h19M6 15.2h3.4"/></symbol>
+<symbol id="ic-camera" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="2.6" width="18.8" height="18.8" rx="5.4"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.05" fill="currentColor" stroke="none"/></symbol>
+<symbol id="ic-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="ic-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></symbol>
+<symbol id="ic-kanban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="5" height="12" rx="1.5"/><rect x="9.5" y="3.5" width="5" height="17" rx="1.5"/><rect x="16" y="3.5" width="5" height="8" rx="1.5"/></symbol>
+<symbol id="ic-chevrons" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M18 6l-6 6 6 6"/></symbol>
+<symbol id="ic-play" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.2-7.2c.6-.4.6-1.4 0-1.8L8.6 3.9C7.9 3.5 7 4 7 4.8z"/></symbol>
+<symbol id="ic-megaphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5v3a1.5 1.5 0 0 0 1.5 1.5h2l4.6 3.4c.7.5 1.6 0 1.6-.8V6.4c0-.8-.9-1.3-1.6-.8L7 9H5a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M16.5 9.2a3.6 3.6 0 0 1 0 5.6M18.8 6.6a7 7 0 0 1 0 10.8"/></symbol>
+<symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+<symbol id="ic-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="ic-thumb-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11v9H4a1 1 0 01-1-1v-7a1 1 0 011-1h3zM7 11l4-8a2.5 2.5 0 012.5 2.5V9h5.2a2 2 0 012 2.3l-1.2 7A2 2 0 0117.5 20H7"/></symbol>
+<symbol id="ic-thumb-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 13V4h3a1 1 0 011 1v7a1 1 0 01-1 1h-3zM17 13l-4 8a2.5 2.5 0 01-2.5-2.5V15H5.3a2 2 0 01-2-2.3l1.2-7A2 2 0 016.5 4H17"/></symbol>
+<symbol id="ic-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+<symbol id="ic-utensils" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a2 2 0 0 0 2 2v9M10 3v7a2 2 0 0 1-2 2M8 3v6"/><path d="M17 21V3c-2.2 1.2-3.5 3.6-3.5 6.5V13H17"/></symbol>
+<symbol id="ic-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11h10.3l2.2-8H6.4"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/></symbol>
+<symbol id="ic-fridge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="2.8" width="13" height="18.4" rx="2"/><path d="M5.5 9.5h13M8.5 5.8v1.4M8.5 12.5v3"/></symbol>
+<symbol id="ic-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 5.5A2 2 0 0 1 6.5 3.5H19v14H6.5a2 2 0 0 0-2 2z"/><path d="M4.5 19.5a2 2 0 0 0 2 2H19v-4M9 8h6"/></symbol>
+<symbol id="ic-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c.6-3.1 2.8-5 5.5-5s4.9 1.9 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.8 14.6c2.3.2 4 1.8 4.7 4.4"/></symbol>
+<symbol id="ic-pot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10h15v6.5a3.5 3.5 0 0 1-3.5 3.5H8a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M2.5 11.5h2M19.5 11.5h2M8 7.2c1.4-1.6 6.6-1.6 8 0M12 5.5V4"/></symbol>
+<symbol id="ic-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.8L5 13.5h6l-1 7.7 8-10.7h-6z"/></symbol>
+<symbol id="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+<symbol id="ic-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+<symbol id="ic-year" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h5M7.5 17h9"/></symbol>
+<symbol id="ic-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5a7.5 7.5 0 0 1-10.9 6.7L4.5 20.5l1.3-4.2A7.5 7.5 0 1 1 20 12.5z"/><path d="M9 11.5h6M9 14.5h4"/></symbol>
+<symbol id="ic-quarters" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 5v14M11.5 5v14M15.5 5v14"/></symbol>
+</defs></svg>
+<!-- build v243 · social-pages -->
+<aside class="sidenav" id="sideNav" aria-label="Pages">
+  <div class="sn-top">
+    <a class="sn-brand" href="/daily.html">
+      <div class="mark"><img src="data:image/png;base64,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" alt="Bodysculpt" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;"></div>
+      <div><h1>Bodysculpt</h1><div class="sub">Warrington</div></div>
+    </a>
+    <button type="button" class="sn-fold" id="snFold" aria-label="Fold the menu to icons" title="Fold the menu"><svg class="ic"><use href="#ic-chevrons"/></svg></button>
+  </div>
+  <nav class="sn-nav">
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Today"><svg class="ic"><use href="#ic-sun"/></svg><span class="sn-hl">Today</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
+    <div class="sn-group">
+      <span class="sn-cap">Today</span>
+        <a href="/daily.html" class="sn-link" title="Daily Dashboard"><svg class="ic"><use href="#ic-sun"/></svg><span class="sn-lbl">Daily Dashboard</span></a>
+        <a href="/leads.html" class="sn-link" title="Leads"><svg class="ic"><use href="#ic-chat"/></svg><span class="sn-lbl">Leads</span></a>
+    </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Planning"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-hl">Planning</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
+    <div class="sn-group">
+      <span class="sn-cap">Planning</span>
+        <a href="/index.html" class="sn-link" title="Weekly"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-lbl">Weekly</span></a>
+        <a href="/monthly.html" class="sn-link" title="Monthly"><svg class="ic"><use href="#ic-grid"/></svg><span class="sn-lbl">Monthly</span></a>
+        <a href="/quarter.html" class="sn-link active" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
+        <a href="/yearly.html" class="sn-link" title="Yearly"><svg class="ic"><use href="#ic-flag"/></svg><span class="sn-lbl">Yearly</span></a>
+        <span class="sn-div" role="separator"></span>
+        <a href="/projects.html" class="sn-link" title="Projects"><svg class="ic"><use href="#ic-kanban"/></svg><span class="sn-lbl">Projects</span></a>
+    </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Numbers"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-hl">Numbers</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
+    <div class="sn-group">
+      <span class="sn-cap">Numbers</span>
+        <a href="/index.html#kpi" class="sn-link" title="Weekly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Weekly KPIs</span></a>
+        <a href="/monthly.html#kpi" class="sn-link" title="Monthly KPIs"><svg class="ic"><use href="#ic-trend-up"/></svg><span class="sn-lbl">Monthly KPIs</span></a>
+        <a href="/quarters.html" class="sn-link" title="Quarters &amp; Year"><svg class="ic"><use href="#ic-quarters"/></svg><span class="sn-lbl">Quarters &amp; Year</span></a>
+    </div>
+    </div>
+    <div class="sn-item">
+    <button type="button" class="sn-head" aria-expanded="false" title="Social"><svg class="ic"><use href="#ic-camera"/></svg><span class="sn-hl">Social</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></button>
+    <div class="sn-group">
+      <span class="sn-cap">Social</span>
+        <a href="/content-calendar.html" class="sn-link sn-star" title="Content Calendar"><svg class="ic"><use href="#ic-year"/></svg><span class="sn-lbl">Content Calendar</span></a>
+        <a href="/social.html" class="sn-link" title="Content"><svg class="ic"><use href="#ic-camera"/></svg><span class="sn-lbl">Content</span></a>
+        <a href="/ads.html" class="sn-link" title="Facebook Ads"><svg class="ic"><use href="#ic-megaphone"/></svg><span class="sn-lbl">Facebook Ads</span></a>
+        <a href="/schedule.html" class="sn-link" title="Scheduling"><svg class="ic"><use href="#ic-clock"/></svg><span class="sn-lbl">Scheduling</span></a>
+    </div>
+    </div>
+    <div class="sn-item">
+    <a class="sn-head" href="/health.html" title="Personal"><svg class="ic"><use href="#ic-heart"/></svg><span class="sn-hl">Personal</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></a>
+    <div class="sn-group">
+      <span class="sn-cap">Personal</span>
+        <a href="/health.html" class="sn-link" title="Health &amp; Fitness"><svg class="ic"><use href="#ic-heart"/></svg><span class="sn-lbl">Health &amp; Fitness</span></a>
+    </div>
+    </div>
+    <div class="sn-item">
+    <a class="sn-head" href="/finances.html" title="Finances"><svg class="ic"><use href="#ic-wallet"/></svg><span class="sn-hl">Finances</span><svg class="ic sn-go"><use href="#ic-chevron"/></svg></a>
+    <div class="sn-group sn-money">
+      <span class="sn-cap">Finances</span>
+        <a href="/finances.html" class="sn-link" title="Income &amp; Expenses"><svg class="ic"><use href="#ic-wallet"/></svg><span class="sn-lbl">Income &amp; Expenses</span></a>
+    </div>
+    </div>
+  </nav>
+</aside>
+<div class="sn-scrim" id="snScrim"></div>
+<header>
+  <div class="mobilebar">
+    <button type="button" class="mbar-menu" id="mbarMenu" aria-controls="sideNav" aria-expanded="false"><svg class="ic"><use href="#ic-menu"/></svg>Menu</button>
+    <span class="mbar-name">Bodysculpt</span>
+  </div>
+</header>
+<main>
+  <div class="yr-head">
+    <div class="yr-title" id="yrTitle"></div>
+    <span class="yr-switch" id="yearSwitch" role="group" aria-label="Year" hidden></span>
+    <span class="yr-links"><span class="yr-links" id="qLinks" hidden></span><button type="button" class="yr-addlink" id="qView"></button></span>
+  </div>
+  <div class="q-chips" id="qChips" role="group" aria-label="Quarter" hidden></div>
+  <div id="qBody"></div>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+/* v162: the side nav's drawer, on a narrow screen. Menu opens it, the scrim or Escape
+   closes it; on a wide screen the rail is simply there and none of this runs. */
+(function () {
+  var btn = document.getElementById("mbarMenu"), scrim = document.getElementById("snScrim");
+  function setOpen(open) {
+    document.body.classList.toggle("nav-open", open);
+    if (btn) btn.setAttribute("aria-expanded", String(open));
+  }
+  if (btn) btn.addEventListener("click", function () { setOpen(!document.body.classList.contains("nav-open")); });
+  if (scrim) scrim.addEventListener("click", function () { setOpen(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+  // v163: the fold. One class on <html>, remembered per browser; the boot script in <head>
+  // re-applies it before paint next time.
+  var fold = document.getElementById("snFold");
+  function setFolded(on) {
+    document.documentElement.classList.toggle("nav-collapsed", on);
+    if (fold) {
+      fold.setAttribute("aria-label", on ? "Unfold the menu" : "Fold the menu to icons");
+      fold.setAttribute("title", on ? "Unfold the menu" : "Fold the menu");
+    }
+    try { localStorage.setItem("bodysculpt:nav", on ? "collapsed" : "open"); } catch (e) {}
+  }
+  if (fold) {
+    if (document.documentElement.classList.contains("nav-collapsed")) setFolded(true);
+    fold.addEventListener("click", function () { setFolded(!document.documentElement.classList.contains("nav-collapsed")); });
+  }
+  // v371: six rows. Hover opens a row's pages beside it; a click holds them open. Personal and
+  // Finances have one page each, so their row is a link to it.
+  var heads = document.querySelectorAll ? [].slice.call(document.querySelectorAll(".sn-head")) : [];
+  var openItem = null, held = null, flyT = null;
+  function isWide() { return !window.matchMedia || window.matchMedia("(min-width:901px)").matches; }
+  function openFly(item) {
+    openItem = item;
+    if (held !== item) held = null;
+    heads.forEach(function (h) {
+      var on = h.parentNode === item;
+      h.parentNode.classList.toggle("open", on);
+      if (h.tagName === "BUTTON") h.setAttribute("aria-expanded", String(on));
+    });
+    if (!item || !isWide()) return;
+    var fly = item.querySelector(".sn-group"), top = item.getBoundingClientRect().top - 9;
+    fly.style.left = (document.getElementById("sideNav").getBoundingClientRect().right - 8) + "px";
+    fly.style.top = Math.max(8, Math.min(top, window.innerHeight - fly.offsetHeight - 8)) + "px";
+  }
+  heads.forEach(function (h) {
+    var item = h.parentNode;
+    // the short waits let the mouse cut a corner on its way to the panel
+    item.addEventListener("mouseenter", function () {
+      if (!isWide()) return;
+      clearTimeout(flyT);
+      if (openItem !== item) flyT = setTimeout(function () { openFly(item); }, openItem ? 160 : 60);
+    });
+    item.addEventListener("mouseleave", function () {
+      if (!isWide()) return;
+      clearTimeout(flyT);
+      if (held !== openItem || !held) flyT = setTimeout(function () { openFly(null); }, 280);
+    });
+    if (h.tagName === "BUTTON") h.addEventListener("click", function () {
+      clearTimeout(flyT);
+      if (held === item) { openFly(null); return; }
+      openFly(item); held = item;
+    });
+  });
+  document.addEventListener("click", function (e) {
+    if (openItem && isWide() && !(e.target.closest && e.target.closest(".sn-item"))) openFly(null);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && openItem) openFly(null); });
+  // v165: the rail's mark follows the page's tab. "Weekly" and "Weekly KPIs" are the same
+  // page on different tabs, so whichever tab is showing is the link that reads as current.
+  // The page calls this from its own tab switch; pages with no KPI link ignore it.
+  var q = function (sel) { return document.querySelector ? document.querySelector(sel) : null; };
+  var own = q(".sn-link.active");
+  var kpi = own ? q('.sn-link[href="' + own.getAttribute("href") + '#kpi"]') : null;
+  window.snMarkActive = function (onKpi) {
+    if (!own || !kpi) return;
+    own.classList.toggle("active", !onKpi);
+    kpi.classList.toggle("active", !!onKpi);
+  };
+})();
+
+/* =====================================================================
+   v375: A QUARTER, FROM 2027.
+   What is kept where, and nothing is kept twice:
+     kpi-store ?planning=YYYY-Qn   goals (the picks), issues, opportunities, reviewNotes, plus
+                                   opened / startStep / links. The same record the old page used,
+                                   so Monthly still reads the goals as its Rocks.
+     kpi-store ?yearlygoals=YYYY   the year's goals: read here, never written
+     projects                      each project under a goal IS a project (goalId, goalYear,
+                                   goalFrom). Its steps are changed one at a time, never by
+                                   sending the whole project back
+     kpi-store ?monthly=1          the numbers: a quarter is always the sum of its months
+   ===================================================================== */
+const STORE = "/.netlify/functions/kpi-store", PAPI = "/.netlify/functions/projects";
+const FIRST_YEAR = 2027;               // before this, the quarter lives on quarterly.html
+const SECS = ["goals", "issues", "opportunities", "reviewNotes", "links", "opened", "startStep"];
+const NOTES = [["wentWell", "What went well"], ["slipped", "What didn’t"], ["needsAttention", "What we’ll do differently"]];
+const LISTS = [["issues", "Issues", "Add an issue"], ["opportunities", "Opportunities", "Add an opportunity"]];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// 2027's Thinking Time pages were made before this page could save a link, so they stand in until one is pasted
+const THINKING = { "2027-Q1": "1gkzauA4mEkJ1TRV7vAS4P", "2027-Q2": "AFHBwXBz75enLYDdRLiAdk", "2027-Q3": "AfGBxL3hvtKaRcHumcxy6X", "2027-Q4": "RS1GthGfQ3mWocyt7M9Txz" };
+const el = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const icon = (n) => '<svg class="ic"><use href="#ic-' + n + '"/></svg>';
+const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const isNum = (v) => typeof v === "number" && isFinite(v);
+const js = (v) => JSON.stringify(v === undefined ? null : v);
+
+let Y = 0, Q = 0;                      // the year and quarter (0-3) on screen
+let REC = {}, BASE = {}, MONTHREC = {}, YG = null, PROJ = [], ready = false, loadSeq = 0;
+let table = false, adding = "", pasting = "", OPEN = {}, EYE = {}, wizard = null;
+try { table = localStorage.getItem("bodysculpt:quarterView") === "table"; } catch (e) {}
+const tagOf = (y, q) => y + "-Q" + (q + 1);
+const prevOf = (tag) => { const y = Number(tag.slice(0, 4)), q = Number(tag[6]) - 1; return q ? tagOf(y, q - 1) : tagOf(y - 1, 3); };
+const T = () => tagOf(Y, Q);
+const short = (tag) => tag.slice(5) + (Number(tag.slice(0, 4)) === Y ? "" : " " + tag.slice(0, 4));
+const dateTag = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : tagOf(d.getFullYear(), Math.floor(d.getMonth() / 3)); };
+const nowTag = () => dateTag(Date.now());
+const endOf = (tag) => tag.slice(0, 4) + ["-03-31", "-06-30", "-09-30", "-12-31"][Number(tag[6]) - 1];
+const dLong = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const dStep = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const todayYmd = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const isOpenQ = (tag) => Number(tag.slice(0, 4)) < FIRST_YEAR || !!(REC[tag] && REC[tag].opened);
+
+/* ---------- loading ---------- */
+function tidy(raw) {
+  const r = Object.assign({}, raw || {});
+  ["goals", "issues", "opportunities"].forEach((k) => { r[k] = (Array.isArray(r[k]) ? r[k] : []).filter(Boolean); });
+  r.reviewNotes = Object.assign({}, r.reviewNotes);
+  return r;
+}
+function adopt(tag, raw) { REC[tag] = tidy(raw); BASE[tag] = {}; const t = tidy(raw); SECS.forEach((k) => { BASE[tag][k] = js(t[k]); }); }
+async function getJson(url, ok) { const r = await fetch(url); if (!r.ok) throw new Error("read"); const j = await r.json(); if (!j || !ok(j)) throw new Error("read"); return j; }
+const readQuarter = (tag) => getJson(STORE + "?planning=" + tag, (j) => j.planning && typeof j.planning === "object").then((j) => j.planning);
+async function load(quiet) {
+  const seq = ++loadSeq, y = Y, tags = [tagOf(y - 1, 3), 0, 1, 2, 3].map((t) => typeof t === "string" ? t : tagOf(y, t));
+  if (!quiet) { ready = false; draw(); }
+  try {
+    await Promise.all([saving, pRun()]);          // a save still on its way lands first
+    const got = await Promise.all([Promise.all(tags.map(readQuarter)),
+      getJson(STORE + "?monthly=1", (j) => Array.isArray(j.months)), getJson(STORE + "?yearlygoals=" + y, (j) => j.goals && Array.isArray(j.goals.business)),
+      getJson(PAPI + "?list=1", (j) => Array.isArray(j.projects))]);
+    if (seq !== loadSeq || (quiet && busy())) return;
+    REC = {}; BASE = {}; tags.forEach((t, i) => adopt(t, got[0][i]));
+    takeMonths(got[1].months); YG = got[2].goals; PROJ = got[3].projects; ready = true;
+    tags.forEach(putBack);
+  } catch (e) {
+    if (seq !== loadSeq || quiet) return;
+    draw();
+    el("qBody").innerHTML = '<div class="q-msg" role="alert">This page didn’t load. Nothing has been changed. <button type="button" id="qRetry">Try again</button></div>';
+    el("qRetry").onclick = () => load();
+    return;
+  }
+  draw();
+}
+function takeMonths(list) { MONTHREC = {}; list.forEach((m) => { if (m && m.ym) MONTHREC[m.ym] = m; }); }
+
+/* ---------- saving a quarter: section by section, never over a newer copy ---------- */
+let saving = Promise.resolve(), DIRTY = {}, typeT = null;
+const draftKey = (tag) => "bodysculpt:quarter-draft:" + tag;
+function keepDraft(tag, d) { try { if (d) localStorage.setItem(draftKey(tag), JSON.stringify(d)); else localStorage.removeItem(draftKey(tag)); } catch (e) {} }
+function save(tag, key) { (DIRTY[tag] = DIRTY[tag] || new Set()).add(key); clearTimeout(typeT); saving = saving.then(() => send(tag)).catch(() => {}); }
+function saveSoon(tag, key) { (DIRTY[tag] = DIRTY[tag] || new Set()).add(key); clearTimeout(typeT); typeT = setTimeout(saveAll, 700); }
+function saveAll() { clearTimeout(typeT); Object.keys(DIRTY).forEach((t) => { if (DIRTY[t].size) saving = saving.then(() => send(t)).catch(() => {}); }); return saving; }
+const patchOf = (tag, keys) => { const p = {}; keys.forEach((k) => { p[k] = JSON.parse(js(REC[tag][k])); }); return p; };
+const bodyOf = (tag, patch) => JSON.stringify({ planning: Object.assign({ year: Number(tag.slice(0, 4)), quarter: tag.slice(5) }, patch), base: REC[tag].lastUpdated || "" });
+async function send(tag) {
+  for (let go = 0; go < 4; go++) {
+    const keys = [...(DIRTY[tag] || [])]; if (!keys.length) return true;
+    const patch = patchOf(tag, keys), from = {}; keys.forEach((k) => { from[k] = BASE[tag][k]; });
+    DIRTY[tag].clear();
+    let r = null, j = null;
+    try { r = await fetch(STORE, { method: "POST", headers: { "Content-Type": "application/json" }, body: bodyOf(tag, patch), keepalive: true }); if (r.ok) j = await r.json(); } catch (e) { r = null; }
+    if (r && r.ok && j && j.ok) {
+      REC[tag].lastUpdated = j.planning.lastUpdated; keys.forEach((k) => { BASE[tag][k] = js(patch[k]); }); keepDraft(tag, null);
+      continue;
+    }
+    let fresh = null;
+    if (r && (r.status === 409 || r.status === 423)) { try { fresh = await readQuarter(tag); } catch (e) {} }
+    if (!fresh) {
+      keys.forEach((k) => DIRTY[tag].add(k)); keepDraft(tag, { from, to: patch });
+      toast("Not saved", "Try again", saveAll);
+      return false;
+    }
+    const mine = Object.assign(patch, patchOf(tag, [...DIRTY[tag]]));   // anything typed while it was away
+    DIRTY[tag].clear(); adopt(tag, fresh);
+    if (r.status === 423) { draw(); toast(short(tag) + " is finalised, so it can’t be changed"); return false; }
+    settle(tag, from, mine); draw();
+  }
+  return true;
+}
+// Put his version back on a fresh copy. A part nobody else touched goes straight back; one that
+// was changed elsewhere keeps theirs, and his is one press away.
+function settle(tag, from, mine) {
+  const lost = {};
+  Object.keys(mine).forEach((k) => {
+    if (BASE[tag][k] === js(mine[k])) return;
+    if (from[k] === undefined || BASE[tag][k] === from[k]) { REC[tag][k] = mine[k]; (DIRTY[tag] = DIRTY[tag] || new Set()).add(k); } else lost[k] = mine[k];
+  });
+  if (Object.keys(lost).length) toast(short(tag) + " was changed in another tab", "Use mine", () => { Object.keys(lost).forEach((k) => { REC[tag][k] = lost[k]; save(tag, k); }); draw(); });
+}
+function putBack(tag) {
+  let d = null; try { d = JSON.parse(localStorage.getItem(draftKey(tag)) || "null"); } catch (e) {}
+  if (!d || !d.to) return;
+  keepDraft(tag, null); settle(tag, d.from || {}, d.to);
+  saveAll();
+}
+
+/* ---------- saving a project: one small change at a time, in order ---------- */
+const pq = []; let pBusy = null;
+function pSend(body) { pq.push(body); return pRun(); }
+function pRun() { return pBusy || (pBusy = pWork().finally(() => { pBusy = null; })); }
+async function pWork() {
+  while (pq.length) {
+    let r = null; try { r = await fetch(PAPI, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pq[0]), keepalive: true }); } catch (e) {}
+    if (r && r.ok) { pq.shift(); continue; }
+    if (r && r.status >= 400 && r.status < 500) { pq.length = 0; toast("That didn’t save, so the latest is loaded"); setTimeout(() => load(), 0); return; }
+    toast("Not saved", "Try again", pRun); return;
+  }
+}
+const busy = () => !!(pq.length || adding || pasting || wizard || document.querySelector(".q-back") || Object.values(DIRTY).some((s) => s.size) || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || ""));
+window.addEventListener("pagehide", () => {
+  Object.keys(DIRTY).forEach((t) => { const k = [...DIRTY[t]]; if (!k.length) return; const patch = patchOf(t, k), from = {}; k.forEach((x) => { from[x] = BASE[t][x]; });
+    keepDraft(t, { from, to: patch });
+    try { fetch(STORE, { method: "POST", headers: { "Content-Type": "application/json" }, body: bodyOf(t, patch), keepalive: true }).catch(() => {}); } catch (e) {} });
+});
+window.addEventListener("beforeunload", (e) => { if (pq.length) { e.preventDefault(); e.returnValue = ""; } });
+// back from another page: what was ticked in Weekly or typed in Monthly shows here
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { saveAll(); return; }
+  if (wizard) wizard.back(); else if (ready && !busy()) load(true);
+});
+
+let toastT = null;
+function toast(msg, label, fn) {
+  const t = el("toast");
+  t.textContent = msg; t.hidden = false; t.style.paddingRight = label ? "" : "20px";
+  if (label) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = () => { t.hidden = true; clearTimeout(toastT); fn(); }; t.appendChild(b); }
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 8000);
+}
+
+/* ---------- the numbers: a quarter is the sum of its months (the same sums as quarterly.html) ---------- */
+const ymsOf = (tag) => { const q = Number(tag[6]) - 1; return [1, 2, 3].map((m) => tag.slice(0, 4) + "-" + String(q * 3 + m).padStart(2, "0")); };
+const man = (ym, f) => { const v = (MONTHREC[ym] || {})[f]; return isNum(v) ? v : null; };
+function figures(tag) {
+  const yms = ymsOf(tag); if (!yms.some((ym) => MONTHREC[ym])) return null;
+  const sum = (f) => yms.reduce((t, ym) => t + (man(ym, f) || 0), 0);
+  const snap = [...yms].reverse().find((ym) => man(ym, "recurring")), first = yms.find((ym) => (man(ym, "recurring") || 0) > 0);
+  const leads = sum("leads"), trialSales = sum("trialSales"), signups = sum("signups"), cancellations = sum("cancellations");
+  const recurring = snap ? man(snap, "recurring") : null, paused = snap ? man(snap, "paused") : null;
+  return { charged: sum("charged"), banked: sum("banked"), leads, trialSales, leadToSale: leads > 0 ? trialSales / leads : null, signups,
+    conversion: trialSales > 0 ? signups / trialSales : null, cancellations, retention: first ? 1 - cancellations / man(first, "recurring") : null,
+    netGain: signups - cancellations, recurring, paused, totalMembers: isNum(recurring) ? recurring + (paused || 0) : null };
+}
+const gbp = (v) => (v < 0 ? "−" : "") + "£" + Math.abs(Math.round(v)).toLocaleString("en-GB");
+const KPIS = [["charged", "Charged revenue", "£"], ["banked", "Banked revenue", "£"], ["leads", "Leads"], ["trialSales", "Trial sales"], ["leadToSale", "Lead to sale", "%"],
+  ["signups", "Sign-ups"], ["conversion", "Conversion", "%"], ["cancellations", "Cancellations"], ["retention", "Retention", "%"], ["netGain", "Net gain", "+"],
+  ["recurring", "Recurring"], ["paused", "Paused"], ["totalMembers", "Total members"]];
+const KPI = {}; KPIS.forEach((k) => { KPI[k[0]] = k; });
+function fmt(d, k) {
+  const v = d ? d[k] : null, t = KPI[k][2]; if (!isNum(v)) return "–";
+  return t === "£" ? gbp(v) : t === "%" ? Math.round(v * 100) + "%" : (t === "+" && v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-GB");
+}
+function numbersHtml(tag) {
+  const d = figures(tag), was = figures(prevOf(tag)), pt = short(prevOf(tag)).split(" ")[0];
+  const then = (k) => "<small>" + (was && isNum(was[k]) ? fmt(was, k) + " in " + pt : "") + "</small>";
+  const big = (k) => '<section class="q-box n-big"><h3>' + KPI[k][1] + '</h3><b class="n">' + fmt(d, k) + "</b>" + then(k) + "</section>";
+  const stat = (k) => '<div class="n-s"><b class="n">' + fmt(d, k) + "</b><span>" + KPI[k][1] + "</span>" + then(k) + "</div>";
+  const ring = (c, name, k, a, b) => { const v = d && isNum(d[k]) ? Math.max(0, Math.min(100, d[k] * 100)) : 0;
+    return '<section class="q-box ' + c + '"><h3>' + name + '</h3><div class="n-ring"><div class="n-g"><svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="50"/>' +
+      (v ? '<circle cx="56" cy="56" r="50" pathLength="100" stroke-dasharray="' + v + ' 101"/>' : "") + '</svg><div><b class="n">' + fmt(d, k) + "</b><small>" + KPI[k][1] + "</small></div></div>" + stat(a) + stat(b) + "</div></section>"; };
+  return '<div class="q-three">' + ["charged", "banked", "totalMembers"].map(big).join("") + '</div><div class="q-three">' +
+    ring("c-in", "Getting people in", "leadToSale", "leads", "trialSales") + ring("c-up", "Signing them up", "conversion", "signups", "netGain") + ring("c-keep", "Keeping them", "retention", "cancellations", "recurring") + "</div>";
+}
+
+/* ---------- goals and their projects ---------- */
+const keyOf = (g) => g.goalId || g.id || "";
+const yearGoal = (id) => { for (const k of ["business", "personal"]) { const g = ((YG && YG[k]) || []).find((x) => x.id === id); if (g) return g; } return null; };
+const titleOf = (g) => { const y = yearGoal(g.goalId); return y ? y.title : g.title || ""; };
+const doneTag = (p) => p.status === "done" ? dateTag(p.completedAt || p.lastUpdated) : "";
+const under = (g, tag) => PROJ.filter((p) => !p.archived && p.goalId && p.goalId === keyOf(g) && (!p.goalFrom || p.goalFrom <= tag))
+  .sort((a, b) => (a.status === "done") - (b.status === "done") || String(a.targetDate || "9").localeCompare(String(b.targetDate || "9")) || String(a.createdAt).localeCompare(String(b.createdAt)));
+const stepsOf = (p) => (p.steps || []).filter((s) => !s.del).sort((a, b) => (a.order || 0) - (b.order || 0));
+const findP = (id) => PROJ.find((p) => p.id === id);
+const date = (attr, value, text, title, none) => '<label class="q-date' + (none ? " none" : "") + '" title="' + title + '">' + text + '<input type="date" ' + attr + ' value="' + esc(value) + '" aria-label="' + title + '"></label>';
+
+function stepHtml(s) {
+  return '<li class="q-step' + (s.done ? " done" : s.due && s.due < todayYmd() ? " late" : "") + '" data-s="' + esc(s.id) + '"><button type="button" class="t" title="Done" aria-label="Done: ' + esc(s.title) + '">' + icon("check") + "</button>" +
+    '<button type="button" class="w">' + esc(s.title) + "</button>" + date("data-due", s.due, s.due ? dStep(s.due) : icon("calendar"), "Pick a day", !s.due) +
+    '<button type="button" class="q-ib hov" data-del title="Delete" aria-label="Delete: ' + esc(s.title) + '">' + icon("close") + "</button></li>";
+}
+function projHtml(p, open, eye) {
+  const all = stepsOf(p), dn = all.filter((s) => s.done).length, won = p.status === "done", shown = all.length > 8 && !eye ? all.filter((s) => !s.done) : all;
+  return '<div class="q-proj' + (open ? " open" : "") + (won ? " won" : "") + '" data-p="' + esc(p.id) + '"><div class="q-ph"><button type="button" data-fold aria-expanded="' + open + '">' + esc(p.name) + "</button>" +
+    (won ? '<span class="q-date">Completed</span>' : date("data-target", p.targetDate, p.targetDate ? dLong(p.targetDate) : icon("calendar"), "Change the deadline", !p.targetDate)) + "</div>" +
+    '<div class="q-bar"><i style="width:' + (all.length ? dn / all.length * 100 : 0) + '%"></i></div>' +
+    (all.length && dn === all.length && !won ? '<button type="button" class="q-win">' + icon("star") + "Complete this project</button>" : "") +
+    (open ? '<ul class="q-steps">' + shown.map(stepHtml).join("") + "</ul>" + (adding === "s" + p.id ? '<input class="q-in" data-news maxlength="240" aria-label="New step">' : '<button type="button" class="q-add" data-adds>' + icon("plus") + "Add a step</button>") : "") +
+    '<button type="button" class="q-ib hov" data-off-goal title="Take off this goal" aria-label="Take off this goal: ' + esc(p.name) + '">' + icon("close") + "</button></div>";
+}
+function goalHtml(g, i) {
+  const tag = T(), key = keyOf(g), all = under(g, tag), past = all.filter((p) => doneTag(p) && doneTag(p) < tag), eye = !!EYE[key];
+  const show = all.filter((p) => eye || !past.includes(p)), first = show.find((p) => p.status !== "done");
+  const long = all.some((p) => stepsOf(p).length > 8 && stepsOf(p).some((s) => s.done)), isOpen = (p) => OPEN[p.id] === undefined ? p === first : OPEN[p.id];
+  return '<section class="q-box q-goal' + (g.kind === "personal" ? " personal" : "") + '" data-i="' + i + '"><div class="q-top"><span class="q-num">' + (i + 1) + "</span>" +
+    date("data-by", g.deadline || Y + "-12-31", "By " + dLong(g.deadline || Y + "-12-31") + " " + (g.deadline || "" + Y).slice(0, 4), "Change the deadline") + '<span class="q-act">' +
+    (past.length || long ? '<button type="button" class="q-ib eye" aria-pressed="' + eye + '" title="' + (eye ? "Hide" : "Show") + ' completed" aria-label="' + (eye ? "Hide" : "Show") + ' completed"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>' : "") +
+    '<button type="button" class="q-ib" data-off title="Take off this quarter" aria-label="Take off this quarter: ' + esc(titleOf(g)) + '">' + icon("close") + '</button></span></div><div class="q-name">' + esc(titleOf(g)) + "</div>" +
+    show.map((p) => projHtml(p, isOpen(p), eye)).join("") +
+    (adding === "p" + key ? '<input class="q-in" data-newp maxlength="160" aria-label="New project" placeholder="New project"><div class="q-have">' + PROJ.filter((p) => !p.archived && p.status !== "done" && !p.goalId).map((p) => '<button type="button" data-have="' + esc(p.id) + '">' + esc(p.name) + "</button>").join("") + "</div>"
+      : '<button type="button" class="q-add" data-addp>' + icon("plus") + "Add a project</button>") + "</section>";
+}
+
+/* ---------- issues, opportunities, summary ---------- */
+const rowOpen = (x) => x.disposition ? x.disposition === "Open" : x.solved !== "Yes";
+const setRow = (x, open) => { x.disposition = open ? "Open" : "Done"; };
+const newRow = (title) => ({ id: newId("i"), title: title.slice(0, 240), disposition: "Open" });
+function listHtml(tag, k, name, add, mode) {   // mode: "" the review, "wiz" the popup, "from" carried into the next quarter
+  const rows = REC[tag][k].map((x, i) => [x, i]).filter(([x]) => String(x.title || "").trim());
+  return '<section class="q-box" data-list="' + k + '" data-tag="' + tag + '" data-mode="' + mode + '"><h3>' + name + '</h3><ul class="q-steps">' + rows.map(([x, i]) => { const on = rowOpen(x);
+    return '<li class="q-step' + (on ? "" : " done") + '" data-r="' + i + '">' + (mode === "wiz" ? "" : '<button type="button" class="t" title="Done" aria-label="Done: ' + esc(x.title) + '">' + icon("check") + "</button>") +
+      '<button type="button" class="w">' + esc(x.title) + "</button>" + (mode === "from" ? (on ? '<button type="button" class="q-mk">Make it a project</button>' : "")
+        : '<button type="button" class="q-ib' + (mode === "wiz" ? "" : " hov") + '" data-del title="Delete" aria-label="Delete: ' + esc(x.title) + '">' + icon("close") + "</button>") + "</li>"; }).join("") + "</ul>" +
+    (mode === "from" ? "" : adding === mode + k ? '<input class="q-in" data-newr maxlength="240" aria-label="' + add + '">' : '<button type="button" class="q-add" data-addr>' + icon("plus") + add + "</button>") + "</section>";
+}
+const sumHtml = (tag) => '<section class="q-box q-sum"><h3>Summary</h3>' + NOTES.map(([k, n]) => "<label>" + n + '<textarea data-note="' + k + '" data-tag="' + tag + '" rows="1" maxlength="2000">' + esc(REC[tag].reviewNotes[k]) + "</textarea></label>").join("") + "</section>";
+
+/* ---------- drawing ---------- */
+function stateOf(tag) { const n = nowTag(); return !isOpenQ(tag) ? "locked" : tag < n ? "completed" : tag === n ? "current" : "planning"; }
+const STATE = { locked: "Locked", completed: "Completed", current: "Live now", planning: "Planning" };
+function draw() {
+  const tag = T();
+  el("yrTitle").textContent = table ? Y : "Q" + (Q + 1) + " " + Y;
+  BSYear.draw(el("yearSwitch"), goYear, Y);
+  el("qView").innerHTML = icon(table ? "kanban" : "grid") + (table ? "Cards" : "Table");
+  el("qChips").hidden = table || !ready;
+  drawLinks();
+  if (!ready) { el("qBody").innerHTML = ""; return; }
+  if (table) { el("qBody").innerHTML = tableHtml(); el("qBody").querySelectorAll("[data-q]").forEach((b) => { b.onclick = () => { Q = +b.dataset.q; setView(false); }; }); return; }
+  el("qChips").innerHTML = [0, 1, 2, 3].map((i) => { const t = tagOf(Y, i), s = stateOf(t), d = figures(t);
+    return '<button type="button" class="q-chip ' + s + '" aria-pressed="' + (i === Q) + '" data-q="' + i + '"><i>' + (s === "locked" ? icon("lock") : "") + STATE[s] + "</i><b>Q" + (i + 1) + "</b><span>" +
+      (d && s !== "locked" ? gbp(d.banked) + (isNum(d.totalMembers) ? ", " + d.totalMembers + " members" : "") : "&nbsp;") + "</span></button>"; }).join("");
+  el("qChips").querySelectorAll("[data-q]").forEach((b) => { b.onclick = () => { saveAll(); Q = +b.dataset.q; adding = ""; pasting = ""; EYE = {}; draw(); }; });
+  const body = el("qBody");
+  if (!isOpenQ(tag)) {
+    const can = isOpenQ(prevOf(tag));
+    body.innerHTML = '<div class="q-lock">' + icon("lock") + (can ? '<button type="button" class="q-b p" id="qStart">' + (REC[tag].startStep ? "Carry on with" : "Start planning") + " Q" + (Q + 1) + "</button>" : "") + "</div>";
+    if (can) el("qStart").onclick = startQuarter;
+    return;
+  }
+  const goals = REC[tag].goals, prev = prevOf(tag), carried = LISTS.flatMap(([k]) => REC[prev][k]).filter((x) => String(x.title || "").trim());
+  const ahead = stateOf(tag) === "planning", from = ahead ? carried.length : carried.some(rowOpen);
+  body.innerHTML = '<h2 class="q-sec">Goals</h2><div class="q-three" id="qGoals">' + goals.map(goalHtml).join("") + (goals.length < 3 ? '<button type="button" class="q-pick" id="qPick">' + icon("plus") + "Pick a goal</button>" : "") + "</div>" +
+    (from ? '<h2 class="q-sec">From ' + short(prev) + '</h2><div class="q-two">' + LISTS.map(([k, n]) => listHtml(prev, k, n, "", "from")).join("") + "</div>" : "") +
+    (ahead ? "" : '<h2 class="q-sec">Numbers</h2>' + numbersHtml(tag) + '<h2 class="q-sec">Review</h2><div class="q-three">' + LISTS.map(([k, n, a]) => listHtml(tag, k, n, a, "")).join("") + sumHtml(tag) + "</div>");
+  if (el("qPick")) el("qPick").onclick = pickGoal;
+  body.querySelectorAll(".q-goal").forEach((c) => wireGoal(c, goals[+c.dataset.i]));
+  wireReview(body, draw);
+  fitNames();
+}
+// every goal on one line: the longest sets the size for all three, down to the smallest that reads well
+function fitNames() {
+  const n = [...document.querySelectorAll(".q-name")]; if (!n.length || !n[0].clientWidth) return;
+  n.forEach((x) => { x.style.fontSize = "14.5px"; x.style.whiteSpace = "nowrap"; });
+  const z = Math.min(14.5, ...n.map((x) => 14.5 * x.clientWidth / x.scrollWidth * .995).filter((v) => v >= 12.4));
+  n.forEach((x) => { x.style.fontSize = z + "px"; if (x.scrollWidth > x.clientWidth) x.style.whiteSpace = ""; });
+}
+window.addEventListener("resize", fitNames);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
+
+// a box to type one new thing in. Enter adds it and stays ready for the next; an empty Enter closes it.
+function wireNew(inp, add, redraw) {
+  if (!inp) return;
+  inp.focus(); let over = false;
+  inp.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); over = true; const t = inp.value.trim(); if (t) add(t); else adding = ""; redraw(); }
+    if (e.key === "Escape") { e.stopPropagation(); over = true; adding = ""; redraw(); }
+  };
+  inp.onblur = () => { if (over) return; over = true; const t = inp.value.trim(), was = adding; if (t) add(t); setTimeout(() => { const at = document.activeElement; if (adding === was && !(at && at.matches(".q-in"))) { adding = ""; redraw(); } }, 180); };   // after the click that took the focus has landed
+}
+function editText(btn, value, done) {
+  const inp = document.createElement("input"); inp.className = "q-in"; inp.maxLength = 240; inp.value = value; btn.replaceWith(inp); inp.focus();
+  let over = false; const end = (keep) => { if (over) return; over = true; const t = inp.value.trim(); done(keep && t && t !== value ? t : ""); };
+  inp.onkeydown = (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") { e.stopPropagation(); end(false); } };
+  inp.onblur = () => setTimeout(() => end(true), 120);
+}
+function wireDate(inp, fn) { if (!inp) return; inp.onclick = () => { try { inp.showPicker(); } catch (e) {} }; inp.onchange = () => { fn(inp.value); draw(); }; }
+
+function wireGoal(card, g) {
+  const tag = T(), key = keyOf(g);
+  const newP = (name) => {
+    const n = new Date().toISOString(), p = { id: newId("p_"), name, summary: "", status: "active", accent: g.kind === "personal" ? "blue" : "orange", startDate: "", targetDate: endOf(tag),
+      columns: [{ id: "todo", name: "To do" }, { id: "doing", name: "Doing" }, { id: "waiting", name: "Waiting on" }, { id: "done", name: "Done", done: true }], steps: [], canvas: [], archived: false, completedAt: "",
+      goalId: key, goalYear: Y, goalFrom: tag, createdAt: n, lastUpdated: n };
+    PROJ.push(p); pSend({ project: p }); OPEN[p.id] = true; return p;
+  };
+  wireDate(card.querySelector("[data-by]"), (v) => { if (v) { g.deadline = v; save(tag, "goals"); } });
+  card.querySelector("[data-off]").onclick = () => {
+    const list = REC[tag].goals, i = list.indexOf(g); if (i < 0) return;
+    list.splice(i, 1); save(tag, "goals"); draw();
+    toast("Taken off this quarter. Its projects are still open", "Undo", () => { REC[tag].goals.splice(i, 0, g); save(tag, "goals"); draw(); });
+  };
+  const eye = card.querySelector(".eye"); if (eye) eye.onclick = () => { EYE[key] = !EYE[key]; draw(); };
+  const ap = card.querySelector("[data-addp]"); if (ap) ap.onclick = () => { adding = "p" + key; draw(); };
+  wireNew(card.querySelector("[data-newp]"), (t) => { const p = newP(t); adding = "s" + p.id; }, draw);
+  card.querySelectorAll("[data-have]").forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { const p = findP(b.dataset.have); adding = ""; if (p) { setGoal(p, { id: key, year: Y, from: tag }); OPEN[p.id] = true; } draw(); }; });
+  card.querySelectorAll(".q-proj").forEach((box) => wireProject(box, findP(box.dataset.p)));
+}
+function setGoal(p, goal) { p.goalId = goal ? goal.id : ""; p.goalYear = goal ? goal.year : 0; p.goalFrom = goal ? goal.from : ""; pSend({ projectLink: { projectId: p.id, goal } }); }
+function wireProject(box, p) {
+  if (!p) return;
+  const link = (o) => pSend({ stepLink: Object.assign({ projectId: p.id }, o) });
+  box.querySelector("[data-fold]").onclick = () => { OPEN[p.id] = !box.classList.contains("open"); draw(); };
+  wireDate(box.querySelector("[data-target]"), (v) => { p.targetDate = v; pSend({ projectLink: { projectId: p.id, targetDate: v } }); });
+  box.querySelector("[data-off-goal]").onclick = () => {
+    const was = { id: p.goalId, year: p.goalYear, from: p.goalFrom };
+    setGoal(p, null); draw(); toast("Taken off this goal. It’s still on Projects", "Undo", () => { setGoal(p, was); draw(); });
+  };
+  const win = box.querySelector(".q-win"); if (win) win.onclick = () => {
+    const set = (on) => { p.status = on ? "done" : "active"; p.completedAt = on ? new Date().toISOString() : ""; pSend({ projectLink: { projectId: p.id, done: on } }); };
+    set(true); OPEN[p.id] = false; draw();
+    const card = document.querySelector('[data-p="' + p.id + '"]'); if (card) confetti(card);
+    toast("“" + p.name + "” completed", "Undo", () => { set(false); draw(); });
+  };
+  const as = box.querySelector("[data-adds]"); if (as) as.onclick = () => { adding = "s" + p.id; draw(); };
+  wireNew(box.querySelector("[data-news]"), (t) => {
+    const s = { id: newId("s_"), title: t, due: "", done: false, del: false, order: 1 + Math.max(0, ...(p.steps || []).map((x) => x.order || 0)) };
+    p.steps = (p.steps || []).concat(s); pSend({ addStep: { projectId: p.id, title: t, id: s.id } });
+  }, draw);
+  box.querySelectorAll("[data-s]").forEach((row) => {
+    const s = p.steps.find((x) => x.id === row.dataset.s); if (!s) return;
+    row.querySelector(".t").onclick = () => { s.done = !s.done; link({ stepId: s.id, done: s.done }); draw(); };
+    row.querySelector(".w").onclick = (e) => editText(e.currentTarget, s.title, (t) => { if (t) { s.title = t; link({ stepId: s.id, title: t }); } draw(); });
+    wireDate(row.querySelector("[data-due]"), (v) => { s.due = v; link({ stepId: s.id, due: v }); });
+    row.querySelector("[data-del]").onclick = () => { s.del = true; link({ stepId: s.id, del: true }); draw(); toast("Step deleted", "Undo", () => { s.del = false; link({ stepId: s.id, del: false }); draw(); }); };
+  });
+}
+function wireReview(host, redraw) {
+  host.querySelectorAll("[data-note]").forEach((t) => {
+    const fit = () => { t.style.height = "26px"; t.style.height = Math.max(26, t.scrollHeight + 1) + "px"; };
+    t.oninput = () => { REC[t.dataset.tag].reviewNotes[t.dataset.note] = t.value; saveSoon(t.dataset.tag, "reviewNotes"); fit(); }; fit();
+  });
+  host.querySelectorAll("[data-list]").forEach((box) => {
+    const k = box.dataset.list, tag = box.dataset.tag, mode = box.dataset.mode, list = () => REC[tag][k], put = () => save(tag, k);
+    const ar = box.querySelector("[data-addr]"); if (ar) ar.onclick = () => { adding = mode + k; redraw(); };
+    wireNew(box.querySelector("[data-newr]"), (t) => { list().push(newRow(t)); put(); }, redraw);
+    box.querySelectorAll("[data-r]").forEach((row) => {
+      const x = list()[+row.dataset.r], tick = row.querySelector(".t"), del = row.querySelector("[data-del]"), mk = row.querySelector(".q-mk");
+      if (tick) tick.onclick = () => { setRow(x, !rowOpen(x)); put(); redraw(); };
+      row.querySelector(".w").onclick = (e) => editText(e.currentTarget, x.title, (t) => { if (t) { x.title = t; put(); } redraw(); });
+      if (del) del.onclick = () => { const i = list().indexOf(x); list().splice(i, 1); put(); redraw(); toast("Deleted", "Undo", () => { list().splice(i, 0, x); put(); redraw(); }); };
+      if (mk) mk.onclick = () => makeProject(x, tag, k);
+    });
+  });
+}
+
+/* ---------- popups ---------- */
+function popup(cls, label, html) {
+  const b = document.createElement("div"), from = document.activeElement; b.className = "q-back";
+  b.innerHTML = '<div class="q-pop ' + cls + '" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' + html + "</div>";
+  document.body.appendChild(b);
+  const key = (e) => { if (e.key === "Escape") b.shut(); };
+  b.shut = () => { if (!b.isConnected) return; b.remove(); document.removeEventListener("keydown", key); if (from && from.isConnected) from.focus(); if (b.onshut) b.onshut(); };
+  document.addEventListener("keydown", key);
+  return b;
+}
+const popHead = (t) => '<div class="w-top"><h2>' + t + '</h2><button type="button" class="q-ib" data-shut aria-label="Close">' + icon("close") + "</button></div>";
+function pickGoal() {
+  const tag = T(), have = REC[tag].goals.map(keyOf), any = ["business", "personal"].some((k) => (YG[k] || []).some((g) => !g.done));
+  const b = popup("", "Pick a goal", popHead("Pick a goal for Q" + (Q + 1)) + '<div class="w-main">' + (any ? '<div class="q-two">' + [["business", "Business"], ["personal", "Personal"]].map(([k, n]) => "<div><h3>" + n + "</h3>" +
+    (YG[k] || []).filter((g) => !g.done).map((g, i) => '<button type="button" class="q-opt ' + k + '" data-k="' + k + '" data-id="' + esc(g.id) + '"' + (have.includes(g.id) ? " disabled" : "") + "><b>" + (i + 1) + "</b><span>" + esc(g.title) + "</span></button>").join("") + "</div>").join("") + "</div>"
+    : '<div class="w-ask"><a class="q-b p" href="/yearly.html">Add your ' + Y + " goals</a></div>") + "</div>");
+  b.onclick = (e) => {
+    if (e.target === b || e.target.closest("[data-shut]")) return b.shut();
+    const o = e.target.closest("[data-id]"); if (!o || REC[tag].goals.length >= 3) return;
+    const id = o.dataset.id, last = [3, 2, 1, 0].flatMap((i) => REC[tagOf(Y, i)].goals).find((g) => keyOf(g) === id);
+    const g = { id, goalId: id, kind: o.dataset.k, title: yearGoal(id).title, owner: "", status: "", deadline: (last && last.deadline) || Y + "-12-31" };
+    REC[tag].goals.push(g); save(tag, "goals");
+    if (!under(g, tag).some((p) => p.status !== "done")) adding = "p" + id;
+    b.shut(); draw();
+  };
+}
+function makeProject(x, tag, k) {
+  const here = T(), goals = REC[here].goals;
+  if (!goals.length) return toast("Pick a goal first", "Pick a goal", pickGoal);
+  const put = (g) => {
+    const n = new Date().toISOString(), p = { id: newId("p_"), name: x.title.slice(0, 160), summary: "", status: "active", accent: g.kind === "personal" ? "blue" : "orange", startDate: "", targetDate: endOf(here),
+      columns: [{ id: "todo", name: "To do" }, { id: "doing", name: "Doing" }, { id: "waiting", name: "Waiting on" }, { id: "done", name: "Done", done: true }], steps: [], canvas: [], archived: false, completedAt: "",
+      goalId: keyOf(g), goalYear: Y, goalFrom: here, createdAt: n, lastUpdated: n };
+    PROJ.push(p); pSend({ project: p }); setRow(x, false); save(tag, k); OPEN[p.id] = true; draw();
+    toast("Added as a project", "Undo", () => { p.archived = true; setGoal(p, null); pSend({ projectLink: { projectId: p.id, archived: true } }); setRow(x, true); save(tag, k); draw(); });
+  };
+  if (goals.length === 1) return put(goals[0]);
+  const b = popup("slim", "Which goal is it for?", popHead("Which goal is it for?") + '<div class="w-main">' + goals.map((g, i) => '<button type="button" class="q-opt ' + (g.kind === "personal" ? "personal" : "") + '" data-g="' + i + '"><b>' + (i + 1) + "</b><span>" + esc(titleOf(g)) + "</span></button>").join("") + "</div>");
+  b.onclick = (e) => { if (e.target === b || e.target.closest("[data-shut]")) return b.shut(); const o = e.target.closest("[data-g]"); if (o) { b.shut(); put(goals[+o.dataset.g]); } };
+}
+
+/* ---------- opening a quarter: last quarter's numbers, Thinking Time, last quarter's review ---------- */
+// charged and banked are made up of several boxes on Monthly, so those two open the month itself
+const TYPED = ["leads", "trialSales", "signups", "cancellations", "recurring", "paused"];
+async function saveMonth(ym, f, v) {
+  const was = (MONTHREC[ym] || {})[f]; MONTHREC[ym] = Object.assign({ ym }, MONTHREC[ym], { [f]: v });
+  try { const r = await fetch(STORE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month: { ym, [f]: v } }), keepalive: true }); const j = r.ok ? await r.json() : null; if (!j || !j.ok) throw new Error("save"); return true; }
+  catch (e) { MONTHREC[ym][f] = was; toast("Not saved", "Try again", () => saveMonth(ym, f, v).then(() => wizard && wizard.show())); return false; }
+}
+// Claude's reply, sorted into the boxes by its headings
+function takeReply(text, tag) {
+  const H = [[/^issues?$/i, "issues"], [/^opportunit(y|ies)$/i, "opportunities"], [/^what went well$/i, "wentWell"], [/^what didn.?t( go well)?$/i, "slipped"], [/^what we.?ll do differently$/i, "needsAttention"]];
+  let at = "", n = 0; const notes = {}, r = REC[tag], used = new Set();
+  text.split(/\n/).forEach((line) => {
+    const c = line.replace(/\*\*|__/g, "").replace(/^\s*(#+|>|[-*•–]|\d+[.)])\s*/, "").trim(); if (!c) return;
+    const h = H.find((x) => x[0].test(c.replace(/:$/, "").trim())); if (h) { at = h[1]; return; }
+    if (!at) return;
+    n++;
+    if (at === "issues" || at === "opportunities") { if (!r[at].some((x) => String(x.title || "").toLowerCase() === c.toLowerCase())) { r[at].push(newRow(c)); used.add(at); } }
+    else notes[at] = (notes[at] ? notes[at] + " " : "") + c;
+  });
+  Object.keys(notes).forEach((k) => { r.reviewNotes[k] = notes[k].slice(0, 2000); used.add("reviewNotes"); });
+  used.forEach((k) => save(tag, k));
+  return n;
+}
+function startQuarter() {
+  const tag = T(), prev = prevOf(tag), Qn = short(tag), Qp = short(prev), yms = ymsOf(prev);
+  const b = popup("wide", "Start " + Qn, "");
+  const go = (n) => { REC[tag].startStep = n; adding = ""; save(tag, "startStep"); show(); };
+  if (!REC[tag].startStep) REC[tag].startStep = 1;
+  const cell = (k, ym) => {
+    const v = man(ym, k), text = v === null ? "" : k === "charged" || k === "banked" ? gbp(v) : v.toLocaleString("en-GB");
+    if (k === "charged" || k === "banked") return '<a href="/monthly.html?ym=' + ym + '#kpi" target="_blank" rel="noopener" title="Open ' + MONTHS[+ym.slice(5) - 1] + '">' + (text || "Add") + "</a>";
+    return TYPED.includes(k) ? '<input inputmode="numeric" data-k="' + k + '" data-ym="' + ym + '" value="' + text + '" aria-label="' + KPI[k][1] + ", " + MONTHS[+ym.slice(5) - 1] + '">' : "";
+  };
+  function show() {
+    if (!b.isConnected) return;
+    const n = REC[tag].startStep, d = figures(prev), link = linksOf(tag).thinking; let m, f;
+    if (n === 1) {
+      m = "<h2>Are these " + Qp + ' numbers right?</h2><table class="w-t"><tr><th></th>' + yms.map((ym) => "<th>" + MONTHS[+ym.slice(5) - 1] + "</th>").join("") + "<th>" + Qp + "</th></tr>" +
+        KPIS.map(([k, name]) => "<tr><td>" + name + "</td>" + yms.map((ym) => "<td>" + cell(k, ym) + "</td>").join("") + '<td data-sum="' + k + '">' + fmt(d, k) + "</td></tr>").join("") + "</table>";
+      f = '<button type="button" class="q-b p" data-n="2">' + icon("check") + "Yes, they’re right</button>";
+    } else if (n === 2) {
+      m = '<div class="w-ask"><h2>Have you done your ' + Qn + " Thinking Time?</h2>" + (link ? '<a class="q-b" href="' + esc(link) + '"' + (/^https/i.test(link) ? ' target="_blank" rel="noopener"' : "") + ">" + icon("note") + "Open " + Qn + " Thinking Time</a>" : "") + "</div>";
+      f = '<button type="button" class="q-b bk" data-n="1">Back</button><button type="button" class="q-b" data-shut>Not yet</button><button type="button" class="q-b p" data-n="3">' + icon("check") + "Yes, it’s done</button>";
+    } else {
+      m = "<h2>Review " + Qp + '</h2><div class="w-get"><button type="button" class="q-b" id="wCopy">' + icon("note") + 'Copy request for Claude</button><textarea id="wPaste" aria-label="Paste Claude’s reply here" placeholder="Paste Claude’s reply here"></textarea></div><div class="q-three">' +
+        LISTS.map(([k, name, a]) => listHtml(prev, k, name, a, "wiz")).join("") + sumHtml(prev) + "</div>";
+      f = '<button type="button" class="q-b bk" data-n="2">Back</button><button type="button" class="q-b p" id="wDone">' + icon("check") + "Done, plan " + Qn + "</button>";
+    }
+    b.firstChild.innerHTML = '<div class="w-top"><ol>' + [Qp + " numbers", "Thinking Time", Qp + " review"].map((x, i) => '<li class="' + (i + 1 < n ? "ok" : i + 1 === n ? "on" : "") + '"><b>' + (i + 1 < n ? icon("check") : i + 1) + "</b>" + x + "</li>").join("") +
+      '</ol><button type="button" class="q-ib" data-shut aria-label="Close">' + icon("close") + '</button></div><div class="w-main">' + m + '</div><div class="w-foot">' + f + "</div>";
+    b.querySelectorAll("[data-n]").forEach((x) => { x.onclick = () => go(+x.dataset.n); });
+    b.querySelectorAll("[data-shut]").forEach((x) => { x.onclick = b.shut; });
+    b.querySelectorAll("[data-k]").forEach((i) => {
+      const text = () => { const v = man(i.dataset.ym, i.dataset.k); return v === null ? "" : v.toLocaleString("en-GB"); };
+      i.onfocus = () => i.select(); i.onkeydown = (e) => { if (e.key === "Enter") i.blur(); };
+      i.onchange = async () => {
+        const t = i.value.replace(/[,\s]/g, ""); if (t && !/^\d+$/.test(t)) { i.value = text(); return; }
+        const did = saveMonth(i.dataset.ym, i.dataset.k, t ? Number(t) : null), sums = () => { i.value = text(); const s = figures(prev); b.querySelectorAll("[data-sum]").forEach((c) => { c.textContent = fmt(s, c.dataset.sum); }); };
+        sums(); if (!(await did)) sums();
+      };
+    });
+    wireReview(b, show);
+    if (el("wCopy")) el("wCopy").onclick = () => {
+      const t = "Read my " + Qn + " Thinking Time" + (link ? ": " + link : "") + "\nUse my answers and what we’ve talked about to write my " + Qp + " review. Only use what I’ve said. One short line each, no more than 5 issues and 5 opportunities, in exactly this layout:\n\nIssues\n- \n\nOpportunities\n- \n\nWhat went well\n\nWhat didn’t\n\nWhat we’ll do differently";
+      Promise.resolve().then(() => navigator.clipboard.writeText(t)).then(() => toast("Copied. Paste it to Claude"), () => toast("Couldn’t copy"));
+    };
+    if (el("wPaste")) el("wPaste").oninput = (e) => {
+      const was = JSON.stringify(patchOf(prev, ["issues", "opportunities", "reviewNotes"])), n2 = takeReply(e.target.value, prev);
+      if (n2) { show(); toast("Filled in", "Undo", () => { Object.assign(REC[prev], JSON.parse(was)); ["issues", "opportunities", "reviewNotes"].forEach((k) => save(prev, k)); show(); }); }
+      else if (e.target.value.trim().length > 20) toast("That isn’t in the right layout. Copy the request again");
+    };
+    if (el("wDone")) el("wDone").onclick = async () => {
+      el("wDone").disabled = true;
+      await saveAll(); if (DIRTY[prev] && DIRTY[prev].size) { show(); return; }   // the review is safe before the quarter opens
+      REC[tag].opened = new Date().toISOString(); save(tag, "opened"); b.shut(); window.scrollTo(0, 0);
+    };
+  }
+  wizard = { show, async back() {   // back from Monthly: read the months again
+    if (REC[tag].startStep !== 1 || /INPUT/.test((document.activeElement || {}).tagName || "")) return;
+    try { takeMonths((await getJson(STORE + "?monthly=1", (j) => Array.isArray(j.months))).months); show(); } catch (e) {}
+  } };
+  b.onshut = () => { wizard = null; adding = ""; if (REC[tag].startStep) save(tag, "startStep"); draw(); };
+  show();
+}
+
+/* ---------- the table: a year on one screen ---------- */
+function tableHtml() {
+  const tags = [0, 1, 2, 3].map((i) => tagOf(Y, i)), figs = tags.map(figures);
+  const row = (name, fn, cls) => "<tr><th scope=\"row\">" + name + "</th>" + tags.map((t, i) => "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + fn(t, i) + "</td>").join("") + "</tr>";
+  const band = (name) => '<tr class="band"><th colspan="5" scope="colgroup">' + name + "</th></tr>";
+  const lines = (t, k) => "<ol>" + REC[t][k].filter((x) => String(x.title || "").trim()).map((x) => "<li" + (rowOpen(x) ? "" : ' class="off"') + ">" + esc(x.title) + "</li>").join("") + "</ol>";
+  return '<div class="q-sheet"><table class="q-t"><thead><tr><th></th>' + tags.map((t, i) => '<th scope="col"><button type="button" data-q="' + i + '">Q' + (i + 1) + "</button>" + (isOpenQ(t) ? "" : icon("lock")) + "<span>1 " + MONTHS[i * 3] + " to " + dLong(endOf(t)) + "</span></th>").join("") + "</tr></thead><tbody>" +
+    band("Goals") + row("Goals and projects", (t) => "<ol>" + REC[t].goals.filter((g) => titleOf(g)).map((g, i) => '<li class="gl ' + (g.kind === "personal" ? "personal" : "") + '"><b>' + (i + 1) + "</b><span>" + esc(titleOf(g)) + "</span><span>" + esc(g.owner || "") + "</span></li>" +
+      under(g, t).filter((p) => !doneTag(p) || doneTag(p) >= t).map((p) => { const won = p.status === "done"; return '<li class="pl' + (won ? " won" : "") + '"><span>' + esc(p.name) + "</span><span>" + (won ? "Completed" : p.targetDate ? dLong(p.targetDate) : "") + "</span></li>"; }).join("")).join("") + "</ol>") +
+    band("Numbers") + KPIS.filter(([k]) => k !== "paused").map(([k, n]) => row(n, (t, i) => figs[i] ? fmt(figs[i], k) : "", "v")).join("") +
+    band("Review") + NOTES.map(([k, n]) => row(n, (t) => esc(REC[t].reviewNotes[k]))).join("") + LISTS.map(([k, n]) => row(n, (t) => lines(t, k))).join("") + "</tbody></table></div>";
+}
+function setView(on) {
+  saveAll(); table = on; adding = ""; pasting = "";
+  try { localStorage.setItem("bodysculpt:quarterView", on ? "table" : "cards"); } catch (e) {}
+  if (!on && Y < FIRST_YEAR) { location.href = "/quarterly.html?q=" + T(); return; }
+  draw();
+}
+
+/* ---------- Thinking Time and the chat ---------- */
+const KINDS = [["thinking", "Thinking Time", "note"], ["chat", "Chat", "chat"]];
+const linksOf = (tag) => Object.assign({ thinking: THINKING[tag] ? "https://claude.ai/artifact/" + THINKING[tag] : "", chat: "" }, REC[tag] && REC[tag].links);
+// a chat in the Claude app is copied as a bare id, and the app opens it from this address
+function address(t) {
+  t = t.trim();
+  if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t)) return "claude://resume?session=" + t.toLowerCase();
+  if (/^(www\.)?claude\.ai\//i.test(t)) t = "https://" + t;
+  return t.length <= 600 && /^(https|claude):\/\/[^\s"'<>]+$/i.test(t) ? t : "";
+}
+function drawLinks() {
+  const box = el("qLinks"), tag = T(); box.hidden = !ready || table || !isOpenQ(tag);
+  if (box.hidden) { box.innerHTML = ""; return; }
+  const links = linksOf(tag), set = (k, v) => { REC[tag].links = Object.assign(linksOf(tag), { [k]: v }); save(tag, "links"); drawLinks(); };
+  box.innerHTML = KINDS.map(([k, name, ic]) => pasting === k ? '<input type="text" data-link="' + k + '" placeholder="Paste the ' + name + ' link" aria-label="' + name + ' link">'
+    : address(links[k] || "") ? '<span class="yr-link"><a href="' + esc(links[k]) + '"' + (/^https/i.test(links[k]) ? ' target="_blank" rel="noopener"' : "") + ">" + icon(ic) + name + '</a><button type="button" data-unlink="' + k + '" title="Remove link" aria-label="Remove the ' + name + ' link">' + icon("close") + "</button></span>"
+    : '<button type="button" class="yr-addlink" data-addlink="' + k + '">' + icon("plus") + name + "</button>").join("");
+  box.querySelectorAll("[data-addlink]").forEach((b) => { b.onclick = () => { pasting = b.dataset.addlink; drawLinks(); }; });
+  box.querySelectorAll("[data-unlink]").forEach((b) => { b.onclick = () => { const k = b.dataset.unlink, was = links[k]; set(k, ""); toast("Link removed", "Undo", () => set(k, was)); }; });
+  const inp = box.querySelector("input"); if (!inp) return;
+  let over = false;
+  const end = (keep) => { if (over) return; const t = inp.value.trim(), to = keep ? address(t) : ""; if (keep && t && !to) { toast("That isn’t a link"); return; } over = true; const k = pasting; pasting = ""; setTimeout(() => { if (to) set(k, to); else drawLinks(); }, 0); };
+  inp.onkeydown = (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); };
+  inp.onblur = () => end(true); inp.focus();
+}
+function confetti(from) {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = from.getBoundingClientRect(), box = document.createElement("div"), cols = ["--green", "--orange", "--amber", "--blue", "--red", "--info"];
+  box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 340, c = document.createElement("i");
+    c.style.cssText = "left:" + (r.left + r.width / 2) + "px;top:" + (r.top + r.height / 2) + "px;background:var(" + cols[i % cols.length] + ");--dx:" + Math.round(Math.cos(a) * d) + "px;--dy:" + Math.round(Math.sin(a) * d + 100) + "px;--rot:" + Math.round(Math.random() * 900 - 450) + "deg;";
+    box.appendChild(c);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2100);
+}
+
+/* ---------- where it opens ---------- */
+function goYear(y) {
+  saveAll();
+  if (y < FIRST_YEAR && !table) { location.href = "/quarterly.html?q=" + tagOf(y, 3); return; }
+  Y = y; Q = landing(y); adding = ""; pasting = ""; EYE = {}; load();
+}
+const landing = (y) => { const n = nowTag(), c = Number(n.slice(0, 4)); return y > c ? 0 : y < c ? 3 : Number(n[6]) - 1; };
+el("qView").onclick = () => setView(!table);
+(function () {
+  const m = /[?&]q=(\d{4})-Q([1-4])(?:&|$)/.exec(location.search || "");
+  Y = m ? Number(m[1]) : BSYear.get(); Q = m ? Number(m[2]) - 1 : landing(Y);
+  if (m) BSYear.look(Y);
+  if (Y < FIRST_YEAR && !table) { location.replace("/quarterly.html?q=" + T()); return; }
+  load();
+})();
+</script>
+</body>
+</html>

@@ -231,9 +231,30 @@ export function cleanProject(raw) {
     // v370: the day it was completed, for the stamp. Empty on one finished before this, or by
     // something that doesn't say; the page then works it out from its last ticked step.
     completedAt: raw.status === "done" && isIso(raw.completedAt) ? raw.completedAt : "",
+    // v375: the yearly goal this project is for: the goal's id and year, and the quarter it was
+    // put under it. Set and cleared by quarter.html; the title is always read from the goal.
+    goalId: id(raw.goalId),
+    goalYear: id(raw.goalId) && Number.isInteger(raw.goalYear) && raw.goalYear > 2000 && raw.goalYear < 2100 ? raw.goalYear : 0,
+    goalFrom: id(raw.goalId) && /^\d{4}-Q[1-4]$/.test(raw.goalFrom || "") ? raw.goalFrom : "",
     createdAt: str(raw.createdAt, 30) || nowIso(),
     lastUpdated: nowIso(),
   };
+}
+
+/* v375: the Quarterly page's door to a project itself: its deadline, the goal it is for,
+   completed or not, and archived (the Undo on one made by mistake). It never sends the whole
+   project, so it cannot put an old copy back over a board. True if anything changed. */
+export function applyProjectLink(project, link) {
+  const was = JSON.stringify(project);
+  if ("targetDate" in link) project.targetDate = ymd(link.targetDate);
+  if ("goal" in link) {
+    const g = link.goal && typeof link.goal === "object" ? link.goal : {};
+    project.goalId = id(g.id); project.goalYear = g.year; project.goalFrom = g.from;
+  }
+  if (link.done === true && project.status !== "done") { project.status = "done"; project.completedAt = nowIso(); }
+  if (link.done === false && project.status === "done") { project.status = "active"; project.completedAt = ""; }
+  if (link.archived === true && !project.archived) { project.archived = true; project.archivedAt = nowIso(); }
+  return JSON.stringify(project) !== was;
 }
 
 /* =====================================================================

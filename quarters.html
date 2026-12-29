@@ -466,7 +466,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       <span class="sn-cap">Planning</span>
         <a href="/index.html" class="sn-link" title="Weekly"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-lbl">Weekly</span></a>
         <a href="/monthly.html" class="sn-link" title="Monthly"><svg class="ic"><use href="#ic-grid"/></svg><span class="sn-lbl">Monthly</span></a>
-        <a href="/quarterly.html" class="sn-link" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
+        <a href="/quarter.html" class="sn-link" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
         <a href="/yearly.html" class="sn-link" title="Yearly"><svg class="ic"><use href="#ic-flag"/></svg><span class="sn-lbl">Yearly</span></a>
         <span class="sn-div" role="separator"></span>
         <a href="/projects.html" class="sn-link" title="Projects"><svg class="ic"><use href="#ic-kanban"/></svg><span class="sn-lbl">Projects</span></a>
@@ -639,13 +639,20 @@ const QY_ROWS = [
   { group: "Money" },
   { key: "sales", label: "Sales", money: true, key2: true },
   { key: "costs", label: "Costs", money: true },
+  { key: "banked", label: "Banked revenue", money: true },
   { key: "leftOver", label: "Left over", money: true, key2: true },
   { key: "ownersPay", label: "Owner’s pay", money: true },
   { key: "taxPaid", label: "Paid to HMRC", money: true },
   { group: "Members" },
+  { key: "leads", label: "Leads" },
   { key: "trialSales", label: "Trials sold" },
+  { key: "leadToSale", label: "Lead to sale", pct: true },
   { key: "signups", label: "New members" },
+  { key: "conversion", label: "Conversion", pct: true },
   { key: "cancellations", label: "Members lost" },
+  { key: "retention", label: "Retention", pct: true },
+  { key: "netGain", label: "Net gain" },
+  { key: "recurring", label: "Recurring members at the end" },
   { key: "totalMembers", label: "Total members at the end", key2: true },
 ];
 
@@ -680,19 +687,26 @@ function qyPeriod(yms, months) {
     return any ? sum : null;
   };
   const sales = total(qySales), costs = total(qyCosts);
-  let totalMembers = null;
+  const leads = total((r) => r.leads), trialSales = total((r) => r.trialSales), signups = total((r) => r.signups), cancellations = total((r) => r.cancellations);
+  const opened = recs.find((r) => qyIsNum(r.recurring) && r.recurring > 0);
+  let totalMembers = null, recurring = null;
   for (let i = yms.length - 1; i >= 0; i--) {
     const r = months[yms[i]];
-    if (r && qyIsNum(r.recurring) && r.recurring > 0) { totalMembers = r.recurring + (qyIsNum(r.paused) ? r.paused : 0); break; }
+    if (r && qyIsNum(r.recurring) && r.recurring > 0) { recurring = r.recurring; totalMembers = r.recurring + (qyIsNum(r.paused) ? r.paused : 0); break; }
   }
   return {
     sales, costs,
     leftOver: (qyIsNum(sales) && qyIsNum(costs)) ? sales - costs : null,
     ownersPay: total((r) => r.ownersPay),
     taxPaid: total((r) => r.taxPaid),
-    trialSales: total((r) => r.trialSales),
-    signups: total((r) => r.signups),
-    cancellations: total((r) => r.cancellations),
+    trialSales,
+    signups, cancellations, leads, recurring,
+    banked: total((r) => r.banked),
+    leadToSale: leads > 0 && qyIsNum(trialSales) ? trialSales / leads : null,
+    conversion: trialSales > 0 && qyIsNum(signups) ? signups / trialSales : null,
+    // against the recurring members it opened with, for a quarter; over a whole year that is a different thing, so it stays blank
+    retention: yms.length === 3 && opened && qyIsNum(cancellations) ? 1 - cancellations / opened.recurring : null,
+    netGain: qyIsNum(signups) || qyIsNum(cancellations) ? (signups || 0) - (cancellations || 0) : null,
     totalMembers,
     monthsWithRecords: recs.length,
   };
@@ -715,8 +729,9 @@ function qyColumns(year, now) {
   });
 }
 
-function qyFmt(v, money) {
+function qyFmt(v, money, pct) {
   if (!qyIsNum(v)) return "—";
+  if (pct) return Math.round(v * 100) + "%";
   const r = Math.round(v);
   const s = Math.abs(r).toLocaleString("en-GB");
   return (r < 0 ? "−" : "") + (money ? "£" : "") + s;
@@ -748,7 +763,7 @@ function qyRender() {
     const cells = cols.map((c, i) => {
       const v = figs[i][row.key];
       const cls = [c.year ? "qy-yr" : "", qyIsNum(v) ? "" : "none", (qyIsNum(v) && Math.round(v) < 0) ? "neg" : ""].filter(Boolean).join(" ");
-      return `<td${cls ? ` class="${cls}"` : ""}>${qyFmt(v, row.money)}</td>`;
+      return `<td${cls ? ` class="${cls}"` : ""}>${qyFmt(v, row.money, row.pct)}</td>`;
     }).join("");
     return `<tr${row.key2 ? ` class="qy-key"` : ""} data-row="${row.key}"><th scope="row" class="qy-lab">${qyEsc(row.label)}</th>${cells}</tr>`;
   }).join("");

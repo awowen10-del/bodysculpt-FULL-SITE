@@ -37,7 +37,7 @@ const QUARTERLY = read("quarterly.html");
 const PAGES = [
   ["index.html", WEEKLY, "/index.html"],
   ["monthly.html", MONTHLY, "/monthly.html"],
-  ["quarterly.html", QUARTERLY, "/quarterly.html"],
+  ["quarterly.html", QUARTERLY, "/quarter.html"],
   ["finances.html", read("finances.html"), "/finances.html"],
   // v135: the Daily Dashboard is a fifth page and lives under the same rules.
   ["daily.html", read("daily.html"), "/daily.html"],
@@ -85,7 +85,7 @@ const PAGES = [
 
     assert.deepStrictEqual(
       links.map((m) => m[1]),
-      ["/daily.html", "/leads.html", "/index.html", "/monthly.html", "/quarterly.html", "/yearly.html", "/projects.html", "/index.html#kpi", "/monthly.html#kpi", "/quarters.html", "/content-calendar.html", "/social.html", "/ads.html", "/schedule.html", "/health.html", "/finances.html"],
+      ["/daily.html", "/leads.html", "/index.html", "/monthly.html", "/quarter.html", "/yearly.html", "/projects.html", "/index.html#kpi", "/monthly.html#kpi", "/quarters.html", "/content-calendar.html", "/social.html", "/ads.html", "/schedule.html", "/health.html", "/finances.html"],
       label + " links to today, the four periods in order, the two KPI tabs, then social (Instagram, Facebook Ads — v167), Health & Fitness (v236), then finances"
     );
     assert.deepStrictEqual(

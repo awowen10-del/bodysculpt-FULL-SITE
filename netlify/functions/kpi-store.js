@@ -1330,6 +1330,8 @@ export default async (req) => {
         || defaultPlanning(body.planning.year, body.planning.quarter);
       { const stale = staleWrite(body, existing); if (stale) return stale; }
       await keepPrevious(store, key);
+      // v375: the quarter's Thinking Time and chat links, held to the same rule as a year's
+      if (body.planning.links) { const l = body.planning.links; body.planning.links = { thinking: cleanYearLinks({ plan: l.thinking }).plan, chat: cleanYearLinks(l).chat }; }
       const merged = { ...existing, ...body.planning,
         lastUpdated: new Date().toISOString() };
       await store.set(key, JSON.stringify(merged));

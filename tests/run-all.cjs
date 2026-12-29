@@ -36,6 +36,8 @@ const SOURCES = [
   ["quarters.html", path.join(__dirname, "..", "quarters.html")],
   // v368: Yearly is the fifteenth
   ["yearly.html", path.join(__dirname, "..", "yearly.html")],
+  // v375: a quarter from 2027 is the sixteenth
+  ["quarter.html", path.join(__dirname, "..", "quarter.html")],
 ];
 for (const [label, file] of SOURCES) {
   const tmp = path.join(os.tmpdir(), "bodysculpt-extracted-" + process.pid + "-" + label + ".js");

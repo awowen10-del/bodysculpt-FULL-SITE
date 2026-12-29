@@ -110,7 +110,7 @@ function fullProject() {
     canvas: [{ id: "v_1", name: "The funnel", kind: "board", fileId: "f_scene", thumbId: "f_png",
       mime: "application/json", size: 900, note: "how leads arrive", stepId: "s_1",
       addedAt: "2026-09-20T09:00:00.000Z", updatedAt: "2026-09-20T09:00:00.000Z" }],
-    archived: false, archivedAt: "", completedAt: "", createdAt: "2026-09-20T09:00:00.000Z", lastUpdated: "2026-09-20T09:00:00.000Z",
+    archived: false, archivedAt: "", completedAt: "", goalId: "g1", goalYear: 2027, goalFrom: "2027-Q1", createdAt: "2026-09-20T09:00:00.000Z", lastUpdated: "2026-09-20T09:00:00.000Z",
   };
 }
 function fullStep() {
@@ -367,7 +367,7 @@ function fullStep() {
       "projects.html marks its own rail link");
     const planning = /<span class="sn-cap">Planning<\/span>([\s\S]*?)<\/div>/.exec(PAGE)[1];
     assert.deepStrictEqual([...planning.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]),
-      ["/index.html", "/monthly.html", "/quarterly.html", "/yearly.html", "/projects.html"],
+      ["/index.html", "/monthly.html", "/quarter.html", "/yearly.html", "/projects.html"],
       "Projects sits after the four periods (v368: Yearly) — it is what the periods are for, not a fifth one");
     assert.ok(/<title>Bodysculpt Projects<\/title>/.test(PAGE), "the page is titled Projects");
     // the rail's drawer script still leads the app script (v162's rule)

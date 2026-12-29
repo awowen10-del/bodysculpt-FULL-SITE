@@ -380,7 +380,10 @@ const stepOf = (projects, id) => projects[0].steps.find((s) => s.id === id);
     // It carries no method and names no plan, so it is lifted out and the rule stays as it was.
     const WAIT_READ = 'await fetch("/.netlify/functions/kpi-store?waiting=1");';
     assert.ok(PJS.includes(WAIT_READ), "the one read is exactly this");
-    const pb = bare(PJS.replace(WAIT_READ, ""));
+    // v375: and a second read of the same kind: the year's goals, for the line saying which goal a project is for
+    const GOAL_READ = 'await fetch("/.netlify/functions/kpi-store?yearlygoals=" + y)';
+    assert.ok(PJS.includes(GOAL_READ), "the goals are read, and only read");
+    const pb = bare(PJS.replace(WAIT_READ, "").replace(GOAL_READ, ""));
     assert.ok(!/kpi-store|weeklyPlan|weeklyAgenda|readWeek|syncWeekDone|reconcileWeek/.test(pb),
       "the projects page has no way into a weekly plan or the daily cache");
   }

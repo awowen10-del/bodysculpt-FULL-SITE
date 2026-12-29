@@ -25,9 +25,12 @@
 //                         v227: a Buffer task handed to a project — one new step, title
 //         only, in the To do stage. Adds; never edits or removes anything.
 //
+//   POST { projectLink:{ projectId, targetDate?, goal?, done?, archived? } }
+//                         v375: the Quarterly page's door, as narrow as the weekly one.
+//
 // There is no delete route. Archiving a project and flagging a step are ordinary saves.
 import { cleanProject, listProjects, readProject, writeProject, readFile, writeFile, applyStepTitle,
-         applyStepDone, applyStepDue, applyStepWeek, applyStepDel, applyStepCheck, applyAddStep, applyStepAddCheck, applyStepDelCheck,
+         applyStepDone, applyStepDue, applyStepWeek, applyStepDel, applyStepCheck, applyAddStep, applyStepAddCheck, applyStepDelCheck, applyProjectLink,
          newId, clip, json, CAP, MIMES } from "../lib/projects.js";
 
 export default async (req) => {
@@ -124,6 +127,16 @@ export default async (req) => {
       if (!cleaned) return json({ error: "That project could not be saved" }, 500);
       await writeProject(cleaned);
       return json({ ok: true, step: (cleaned.steps || []).find((x) => x.id === sid) || null });
+    }
+
+    if (body.projectLink && body.projectLink.projectId) {
+      const project = await readProject(clip(body.projectLink.projectId, 40));
+      if (!project) return json({ error: "No such project" }, 404);
+      if (!applyProjectLink(project, body.projectLink)) return json({ ok: true, unchanged: true });
+      const cleaned = cleanProject(project);
+      if (!cleaned) return json({ error: "That project could not be saved" }, 500);
+      await writeProject(cleaned);
+      return json({ ok: true, lastUpdated: cleaned.lastUpdated });
     }
 
     if (body.addStep && body.addStep.projectId && body.addStep.title) {

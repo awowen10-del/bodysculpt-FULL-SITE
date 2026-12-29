@@ -937,7 +937,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       <span class="sn-cap">Planning</span>
         <a href="/index.html" class="sn-link" title="Weekly"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-lbl">Weekly</span></a>
         <a href="/monthly.html" class="sn-link active" title="Monthly"><svg class="ic"><use href="#ic-grid"/></svg><span class="sn-lbl">Monthly</span></a>
-        <a href="/quarterly.html" class="sn-link" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
+        <a href="/quarter.html" class="sn-link" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
         <a href="/yearly.html" class="sn-link" title="Yearly"><svg class="ic"><use href="#ic-flag"/></svg><span class="sn-lbl">Yearly</span></a>
         <span class="sn-div" role="separator"></span>
         <a href="/projects.html" class="sn-link" title="Projects"><svg class="ic"><use href="#ic-kanban"/></svg><span class="sn-lbl">Projects</span></a>
@@ -2811,7 +2811,7 @@ function mpHeroHtml(){
       <div class="mp-hero-title">${esc(ymLabel(mpYm))}</div>
       <div class="mp-hero-sub">Choose what matters this month, then give each one a next step and a day${daysLeft!=null?` · <b>${daysLeft}</b> day${daysLeft===1?"":"s"} left`:""}</div></div>${ring}</div>${mpReadinessHtml()}`;
 }
-function mpGoToQuarterly(){ location.href = "quarterly.html"; }
+function mpGoToQuarterly(){ location.href = "/quarter.html" + (/^\d{4}-Q[1-4]$/.test(mpQuarterTag || "") ? "?q=" + mpQuarterTag : ""); }
 function mpAddFocus(){ mpSyncFromDom(); mpPlan.focus.push({id:mpQid(),title:"",rockRef:"",notes:"",done:false}); drawMonthlyPlan(); }
 // v100: a deletion is a commit — it used to revert on the next load unless you also
 // pressed Save. Adding a row deliberately does NOT save: an empty row is not content,

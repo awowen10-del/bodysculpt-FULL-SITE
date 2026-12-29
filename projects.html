@@ -478,6 +478,8 @@
   .pill.st-done{color:var(--tint-green);background:rgba(var(--green-rgb),.13);}
   .pill.late{color:var(--tint-red);background:rgba(var(--red-rgb),.12);}
   .pill.soon{color:var(--tint-amber);background:rgba(var(--amber-rgb),.14);}
+  /* v375: the yearly goal a project is for */
+  .p-goal{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.35;color:var(--teal);margin-top:5px;} .p-goal .ic{width:13px;height:13px;flex:0 0 auto;}
   .pill.calm{color:var(--ink-dim);background:var(--navy-2);}
 
   /* ---------- 2. THE BOARD ---------- */
@@ -973,7 +975,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
       <span class="sn-cap">Planning</span>
         <a href="/index.html" class="sn-link" title="Weekly"><svg class="ic"><use href="#ic-calendar"/></svg><span class="sn-lbl">Weekly</span></a>
         <a href="/monthly.html" class="sn-link" title="Monthly"><svg class="ic"><use href="#ic-grid"/></svg><span class="sn-lbl">Monthly</span></a>
-        <a href="/quarterly.html" class="sn-link" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
+        <a href="/quarter.html" class="sn-link" title="Quarterly"><svg class="ic"><use href="#ic-target"/></svg><span class="sn-lbl">Quarterly</span></a>
         <a href="/yearly.html" class="sn-link" title="Yearly"><svg class="ic"><use href="#ic-flag"/></svg><span class="sn-lbl">Yearly</span></a>
         <span class="sn-div" role="separator"></span>
         <a href="/projects.html" class="sn-link active" title="Projects"><svg class="ic"><use href="#ic-kanban"/></svg><span class="sn-lbl">Projects</span></a>
@@ -1602,6 +1604,7 @@ function renderProjects() {
     return '<div class="p-cell' + (ready ? " ready" : "") + '"><button type="button" class="p-card ' + accentClass(p) + (p.archived ? " arch" : "") + '" data-open="' + esc(p.id) + '">' +
       '<div class="p-cbody"><div class="p-cmain">' +
         '<div class="p-cname">' + esc(p.name) + '</div>' +
+        goalLine(p) +
         (p.summary ? '<div class="p-csum">' + esc(p.summary) + '</div>' : "") +
         '<div class="p-cmeta">' +
           '<span class="pill st-' + esc(p.status) + '">' + esc(STATUS_WORDS[p.status] || p.status) + '</span>' +
@@ -1627,6 +1630,23 @@ function renderProjects() {
   [...host.querySelectorAll("[data-open]")].forEach((b) => {
     b.onclick = () => openProject(b.dataset.open, "board");
   });
+}
+/* ---------- v375: the yearly goal a project is for ---------- */
+// The link is made on Quarterly. The title is read from the year's goals, so renaming a goal
+// there renames it here. If they can't be read the line is simply not shown.
+const GOAL = {}, goalYears = new Set();
+const goalLine = (p) => p.goalId && GOAL[p.goalId] ? '<div class="p-goal"><svg class="ic"><use href="#ic-target"/></svg><span>' + esc(GOAL[p.goalId]) + '</span></div>' : "";
+async function loadGoals() {
+  const want = [...new Set(S.projects.filter((p) => p.goalId && p.goalYear).map((p) => p.goalYear))].filter((y) => !goalYears.has(y));
+  if (!want.length) return false;
+  await Promise.all(want.map(async (y) => {
+    goalYears.add(y);
+    try {
+      const r = await fetch("/.netlify/functions/kpi-store?yearlygoals=" + y), j = r.ok ? await r.json() : null;
+      ["business", "personal"].forEach((k) => ((j && j.goals && j.goals[k]) || []).forEach((g) => { GOAL[g.id] = g.title; }));
+    } catch (e) {}
+  }));
+  return true;
 }
 /* ---------- v370: completing a project ---------- */
 const isCompleted = (p) => p.status === "done" && !p.archived;
@@ -1749,7 +1769,7 @@ function renderBoard() {
   const target = p.targetDate ? dueMeta(p.targetDate, p.status === "done") : null;
   head.innerHTML = '<div class="pb-head ' + accentClass(p) + '"><div class="pb-hin">' +
     '<div class="pb-hmain">' +
-      '<div class="pb-name">' + esc(p.name) + '</div>' +
+      '<div class="pb-name">' + esc(p.name) + '</div>' + goalLine(p) +
       (p.summary ? '<div class="pb-why">' + esc(p.summary) + '</div>' : '<div class="pb-why">No description yet — say what done looks like, so future you knows when to stop.</div>') +
       '<div class="pb-hmeta">' +
         '<span class="pill st-' + esc(p.status) + '">' + esc(STATUS_WORDS[p.status] || p.status) + '</span>' +
@@ -3160,6 +3180,7 @@ async function init() {
   const live = S.projects.filter((p) => !p.archived);
   S.currentId = (live.find((p) => p.id === last) || live[0] || {}).id || "";
   showView(viewFromHash(), { hash: false });
+  loadGoals().then((got) => { if (got && (S.view === "projects" || S.view === "board")) showView(S.view, { hash: false }); });   // v375
   // v276: which steps are being waited on. A read, last and on its own: the board works without it
   try {
     const r = await fetch("/.netlify/functions/kpi-store?waiting=1");
