@@ -304,12 +304,38 @@
     .mbar-name{font-size:14.5px;font-weight:600;letter-spacing:-.012em;color:var(--ink-strong);}
     .vt-right{padding-left:0;}
   }
-  /* ===================== v368: YEARLY =====================
-     The page and its place in the rail only. Ash: "Don't add anything to Yearly yet." */
-  .yr-title{font-family:var(--font-display);font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);line-height:1.15;margin-top:6px;}
+  /* v369: the year switch, drawn by /plan-year.js. Same block on monthly and yearly. */
+  .yr-switch{display:inline-flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;}
+  .yr-switch[hidden]{display:none;}
+  .yr-switch button{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-dim);background:transparent;border:0;
+    border-radius:var(--r-pill);padding:6px 14px;cursor:pointer;font-variant-numeric:tabular-nums;}
+  .yr-switch button:hover{color:var(--ink);background:var(--navy-2);}
+  .yr-switch button[aria-pressed="true"]{background:rgba(var(--teal-rgb),.14);color:var(--ink-strong);font-weight:700;}
+  .yr-switch button:focus-visible{outline:none;box-shadow:var(--focus);}
+  /* ===================== v369: YEARLY =====================
+     The way into a year: its four quarters and twelve months, each a link. The planning
+     itself is still to come. Nothing here reads or writes a record. */
+  .yr-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;margin-top:6px;}
+  .yr-title{font-family:var(--font-display);font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);line-height:1.15;}
+  .yr-sub{font-size:13px;color:var(--ink-dim);margin-top:5px;max-width:66ch;line-height:1.5;}
+  .yr-start{margin-top:var(--sp-4);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);
+    padding:20px;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;}
+  .yr-start[hidden]{display:none;}
+  .yr-start b{font-size:16px;color:var(--ink-strong);}
+  .yr-go{font-family:inherit;font-size:14px;font-weight:700;color:var(--card);background:var(--teal);border:0;border-radius:var(--r-md);
+    padding:11px 18px;cursor:pointer;}
+  .yr-go:focus-visible,.yr-q a:focus-visible{outline:none;box-shadow:var(--focus);}
+  .yr-grid{margin-top:var(--sp-4);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3);}
+  .yr-q{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:14px;}
+  .yr-q a{display:block;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:9px 10px;border-radius:var(--r-md);}
+  .yr-q a:hover{background:rgba(var(--teal-rgb),.08);}
+  .yr-q a.yr-qn{font-family:var(--font-display);font-size:17px;font-weight:800;color:var(--ink-strong);margin-bottom:4px;}
+  .yr-q small{font-size:11.5px;font-weight:600;color:var(--ink-faint);margin-left:6px;}
+  @media(max-width:1000px){.yr-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
+<script src="/plan-year.js"></script>
 </head>
 <body>
 <script>
@@ -440,7 +466,18 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   </div>
 </header>
 <main>
-  <div class="yr-title">Yearly</div>
+  <div class="yr-head">
+    <div>
+      <div class="yr-title" id="yrTitle">Yearly</div>
+      <div class="yr-sub" id="yrSub"></div>
+    </div>
+    <span class="yr-switch" id="yearSwitch" role="group" aria-label="Year" hidden></span>
+  </div>
+  <div class="yr-start" id="yrStart" hidden>
+    <div><b id="yrStartT"></b><div class="yr-sub" id="yrStartS"></div></div>
+    <button type="button" class="yr-go" id="yrGo"></button>
+  </div>
+  <div class="yr-grid" id="yrGrid"></div>
 </main>
 
 <script>
@@ -482,6 +519,28 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     kpi.classList.toggle("active", !!onKpi);
   };
 })();
+
+/* v369: the year, and the way into it */
+const YR_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function yrRender() {
+  const y = BSYear.get(), now = new Date(), cal = BSYear.calendar(), next = cal + 1;
+  const el = (id) => document.getElementById(id);
+  el("yrTitle").textContent = y;
+  el("yrSub").textContent = y > cal ? "Your clean slate. Pick a quarter or a month to start planning it."
+    : "Everything saved for " + y + ". Open any quarter or month to look at it or change it.";
+  BSYear.draw(el("yearSwitch"), yrRender);
+  // next year is offered from October, until it has been started
+  el("yrStart").hidden = BSYear.started() >= next || now.getMonth() < 9;
+  el("yrStartT").textContent = "Ready to plan " + next + "?";
+  el("yrStartS").textContent = "Monthly and Quarterly will open on " + next + ", empty. Everything from " + cal + " stays saved, and you can switch back to change it whenever you like.";
+  el("yrGo").textContent = "Start planning " + next;
+  const curQ = Math.floor(now.getMonth() / 3);
+  el("yrGrid").innerHTML = [0, 1, 2, 3].map((q) => `<div class="yr-q"><a class="yr-qn" href="/quarterly.html?q=${y}-Q${q + 1}">Q${q + 1}${y === cal && q === curQ ? "<small>now</small>" : ""}</a>`
+    + [0, 1, 2].map((i) => { const m = q * 3 + i; return `<a href="/monthly.html?ym=${y}-${String(m + 1).padStart(2, "0")}">${YR_MONTHS[m]}${y === cal && m === now.getMonth() ? "<small>now</small>" : ""}</a>`; }).join("")
+    + "</div>").join("");
+}
+document.getElementById("yrGo").addEventListener("click", () => { BSYear.start(BSYear.calendar() + 1); yrRender(); });
+yrRender();
 </script>
 </body>
 </html>

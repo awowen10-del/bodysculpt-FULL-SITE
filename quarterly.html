@@ -876,6 +876,7 @@
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
+<script src="/plan-year.js"></script>
 <script src="/coming-up.js"></script>
 </head>
 <body>
@@ -1239,6 +1240,7 @@ function renderQuarterStrip(){
 // Phase G: move the selector year and reload the active quarter in that year.
 async function changeYear(delta){
   selYear += delta;
+  if(window.BSYear) window.BSYear.look(selYear);   // v369: Monthly and Yearly follow
   renderQuarterStrip();
   await selectQuarter(defaultReviewQiForYear());
 }
@@ -2566,19 +2568,39 @@ async function selectQuarter(qi){
   }
 }
 
+// v369: where the page opens. A quarter asked for in the address (?q=2027-Q1, from the Yearly
+// page) wins. Then the year being planned: a year ahead opens on Q1 at its Rocks, a year he
+// went back to opens on its Q4. Otherwise the quarter just finished, as before.
+function openingQuarter(){
+  const m = /[?&]q=(\d{4})-Q([1-4])(?:&|$)/.exec((window.location && window.location.search) || "");
+  if(m) return { year:Number(m[1]), qi:Number(m[2])-1, asked:true };
+  const def = defaultReview(), Y = window.BSYear;
+  if(!Y) return def;
+  const y = Y.get();
+  if(y > def.year) return Y.started() === y ? { year:y, qi:0 } : def;
+  return y < def.year ? { year:y, qi:3 } : def;
+}
+let openAt = null;
 async function initPlanning(){
   // default Goals + Report open; the rest collapsed
   openPanels["goals"] = true;
   openPanels["report"] = true;
-  await selectQuarter(defaultReview().qi);
+  await selectQuarter(openAt.qi);
   document.getElementById("stageBar").hidden = false;
   // Phase A: land on Thinking Time; the worksheet (Quarterly Review stage) stays available
-  await setStage("thinking");
+  // v369: a quarter that hasn't finished is there to be planned, so it opens on its Rocks
+  const st = quarterState(openAt.qi);
+  await setStage(st === "future" || (st === "current" && !openAt.asked) ? "review" : "thinking");
 }
 
 async function boot(){
   await loadAll();
-  selYear = defaultReview().year;   // v367: open on the year of the quarter just finished
+  openAt = openingQuarter();
+  selYear = openAt.year;   // v367: the year of the quarter just finished, unless v369 says otherwise
+  if(openAt.asked){
+    if(window.BSYear) window.BSYear.look(selYear);
+    try{ window.history.replaceState(null, "", window.location.pathname); }catch(e){}
+  }
   renderQuarterStrip();
   await initPlanning();
 }

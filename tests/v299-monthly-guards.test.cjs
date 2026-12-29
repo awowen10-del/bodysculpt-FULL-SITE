@@ -83,7 +83,7 @@ function wire(env, served, mode) {
     assert.strictEqual(served[A].focus[0].title, "October item", "October is untouched");
   }
   // the figures panel belongs to the month it was opened for
-  assert.ok(/function setMonth\(ym\)\{\s*if\(!YMS\.includes\(ym\)\) return;\s*if\(ym !== curYm\)\{ const mp = document\.getElementById\("moneyPanel"\); if\(mp && !mp\.hidden\) closeMoney\(\); \}/.test(HTML), "a month change closes the figures panel");
+  assert.ok(/function setMonth\(ym\)\{\s*if\(!YMS\.includes\(ym\)\)\{\s*if\(!knownYm\(ym\)\) return;[\s\S]{0,140}?rebuildMonthSel\(\);\s*\}\s*if\(ym !== curYm\)\{ const mp = document\.getElementById\("moneyPanel"\); if\(mp && !mp\.hidden\) closeMoney\(\); \}/.test(HTML), "a month change closes the figures panel");
   assert.ok(/async function saveMoney\(\)\{\s*const msg = document\.getElementById\("moneyMsg"\);\s*if\(moneyYm !== curYm\)\{[^}]*return; \}/.test(HTML), "Save refuses a panel opened for another month");
   assert.ok(/function openMoney\(\)\{\s*moneyYm = curYm;/.test(HTML));
   // the "added" and "taken off" messages only follow a save that worked

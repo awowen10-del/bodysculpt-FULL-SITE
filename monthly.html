@@ -834,9 +834,18 @@
   @media(max-width:1100px){ .mp-stats{grid-template-columns:repeat(2,minmax(0,1fr));} }
   @media(max-width:640px){ .mp-hero{padding:18px;} .mp-hero-title{font-size:24px;} .mp-ring{width:66px;height:66px;} .mp-ring b{font-size:17px;}
     .mp-stat{padding:12px;} .mp-stat b{font-size:20px;} .mp-stat-ic{width:34px;height:34px;} }
+  /* v369: the year switch, drawn by /plan-year.js. Same block on monthly and yearly. */
+  .yr-switch{display:inline-flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;}
+  .yr-switch[hidden]{display:none;}
+  .yr-switch button{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink-dim);background:transparent;border:0;
+    border-radius:var(--r-pill);padding:6px 14px;cursor:pointer;font-variant-numeric:tabular-nums;}
+  .yr-switch button:hover{color:var(--ink);background:var(--navy-2);}
+  .yr-switch button[aria-pressed="true"]{background:rgba(var(--teal-rgb),.14);color:var(--ink-strong);font-weight:700;}
+  .yr-switch button:focus-visible{outline:none;box-shadow:var(--focus);}
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
+<script src="/plan-year.js"></script>
 <script src="/coming-up.js"></script>
 </head>
 <body>
@@ -961,6 +970,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <div class="vt-right"><div class="monthpick"><span>Month</span><select id="monthSel"></select></div></div>
   </div>
   <div class="periodbar">
+    <span class="yr-switch" id="yearSwitch" role="group" aria-label="Year" hidden></span>
     <button class="pb-arrow" id="pbPrev" title="Previous month">←</button>
     <div class="pb-label" id="pbLabel"></div>
     <button class="pb-arrow" id="pbNext" title="Next month">→</button>
@@ -1295,9 +1305,12 @@ function pct(v){ if(!isNum(v)) return "—"; return Math.round(v*100) + "%"; }
 function num(v){ if(!isNum(v)) return "—"; return v.toLocaleString("en-GB"); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-// ---- build the current calendar year, Jan–Dec ----
-function buildYms(){
-  const y = new Date().getFullYear();
+// ---- build one year, Jan–Dec ----
+// v369: the year is the one on screen. It used to be today's calendar year only, so next
+// January could not be opened in December, and on 1 January every month of the old year
+// would have dropped off this page.
+function buildYms(year){
+  const y = isNum(year) ? year : new Date().getFullYear();
   const list = [];
   for(let m=1;m<=12;m++){ list.push(y + "-" + String(m).padStart(2,"0")); }
   return list;
@@ -1324,10 +1337,25 @@ function man(ym, field){
   return isNum(v) ? v : null;
 }
 
-// the month immediately before ym in the YMS list (or null)
+// the month immediately before ym (or null). v369: January looks back to December of the
+// year before, when that month has a record.
 function prevYmOf(ym){
   const i = YMS.indexOf(ym);
-  return i > 0 ? YMS[i-1] : null;
+  if(i > 0) return YMS[i-1];
+  const {y} = ymParts(ym);
+  const dec = isNum(y) ? (y-1) + "-12" : null;
+  return (i === 0 && dec && MONTHREC[dec]) ? dec : null;
+}
+// v369: any month from January 2026 to the end of next year can be opened
+function knownYm(ym){
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(ym || "");
+  return !!m && Number(m[1]) >= 2026 && Number(m[1]) <= new Date().getFullYear() + 1;
+}
+function thisYm(){ const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth()+1).padStart(2,"0"); }
+// the month a year opens on: this month in the current year, January ahead, December behind
+function landingYm(year){
+  const y = new Date().getFullYear();
+  return year === y ? thisYm() : year + (year > y ? "-01" : "-12");
 }
 
 // effective recurring for a month: a manual override wins; otherwise the rolling calc
@@ -1414,10 +1442,9 @@ async function loadAll(){
     MONTHREC = {};
     console.warn("Load failed", e);
   }
-  YMS = buildYms();
-  const now = new Date();
-  const thisMonth = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
-  // Preference order: in-memory selection → saved browser preference → current month → latest.
+  const thisMonth = thisYm();
+  // Preference order: in-memory selection → a month asked for in the address (?ym=) → the
+  // month picked last time → the landing month of the year being planned.
   // v269: a month picked last time is only remembered within that calendar month, or the page
   // keeps opening on an old one. Ash's had been sitting on August.
   let saved = null;
@@ -1425,9 +1452,23 @@ async function loadAll(){
     const pickedIn = localStorage.getItem("bodysculpt:selectedMonthPickedIn");
     if(pickedIn === thisMonth) saved = localStorage.getItem("bodysculpt:selectedMonth");
   } catch(e) {}
-  curYm = (curYm && YMS.includes(curYm)) ? curYm
-        : (saved && YMS.includes(saved)) ? saved
-        : (YMS.includes(thisMonth) ? thisMonth : YMS[YMS.length-1]);
+  if(!knownYm(saved)) saved = null;
+  // v369: the plan opens on the year being planned; the numbers side always opens on a month
+  // that has begun, because December still needs its figures while January is being planned.
+  const onPlan = mpViewFromHash() === "plan";
+  const planYear = window.BSYear ? window.BSYear.get() : new Date().getFullYear();
+  const asked = askedYm();
+  if(!(curYm && knownYm(curYm))){
+    if(asked) curYm = asked;
+    else if(onPlan) curYm = (saved && ymParts(saved).y === planYear) ? saved : landingYm(planYear);
+    else curYm = (saved && saved <= thisMonth) ? saved : thisMonth;
+  }
+  YMS = buildYms(ymParts(curYm).y);
+}
+// v369: the Yearly page links straight to a month, /monthly.html?ym=2027-01
+function askedYm(){
+  const m = /[?&]ym=(\d{4}-\d{2})(?:&|$)/.exec((window.location && window.location.search) || "");
+  return m && knownYm(m[1]) ? m[1] : null;
 }
 
 async function saveMonth(rec){
@@ -1637,9 +1678,9 @@ function renderExpenseTable(selYm){
 
   // delta html for the current column only
   const deltaFor = (ym, valNow, getter) => {
-    const pi = YMS.indexOf(ym) - 1;
-    if(pi < 0) return "";
-    const pv = getter(YMS[pi]);
+    const prev = prevYmOf(ym);
+    if(!prev) return "";
+    const pv = getter(prev);
     if(!isNum(pv) || !isNum(valNow)) return "";
     const diff = valNow - pv;
     if(Math.abs(diff) < 0.5) return "";                 // suppress trivial / £0 changes
@@ -2235,7 +2276,7 @@ async function tkCheckReady(){
   try{
     const r = await fetch(TAKINGS + "?ready=1").then(x=>x.json());
     const pull = r && r.pull;
-    if(!pull || !pull.ok || !pull.month || !YMS.includes(pull.month)) return;
+    if(!pull || !pull.ok || !pull.month || !knownYm(pull.month)) return;
     const rec = MONTHREC[pull.month] || {};
     if(["recurringRev","trialRev","upfrontRev","otherRev"].some(f=>isNum(rec[f]))) return;
     tkReadyYm = pull.month;
@@ -2317,7 +2358,11 @@ async function runMentor(){
 // ===================== BOOT =====================
 // Central month setter — keeps dropdown, period bar and render in sync.
 function setMonth(ym){
-  if(!YMS.includes(ym)) return;
+  if(!YMS.includes(ym)){
+    if(!knownYm(ym)) return;
+    YMS = buildYms(ymParts(ym).y);   // v369: into another year
+    rebuildMonthSel();
+  }
   if(ym !== curYm){ const mp = document.getElementById("moneyPanel"); if(mp && !mp.hidden) closeMoney(); }
   curYm = ym;
   try {
@@ -2326,17 +2371,27 @@ function setMonth(ym){
     localStorage.setItem("bodysculpt:selectedMonthPickedIn", n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"));
   } catch(err) {}
   const sel = document.getElementById("monthSel"); if(sel) sel.value = curYm;
+  // only the plan moves the planning year: checking December's numbers leaves it on 2027
+  if(window.BSYear && mpViewFromHash() === "plan") window.BSYear.look(ymParts(curYm).y);
+  drawYearSwitch();
   updatePeriodBar();
   renderCurrent();
 }
+function drawYearSwitch(){
+  if(window.BSYear) window.BSYear.draw(document.getElementById("yearSwitch"), y=>setMonth(landingYm(y)), ymParts(curYm).y);
+}
+function stepYm(n){   // v369: the arrows run on from December into January
+  const {y,m} = ymParts(curYm), d = new Date(y, m + n, 1);
+  const ym = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
+  return knownYm(ym) ? ym : null;
+}
 function updatePeriodBar(){
-  const i = YMS.indexOf(curYm);
   const lbl = document.getElementById("pbLabel");
   const prev = document.getElementById("pbPrev");
   const next = document.getElementById("pbNext");
   if(lbl) lbl.textContent = ymLabel(curYm);
-  if(prev) prev.disabled = (i <= 0);
-  if(next) next.disabled = (i >= YMS.length-1);
+  if(prev) prev.disabled = !stepYm(-1);
+  if(next) next.disabled = !stepYm(1);
 }
 function wire(){
   document.getElementById("tabBar").addEventListener("click", e=>{
@@ -2344,15 +2399,13 @@ function wire(){
   });
   document.getElementById("monthSel").addEventListener("change", e=>{ setMonth(e.target.value); });
   document.getElementById("pbPrev").addEventListener("click", ()=>{
-    const i = YMS.indexOf(curYm); if(i>0) setMonth(YMS[i-1]);
+    const ym = stepYm(-1); if(ym) setMonth(ym);
   });
   document.getElementById("pbNext").addEventListener("click", ()=>{
-    const i = YMS.indexOf(curYm); if(i<YMS.length-1) setMonth(YMS[i+1]);
+    const ym = stepYm(1); if(ym) setMonth(ym);
   });
   document.getElementById("pbCurrent").addEventListener("click", ()=>{
-    const now = new Date();
-    const thisMonth = now.getFullYear() + "-" + String(now.getMonth()+1).padStart(2,"0");
-    setMonth(YMS.includes(thisMonth) ? thisMonth : YMS[YMS.length-1]);
+    setMonth(thisYm());
   });
   document.getElementById("editMoneyBtn").addEventListener("click", openMoney);
   document.getElementById("editHomeBtn").addEventListener("click", ()=>{ showView("money"); openMoney(); });
@@ -2391,9 +2444,17 @@ function wire(){
 async function boot(){
   wire();
   await loadAll();
+  // the ?ym= has done its job; left in the address, a reload would keep going back to it
+  if(askedYm() && window.history && window.history.replaceState){
+    if(window.BSYear) window.BSYear.look(ymParts(curYm).y);
+    try{ window.history.replaceState(null, "", window.location.pathname + (MP_VIEW_HASH[mpViewFromHash()] || "")); }catch(e){}
+  }
   rebuildMonthSel();
+  drawYearSwitch();
   updatePeriodBar();
   document.getElementById("loadState").hidden = true;
+  // v369: the numbers open on a month that has begun, even while next year is being planned
+  window.addEventListener("hashchange", ()=>{ if(mpViewFromHash() !== "plan" && curYm > thisYm()) setMonth(thisYm()); });
   // the landing view — unless the rail's "Monthly KPIs" link brought you here (v165)
   showView(mpViewFromHash());
   window.addEventListener("hashchange", ()=>showView(mpViewFromHash()));
