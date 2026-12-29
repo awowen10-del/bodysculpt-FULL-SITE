@@ -328,6 +328,13 @@
   .yr-go{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--on-accent);background:var(--teal);border:0;border-radius:var(--r-md);
     padding:10px 16px;cursor:pointer;}
   .yr-go[hidden]{display:none;}
+  .yr-links{display:flex;gap:var(--sp-2);margin-left:auto;}
+  .yr-links[hidden]{display:none;}
+  .yr-links a{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--r-md);padding:8px 13px;}
+  .yr-links a:hover{border-color:var(--teal);color:var(--ink-strong);}
+  .yr-links a:focus-visible{outline:none;box-shadow:var(--focus);}
+  .yr-links .ic{width:16px;height:16px;color:var(--teal);}
   .yr-go:focus-visible{outline:none;box-shadow:var(--focus);}
   .g-two{margin-top:var(--sp-4);display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);align-items:start;}
   @media(max-width:900px){.g-two{grid-template-columns:1fr;}}
@@ -338,25 +345,21 @@
   .g-box h2 span{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--tint-green);background:rgba(var(--green-rgb),.13);border-radius:var(--r-pill);padding:3px 10px;letter-spacing:0;}
   .g-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
   .g-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--card);
-    padding:9px 10px 9px 12px;cursor:grab;touch-action:pan-y;}
+    padding:9px 8px 9px 12px;cursor:grab;touch-action:pan-y;}
   .g-row.drag{cursor:grabbing;position:relative;z-index:5;box-shadow:var(--shadow-lift);user-select:none;}
   .g-n{flex:0 0 auto;width:28px;height:28px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--card-2);color:var(--ink-dim);
     font-family:var(--font-display);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;cursor:inherit;padding:0;touch-action:none;}
   .g-t{flex:1;min-width:0;font-size:14.5px;font-weight:500;color:var(--ink);line-height:1.35;overflow-wrap:anywhere;cursor:text;}
-  /* the top three: bigger, filled, tinted — and the first one loudest of all */
-  .g-row.top{padding:15px 12px 15px 14px;background:rgba(var(--gc-rgb),.06);border-color:rgba(var(--gc-rgb),.35);}
-  .g-row.top .g-n{width:40px;height:40px;font-size:18px;background:var(--gc);border-color:var(--gc);color:var(--on-accent);}
-  .g-row.top .g-t{font-size:17px;font-weight:700;color:var(--ink-strong);letter-spacing:-.01em;}
-  .g-row.r1{background:rgba(var(--gc-rgb),.13);border:2px solid var(--gc);padding:20px 14px 20px 16px;}
-  .g-row.r1 .g-n{width:50px;height:50px;font-size:24px;}
-  .g-row.r1 .g-t{font-size:21px;font-weight:800;letter-spacing:-.02em;}
-  .g-row.r3{margin-bottom:12px;}
-  .g-row.r3:last-child{margin-bottom:0;}
+  /* the top three: the same size as every other goal, told apart by colour alone (v373) */
+  .g-row.top{background:rgba(var(--gc-rgb),.06);border-color:rgba(var(--gc-rgb),.35);}
+  .g-row.top .g-n{background:var(--gc);border-color:var(--gc);color:var(--on-accent);}
+  .g-row.top .g-t{font-weight:600;color:var(--ink-strong);}
+  .g-row.r1{background:rgba(var(--gc-rgb),.13);border-color:var(--gc);}
   .g-tick,.g-del{flex:0 0 auto;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;border-radius:var(--r-pill);}
-  .g-tick{width:32px;height:32px;border:2px solid var(--line);background:var(--card);color:var(--line);transition:all var(--tap);}
+  .g-tick{width:28px;height:28px;border:2px solid var(--line);background:var(--card);color:var(--line);transition:all var(--tap);}
   .g-tick:hover{border-color:var(--green);background:var(--green);color:var(--on-accent);}
-  .g-tick .ic,.g-del .ic{width:16px;height:16px;}
-  .g-del{width:30px;height:30px;border:0;background:transparent;color:var(--ink-faint);opacity:.45;transition:opacity var(--tap);}
+  .g-tick .ic,.g-del .ic{width:15px;height:15px;}
+  .g-del{width:26px;height:26px;margin-left:-8px;border:0;background:transparent;color:var(--ink-faint);opacity:.45;transition:opacity var(--tap);}
   .g-row:hover .g-del,.g-del:focus-visible,.g-won:hover .g-del{opacity:1;}
   .g-del:hover{color:var(--red);background:rgba(var(--red-rgb),.09);}
   .g-n:focus-visible,.g-tick:focus-visible,.g-del:focus-visible{outline:none;box-shadow:var(--focus);}
@@ -548,6 +551,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <div class="yr-title" id="yrTitle"></div>
     <span class="yr-switch" id="yearSwitch" role="group" aria-label="Year" hidden></span>
     <button type="button" class="yr-go" id="yrGo" hidden></button>
+    <span class="yr-links" id="yrLinks" hidden></span>
   </div>
   <div class="g-two" id="gTwo"></div>
 </main>
@@ -842,9 +846,17 @@ function confetti(from) {
 }
 
 /* ---------- the year ---------- */
+// Where each year was planned (v373): the plan on claude.ai, and the chat, which is kept in the Claude app on
+// Ash's Mac, so its link opens the app. A new year needs its own line here.
+const YR_LINKS = {
+  2027: { plan: "https://claude.ai/artifact/Uv6XNxRL2N7RK5WYAHHvtb", chat: "claude://resume?session=f328f959-a9b4-4b70-8b51-89781dab033a" },
+};
 function yrRender() {
   const next = BSYear.calendar() + 1;
   el("yrTitle").textContent = BSYear.get();
+  const links = YR_LINKS[BSYear.get()];
+  el("yrLinks").hidden = !links;
+  el("yrLinks").innerHTML = links ? '<a href="' + links.plan + '" target="_blank" rel="noopener">' + icon("note") + 'Plan</a><a href="' + links.chat + '">' + icon("chat") + 'Chat</a>' : "";
   BSYear.draw(el("yearSwitch"), yrRender);
   // next year is offered from October, until it has been started
   el("yrGo").hidden = BSYear.started() >= next || new Date().getMonth() < 9;
