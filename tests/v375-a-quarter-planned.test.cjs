@@ -61,5 +61,14 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
   /* 5. 2026 stays on its own page */
   assert.ok(/location\.replace\("\/quarter\.html"/.test(O) && /quarterly\.html\?q=/.test(JS));
   for (const f of ["index.html", "monthly.html", "yearly.html", "quarterly.html", "quarter.html"]) assert.ok(read(f).includes('href="/quarter.html" class="sn-link'), f + " leads to it");
+  /* 6. v377: numbers seen before a quarter ended are asked for again once it has, and only then */
+  const due = (now, r) => { const c = vm.createContext({ REC: { "2027-Q1": r } }); vm.runInContext("const nowTag=()=>" + JSON.stringify(now) + ";" + ["tagOf", "prevOf", "dateTag", "numbersDue"].map((n) => JS.match(new RegExp("^const " + n + " = .*$", "m"))[0]).join("\n") + ";globalThis.d=numbersDue", c); return c.d("2027-Q1"); };
+  const dec = "2026-12-29T12:00:00Z", jan = "2027-01-04T12:00:00Z";
+  assert.strictEqual(due("2026-Q4", { opened: dec, numbersAt: dec }), false, "not while December is still going");
+  assert.strictEqual(due("2027-Q1", { opened: dec, numbersAt: dec }), true, "asked for in January");
+  assert.strictEqual(due("2027-Q1", { opened: dec, numbersAt: jan }), false, "once checked, never again");
+  assert.strictEqual(due("2027-Q1", { opened: jan, numbersAt: jan }), false, "opened in January, already final");
+  assert.strictEqual(due("2027-Q1", {}), false, "a locked quarter asks for nothing");
+
   console.log("v375-a-quarter-planned: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

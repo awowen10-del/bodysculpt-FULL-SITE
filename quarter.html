@@ -710,7 +710,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
    v375: A QUARTER, FROM 2027.
    What is kept where, and nothing is kept twice:
      kpi-store ?planning=YYYY-Qn   goals (the picks), issues, opportunities, reviewNotes, plus
-                                   opened / startStep / links. The same record the old page used,
+                                   opened / startStep / numbersAt / links. The same record the old page used,
                                    so Monthly still reads the goals as its Rocks.
      kpi-store ?yearlygoals=YYYY   the year's goals: read here, never written
      projects                      each project under a goal IS a project (goalId, goalYear,
@@ -720,12 +720,18 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
    ===================================================================== */
 const STORE = "/.netlify/functions/kpi-store", PAPI = "/.netlify/functions/projects";
 const FIRST_YEAR = 2027;               // before this, the quarter lives on quarterly.html
-const SECS = ["goals", "issues", "opportunities", "reviewNotes", "links", "opened", "startStep"];
+const SECS = ["goals", "issues", "opportunities", "reviewNotes", "links", "opened", "startStep", "numbersAt"];
 const NOTES = [["wentWell", "What went well"], ["slipped", "What didn’t"], ["needsAttention", "What we’ll do differently"]];
 const LISTS = [["issues", "Issues", "Add an issue"], ["opportunities", "Opportunities", "Add an opportunity"]];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // 2027's Thinking Time pages were made before this page could save a link, so they stand in until one is pasted
-const THINKING = { "2027-Q1": "1gkzauA4mEkJ1TRV7vAS4P", "2027-Q2": "AFHBwXBz75enLYDdRLiAdk", "2027-Q3": "AfGBxL3hvtKaRcHumcxy6X", "2027-Q4": "RS1GthGfQ3mWocyt7M9Txz" };
+const THINKING = { "2027-Q2": "AFHBwXBz75enLYDdRLiAdk", "2027-Q3": "AfGBxL3hvtKaRcHumcxy6X", "2027-Q4": "RS1GthGfQ3mWocyt7M9Txz" };
+// Q1 follows the yearly review, so it has no Thinking Time: its review is written from the year's plan
+const afterYear = (tag) => tag[6] === "1";
+const PLAN_FIRST = { 2027: "https://claude.ai/artifact/Uv6XNxRL2N7RK5WYAHHvtb" };   // as on yearly.html, until one is pasted there
+const planLink = (y) => { const l = YG && YG.links; return address(l ? l.plan || "" : PLAN_FIRST[y] || ""); };
+// last quarter's numbers were looked at before it had ended, so they need one more look once it has
+const numbersDue = (tag) => { const r = REC[tag], p = prevOf(tag); return !!(r && r.opened) && nowTag() > p && dateTag(r.numbersAt || r.opened) <= p; };
 const el = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const icon = (n) => '<svg class="ic"><use href="#ic-' + n + '"/></svg>';
@@ -972,7 +978,7 @@ function draw() {
   if (!isOpenQ(tag)) {
     const can = isOpenQ(prevOf(tag));
     body.innerHTML = '<div class="q-lock">' + icon("lock") + (can ? '<button type="button" class="q-b p" id="qStart">' + (REC[tag].startStep ? "Carry on with" : "Start planning") + " Q" + (Q + 1) + "</button>" : "") + "</div>";
-    if (can) el("qStart").onclick = startQuarter;
+    if (can) el("qStart").onclick = () => startQuarter();
     return;
   }
   const goals = REC[tag].goals, prev = prevOf(tag), carried = LISTS.flatMap(([k]) => REC[prev][k]).filter((x) => String(x.title || "").trim());
@@ -1146,11 +1152,14 @@ function takeReply(text, tag) {
   used.forEach((k) => save(tag, k));
   return n;
 }
-function startQuarter() {
-  const tag = T(), prev = prevOf(tag), Qn = short(tag), Qp = short(prev), yms = ymsOf(prev);
-  const b = popup("wide", "Start " + Qn, "");
-  const go = (n) => { REC[tag].startStep = n; adding = ""; save(tag, "startStep"); show(); };
-  if (!REC[tag].startStep) REC[tag].startStep = 1;
+function startQuarter(check) {   // check: only the numbers, once the quarter they are for has ended
+  const tag = T(), prev = prevOf(tag), Qn = short(tag), Qp = short(prev), yms = ymsOf(prev), year = afterYear(tag);
+  const b = popup("wide", check ? "Final " + Qp + " numbers" : "Start " + Qn, "");
+  const steps = check === true ? [[1, ""]] : [[1, Qp + " numbers"], [2, "Thinking Time"], [3, Qp + " review"]].filter(([n]) => n !== 2 || !year);
+  let at = check === true ? 1 : REC[tag].startStep || 1; if (year && at === 2) at = 3;
+  const go = (n) => { at = n; REC[tag].startStep = n; adding = ""; save(tag, "startStep"); show(); };
+  if (check !== true) REC[tag].startStep = at;
+  const over = (ym) => ym < todayYmd().slice(0, 7);
   const cell = (k, ym) => {
     const v = man(ym, k), text = v === null ? "" : k === "charged" || k === "banked" ? gbp(v) : v.toLocaleString("en-GB");
     if (k === "charged" || k === "banked") return '<a href="/monthly.html?ym=' + ym + '#kpi" target="_blank" rel="noopener" title="Open ' + MONTHS[+ym.slice(5) - 1] + '">' + (text || "Add") + "</a>";
@@ -1158,22 +1167,23 @@ function startQuarter() {
   };
   function show() {
     if (!b.isConnected) return;
-    const n = REC[tag].startStep, d = figures(prev), link = linksOf(tag).thinking; let m, f;
+    const n = at, d = figures(prev), link = year ? planLink(Y) : linksOf(tag).thinking, ended = nowTag() > prev; let m, f;
     if (n === 1) {
-      m = "<h2>Are these " + Qp + ' numbers right?</h2><table class="w-t"><tr><th></th>' + yms.map((ym) => "<th>" + MONTHS[+ym.slice(5) - 1] + "</th>").join("") + "<th>" + Qp + "</th></tr>" +
+      m = "<h2>" + (ended ? "Are these " + (check === true ? "final " : "") + Qp + " numbers right?" : Qp + " numbers so far") + '</h2><table class="w-t"><tr><th></th>' + yms.map((ym) => "<th>" + MONTHS[+ym.slice(5) - 1] + (over(ym) ? "" : " so far") + "</th>").join("") + "<th>" + Qp + (ended ? "" : " so far") + "</th></tr>" +
         KPIS.map(([k, name]) => "<tr><td>" + name + "</td>" + yms.map((ym) => "<td>" + cell(k, ym) + "</td>").join("") + '<td data-sum="' + k + '">' + fmt(d, k) + "</td></tr>").join("") + "</table>";
-      f = '<button type="button" class="q-b p" data-n="2">' + icon("check") + "Yes, they’re right</button>";
+      f = '<button type="button" class="q-b p" id="wNums">' + icon("check") + (ended ? "Yes, they’re right" : "Right so far") + "</button>";
     } else if (n === 2) {
       m = '<div class="w-ask"><h2>Have you done your ' + Qn + " Thinking Time?</h2>" + (link ? '<a class="q-b" href="' + esc(link) + '"' + (/^https/i.test(link) ? ' target="_blank" rel="noopener"' : "") + ">" + icon("note") + "Open " + Qn + " Thinking Time</a>" : "") + "</div>";
       f = '<button type="button" class="q-b bk" data-n="1">Back</button><button type="button" class="q-b" data-shut>Not yet</button><button type="button" class="q-b p" data-n="3">' + icon("check") + "Yes, it’s done</button>";
     } else {
       m = "<h2>Review " + Qp + '</h2><div class="w-get"><button type="button" class="q-b" id="wCopy">' + icon("note") + 'Copy request for Claude</button><textarea id="wPaste" aria-label="Paste Claude’s reply here" placeholder="Paste Claude’s reply here"></textarea></div><div class="q-three">' +
         LISTS.map(([k, name, a]) => listHtml(prev, k, name, a, "wiz")).join("") + sumHtml(prev) + "</div>";
-      f = '<button type="button" class="q-b bk" data-n="2">Back</button><button type="button" class="q-b p" id="wDone">' + icon("check") + "Done, plan " + Qn + "</button>";
+      f = '<button type="button" class="q-b bk" data-n="' + (year ? 1 : 2) + '">Back</button><button type="button" class="q-b p" id="wDone">' + icon("check") + "Done, plan " + Qn + "</button>";
     }
-    b.firstChild.innerHTML = '<div class="w-top"><ol>' + [Qp + " numbers", "Thinking Time", Qp + " review"].map((x, i) => '<li class="' + (i + 1 < n ? "ok" : i + 1 === n ? "on" : "") + '"><b>' + (i + 1 < n ? icon("check") : i + 1) + "</b>" + x + "</li>").join("") +
+    b.firstChild.innerHTML = '<div class="w-top"><ol>' + (check === true ? "" : steps.map(([k, x], i) => '<li class="' + (k < n ? "ok" : k === n ? "on" : "") + '"><b>' + (k < n ? icon("check") : i + 1) + "</b>" + x + "</li>").join("")) +
       '</ol><button type="button" class="q-ib" data-shut aria-label="Close">' + icon("close") + '</button></div><div class="w-main">' + m + '</div><div class="w-foot">' + f + "</div>";
     b.querySelectorAll("[data-n]").forEach((x) => { x.onclick = () => go(+x.dataset.n); });
+    if (el("wNums")) el("wNums").onclick = () => { REC[tag].numbersAt = new Date().toISOString(); save(tag, "numbersAt"); if (check === true) b.shut(); else go(year ? 3 : 2); };
     b.querySelectorAll("[data-shut]").forEach((x) => { x.onclick = b.shut; });
     b.querySelectorAll("[data-k]").forEach((i) => {
       const text = () => { const v = man(i.dataset.ym, i.dataset.k); return v === null ? "" : v.toLocaleString("en-GB"); };
@@ -1186,7 +1196,7 @@ function startQuarter() {
     });
     wireReview(b, show);
     if (el("wCopy")) el("wCopy").onclick = () => {
-      const t = "Read my " + Qn + " Thinking Time" + (link ? ": " + link : "") + "\nUse my answers and what we’ve talked about to write my " + Qp + " review. Only use what I’ve said. One short line each, no more than 5 issues and 5 opportunities, in exactly this layout:\n\nIssues\n- \n\nOpportunities\n- \n\nWhat went well\n\nWhat didn’t\n\nWhat we’ll do differently";
+      const t = (year ? "Read my " + Y + " plan" + (link ? ": " + link : "") + "\nUse that, my yearly review and what we’ve talked about" : "Read my " + Qn + " Thinking Time" + (link ? ": " + link : "") + "\nUse my answers and what we’ve talked about") + " to write my " + Qp + " review. Only use what I’ve said. One short line each, no more than 5 issues and 5 opportunities, in exactly this layout:\n\nIssues\n- \n\nOpportunities\n- \n\nWhat went well\n\nWhat didn’t\n\nWhat we’ll do differently";
       Promise.resolve().then(() => navigator.clipboard.writeText(t)).then(() => toast("Copied. Paste it to Claude"), () => toast("Couldn’t copy"));
     };
     if (el("wPaste")) el("wPaste").oninput = (e) => {
@@ -1201,10 +1211,10 @@ function startQuarter() {
     };
   }
   wizard = { show, async back() {   // back from Monthly: read the months again
-    if (REC[tag].startStep !== 1 || /INPUT/.test((document.activeElement || {}).tagName || "")) return;
+    if (at !== 1 || /INPUT/.test((document.activeElement || {}).tagName || "")) return;
     try { takeMonths((await getJson(STORE + "?monthly=1", (j) => Array.isArray(j.months))).months); show(); } catch (e) {}
   } };
-  b.onshut = () => { wizard = null; adding = ""; if (REC[tag].startStep) save(tag, "startStep"); draw(); };
+  b.onshut = () => { wizard = null; adding = ""; if (check !== true) save(tag, "startStep"); draw(); };
   show();
 }
 
@@ -1247,9 +1257,10 @@ function drawLinks() {
   const box = el("qLinks"), tag = T(); box.hidden = !ready || table || !isOpenQ(tag);
   if (box.hidden) { box.innerHTML = ""; return; }
   const links = linksOf(tag), set = (k, v) => { REC[tag].links = Object.assign(linksOf(tag), { [k]: v }); save(tag, "links"); drawLinks(); };
-  box.innerHTML = KINDS.map(([k, name, ic]) => pasting === k ? '<input type="text" data-link="' + k + '" placeholder="Paste the ' + name + ' link" aria-label="' + name + ' link">'
+  box.innerHTML = (numbersDue(tag) ? '<button type="button" class="q-b p" id="qFinal">Check final ' + short(prevOf(tag)) + " numbers</button>" : "") + KINDS.filter(([k]) => k !== "thinking" || !afterYear(tag) || links.thinking).map(([k, name, ic]) => pasting === k ? '<input type="text" data-link="' + k + '" placeholder="Paste the ' + name + ' link" aria-label="' + name + ' link">'
     : address(links[k] || "") ? '<span class="yr-link"><a href="' + esc(links[k]) + '"' + (/^https/i.test(links[k]) ? ' target="_blank" rel="noopener"' : "") + ">" + icon(ic) + name + '</a><button type="button" data-unlink="' + k + '" title="Remove link" aria-label="Remove the ' + name + ' link">' + icon("close") + "</button></span>"
     : '<button type="button" class="yr-addlink" data-addlink="' + k + '">' + icon("plus") + name + "</button>").join("");
+  if (el("qFinal")) el("qFinal").onclick = () => startQuarter(true);
   box.querySelectorAll("[data-addlink]").forEach((b) => { b.onclick = () => { pasting = b.dataset.addlink; drawLinks(); }; });
   box.querySelectorAll("[data-unlink]").forEach((b) => { b.onclick = () => { const k = b.dataset.unlink, was = links[k]; set(k, ""); toast("Link removed", "Undo", () => set(k, was)); }; });
   const inp = box.querySelector("input"); if (!inp) return;
