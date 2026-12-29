@@ -2446,7 +2446,7 @@ async function boot(){
   await loadAll();
   // the ?ym= has done its job; left in the address, a reload would keep going back to it
   if(askedYm() && window.history && window.history.replaceState){
-    if(window.BSYear) window.BSYear.look(ymParts(curYm).y);
+    if(window.BSYear && mpViewFromHash() === "plan") window.BSYear.look(ymParts(curYm).y);
     try{ window.history.replaceState(null, "", window.location.pathname + (MP_VIEW_HASH[mpViewFromHash()] || "")); }catch(e){}
   }
   rebuildMonthSel();
@@ -2471,7 +2471,7 @@ function mpQid(){ return "f"+Math.random().toString(36).slice(2,9); }
 function mpFmtTime(iso){ if(!iso) return ""; try{ const d=new Date(iso); return d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
 
 let mpLoadSeq = 0, mpLoaded = false, mpSaveChain = Promise.resolve();
-async function renderMonthlyPlan(){
+async function renderMonthlyPlan(fromSave){
   const ym = curYm;
   if(!ym){ document.getElementById("mpBody").innerHTML = `<div class="mp-loading">No month selected.</div>`; return; }
   mpYm = ym;
@@ -2486,6 +2486,8 @@ async function renderMonthlyPlan(){
   document.getElementById("mpMonthLabel").textContent = ymLabel(ym);
   document.getElementById("mpSavedMsg").textContent = "";
   document.getElementById("mpBody").innerHTML = `<div class="mp-loading">Loading this month's plan…</div>`;
+  if(!fromSave) await mpSaveChain;   // v370: a save still on its way lands before the month is read again
+  if(seq !== mpLoadSeq) return;
   let data = null, readOk = false;
   try{
     const res = await fetch(STORE + "?monthlyplan=" + encodeURIComponent(ym));
@@ -3239,37 +3241,42 @@ function mpCommit(sectionKey){
    when it saved and false when it did not, so a caller no longer says "added" over a failure. */
 function mpSaveSection(sectionKey){
   if(!mpPlan || !mpYm) return Promise.resolve(false);
+  if(!mpLoaded || mpPlan.ym !== mpYm) return Promise.resolve(false);   // only a plan that loaded, for the month on screen
   mpSyncFromDom();
-  const run = ()=>mpSaveSectionNow(sectionKey);
+  // v370: what is saved is settled NOW, with the month it belongs to. A save waiting its turn
+  // used to read the page when it ran, so changing month in the meantime dropped the words.
+  const plan = mpPlan, patch = { ym: plan.ym };
+  (MP_SECTION_FIELDS[sectionKey]||[]).forEach(f=>{ patch[f] = plan[f] === undefined ? undefined : JSON.parse(JSON.stringify(plan[f])); });
+  const run = ()=>mpSaveSectionNow(sectionKey, plan, patch);
   mpSaveChain = mpSaveChain.then(run, run);
   return mpSaveChain;
 }
-async function mpSaveSectionNow(sectionKey){
-  if(!mpPlan || !mpYm) return false;
-  if(!mpLoaded || mpPlan.ym !== mpYm) return false;   // only a plan that loaded, for the month on screen
+async function mpSaveSectionNow(sectionKey, plan, patch){
+  const here = ()=>mpPlan === plan;   // still the month on screen?
   const btn = document.getElementById("mpbtn-"+sectionKey);
   const msg = document.getElementById("mpmsg-"+sectionKey);
   if(btn){ btn.disabled = true; btn.textContent = "Saving…"; }
-  const patch = { ym: mpPlan.ym };
-  (MP_SECTION_FIELDS[sectionKey]||[]).forEach(f=>{ patch[f] = mpPlan[f]; });
   const failed = (label)=>{
+    if(!here()){ mpToast("A change to " + ymLabel(plan.ym) + " was not saved. Go back to that month and make it again."); return false; }
     if(msg){ msg.textContent = label; msg.className = "mp-ssaved"; }
     mpToast("That change was not saved. It is still on screen: check your connection and press Save to try again.");
     return false;
   };
   try{
     const res = await fetch(STORE, {method:"POST",headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ monthlyPlan: patch, base: mpPlan.lastUpdated || "" })});
+      body: JSON.stringify({ monthlyPlan: patch, base: plan.lastUpdated || "" })});
     if(res.status === 409){
+      if(!here()) return failed("");
       mpToast("This month was changed somewhere else (another tab, the Weekly page or Grok), so the latest has been loaded. Your last change was not saved: make it again.");
       if(btn){ btn.disabled = false; btn.textContent = "Save"; }
-      await renderMonthlyPlan();
+      await renderMonthlyPlan(true);   // this IS the save queue, so it must not wait for it
       return false;
     }
     const r = await res.json();
     if(r && r.ok){
-      if(r.plan && r.plan.lastUpdated) mpPlan.lastUpdated = r.plan.lastUpdated;
-      mpMarkSectionSaved(sectionKey);   // v100: this section is now clean
+      if(r.plan && r.plan.lastUpdated) plan.lastUpdated = r.plan.lastUpdated;
+      if(!here()) return true;
+      mpSaved[sectionKey] = JSON.stringify((MP_SECTION_FIELDS[sectionKey]||[]).map(f=>patch[f]));   // v100: this section is now clean, as saved
       if(msg){ msg.textContent = "Saved " + mpFmtTime(mpPlan.lastUpdated); msg.className = "mp-ssaved ok"; }
       return true;
     }

@@ -110,7 +110,7 @@ function fullProject() {
     canvas: [{ id: "v_1", name: "The funnel", kind: "board", fileId: "f_scene", thumbId: "f_png",
       mime: "application/json", size: 900, note: "how leads arrive", stepId: "s_1",
       addedAt: "2026-09-20T09:00:00.000Z", updatedAt: "2026-09-20T09:00:00.000Z" }],
-    archived: false, archivedAt: "", createdAt: "2026-09-20T09:00:00.000Z", lastUpdated: "2026-09-20T09:00:00.000Z",
+    archived: false, archivedAt: "", completedAt: "", createdAt: "2026-09-20T09:00:00.000Z", lastUpdated: "2026-09-20T09:00:00.000Z",
   };
 }
 function fullStep() {

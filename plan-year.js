@@ -36,7 +36,10 @@
     }).join("");
     el.onclick = function (e) {
       var b = e.target.closest("[data-year]"); if (!b) return;
-      look(Number(b.getAttribute("data-year"))); draw(el, onPick); onPick(get());
+      var y = Number(b.getAttribute("data-year"));
+      look(y);
+      if (y === home()) write("bodysculpt:planYear", String(y));   // v370: picking the newest year by hand is starting it
+      draw(el, onPick); onPick(get());
     };
   }
   window.BSYear = { get: get, look: look, start: start, started: started, years: years, calendar: calendar, draw: draw };

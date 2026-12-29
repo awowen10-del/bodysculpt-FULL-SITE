@@ -426,6 +426,42 @@
   .ring-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font-size:13px;font-weight:800;color:var(--ink-strong);letter-spacing:-.4px;}
 
+  /* v370: COMPLETING A PROJECT. Ash: "make it a game to complete them ... a different coloured
+     box, a big 'completed' stamp, under its own category". All steps ticked turns the card green
+     and offers the button; pressing it stamps the card and moves it to Completed. */
+  .p-cell{position:relative;display:flex;flex-direction:column;}
+  .p-cell .p-card{flex:1;width:100%;}
+  .p-cell.ready .p-card{border-color:var(--green);border-bottom:0;border-radius:var(--r-lg) var(--r-lg) 0 0;}
+  .p-cell.ready .p-card:hover{transform:none;}
+  .p-win{font-family:var(--font-display);font-size:14.5px;font-weight:800;color:var(--on-accent);background:var(--green);
+    border:1px solid var(--green);border-radius:0 0 var(--r-lg) var(--r-lg);padding:13px;cursor:pointer;display:flex;align-items:center;
+    justify-content:center;gap:8px;transition:filter var(--tap);}
+  .p-win:hover{filter:brightness(1.08);}
+  .abtn.win{background:var(--green);border-color:var(--green);color:var(--on-accent);font-weight:700;}
+  .abtn.win .ic{color:var(--on-accent);}
+  .p-donehead{display:flex;align-items:center;gap:10px;margin:36px 0 var(--sp-4);}
+  .p-donehead h2{font-size:20px;font-weight:800;letter-spacing:-.4px;color:var(--ink-strong);}
+  .p-donehead .ic{width:22px;height:22px;color:var(--green);}
+  .p-card.won{background:rgba(var(--green-rgb),.09);border-color:rgba(var(--green-rgb),.38);}
+  .p-card.won::before{background:var(--green);}
+  .p-card.won .p-cbody{flex-direction:column;gap:0;}
+  .p-card.won .p-cfoot{background:transparent;border-top-color:rgba(var(--green-rgb),.25);min-height:46px;padding-right:100px;}
+  .p-card.won .p-cfoot .ic{color:var(--green);}
+  .stamp{align-self:center;margin:20px 0 10px;transform:rotate(-8deg);border:4px solid var(--green);border-radius:10px;
+    outline:1.5px solid var(--green);outline-offset:3px;color:var(--green);padding:7px 18px 6px;text-align:center;
+    font-family:var(--font-display);font-size:25px;font-weight:800;letter-spacing:.09em;line-height:1.05;text-transform:uppercase;}
+  .stamp small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;margin-top:4px;}
+  .p-reopen{position:absolute;right:12px;bottom:8px;font-family:inherit;font-size:12px;font-weight:600;color:var(--ink-dim);
+    background:transparent;border:0;border-radius:var(--r-md);padding:7px 10px;cursor:pointer;}
+  .p-reopen:hover{background:rgba(var(--green-rgb),.14);color:var(--ink);}
+  .p-cell.just .stamp{animation:stampin .5s cubic-bezier(.2,1.5,.4,1) .25s both;}
+  .p-cell.just .p-card{animation:thud .3s ease .5s;}
+  @keyframes stampin{from{opacity:0;transform:rotate(-26deg) scale(3);}to{opacity:1;transform:rotate(-8deg) scale(1);}}
+  @keyframes thud{40%{transform:scale(.97);}}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:390;overflow:hidden;}
+  .confetti i{--dx:0px;--dy:0px;--rot:0deg;position:absolute;width:9px;height:14px;border-radius:2px;animation:confetti 1.5s cubic-bezier(.15,.6,.4,1) forwards;}
+  @keyframes confetti{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0;}}
+
   /* the small state words, used on cards, rows and the board head */
   .pill{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
     padding:3px 9px;border-radius:var(--r-pill);white-space:nowrap;}
@@ -854,6 +890,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
      → in "Thinking Time → AI Analysis", the · separators and the • bullets are text. -->
 <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs>
 <symbol id="ic-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="ic-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
 <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></symbol>
 <symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="ic-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
@@ -973,9 +1010,6 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   <div class="p-head">
     <div>
       <div class="p-title">Projects</div>
-      <div class="p-sub">A project is something big enough to need steps. Give it a name, say what
-        done looks like, then break it into the steps that get you there — and let the Deadlines
-        tab tell you what is next.</div>
     </div>
     <div class="p-tools">
       <button type="button" class="abtn quiet" id="archToggle"><svg class="ic"><use href="#ic-archive"/></svg> Show archived</button>
@@ -1491,12 +1525,16 @@ function renderProjects() {
     wireEmptyState();
     return;
   }
-  host.innerHTML = projStatsHtml(live.filter((p) => !p.archived)) + '<div class="p-grid">' + live.map((p) => {
+  // v370: completed ones leave the working grid for a section of their own underneath
+  const going = live.filter((p) => !isCompleted(p));
+  const won = live.filter(isCompleted).sort((a, b) => completedOn(b).localeCompare(completedOn(a)));
+  host.innerHTML = projStatsHtml(going.filter((p) => !p.archived)) + '<div class="p-grid">' + going.map((p) => {
+    const ready = isReady(p);
     const pr = progressOf(p);
     const nd = nextDue(p);
     const od = overdueCount(p);
     const dm = nd ? dueMeta(nd.due, false) : null;
-    return '<button type="button" class="p-card ' + accentClass(p) + (p.archived ? " arch" : "") + '" data-open="' + esc(p.id) + '">' +
+    return '<div class="p-cell' + (ready ? " ready" : "") + '"><button type="button" class="p-card ' + accentClass(p) + (p.archived ? " arch" : "") + '" data-open="' + esc(p.id) + '">' +
       '<div class="p-cbody"><div class="p-cmain">' +
         '<div class="p-cname">' + esc(p.name) + '</div>' +
         (p.summary ? '<div class="p-csum">' + esc(p.summary) + '</div>' : "") +
@@ -1510,12 +1548,86 @@ function renderProjects() {
       '<div class="p-cfoot">' +
         '<svg class="ic"><use href="#ic-check"/></svg><span><strong>' + pr.done + '</strong> of ' + pr.total + ' steps done</span>' +
         (nd ? '<span class="sep">·</span><svg class="ic"><use href="#ic-calendar"/></svg><span>Next: ' + esc(nd.title.slice(0, 40)) + ' — ' + esc(dm.long) + '</span>'
-            : '<span class="sep">·</span><span>No dates set</span>') +
-      '</div></button>';
-  }).join("") + '</div>';
+            : ready ? "" : '<span class="sep">·</span><span>No dates set</span>') +
+      '</div></button>' +
+      (ready ? '<button type="button" class="p-win" data-win="' + esc(p.id) + '"><svg class="ic"><use href="#ic-star"/></svg> Complete this project</button>' : "") +
+    '</div>';
+  }).join("") + '</div>' + (won.length ? completedHtml(won) : "");
+  [...host.querySelectorAll("[data-win]")].forEach((b) => {
+    b.onclick = () => completeProject(S.projects.find((p) => p.id === b.dataset.win));
+  });
+  [...host.querySelectorAll("[data-reopen]")].forEach((b) => {
+    b.onclick = () => reopenProject(S.projects.find((p) => p.id === b.dataset.reopen));
+  });
   [...host.querySelectorAll("[data-open]")].forEach((b) => {
     b.onclick = () => openProject(b.dataset.open, "board");
   });
+}
+/* ---------- v370: completing a project ---------- */
+const isCompleted = (p) => p.status === "done" && !p.archived;
+const isReady = (p) => { const pr = progressOf(p); return !p.archived && p.status !== "done" && pr.total > 0 && pr.done === pr.total; };
+// the day on the stamp. One finished before v370 has no date, so its last ticked step says.
+function completedOn(p) {
+  if (p.completedAt) return ymdOf(new Date(p.completedAt));
+  const last = liveSteps(p).filter((s) => s.done).map((s) => String(s.updatedAt || "")).sort().pop();
+  const d = new Date(last || p.lastUpdated || Date.now());
+  return isNaN(d) ? today() : ymdOf(d);
+}
+const completedIn = (year) => S.projects.filter((p) => isCompleted(p) && completedOn(p).slice(0, 4) === year).length;
+let justCompleted = "";
+function completedHtml(won) {
+  const years = [...new Set(won.map((p) => completedOn(p).slice(0, 4)))];
+  return years.map((y) => {
+    const ps = won.filter((p) => completedOn(p).slice(0, 4) === y);
+    return '<div class="p-donehead"><svg class="ic"><use href="#ic-star"/></svg><h2>Completed in ' + esc(y) + '</h2><span class="pill st-done">' + ps.length + '</span></div>' +
+      '<div class="p-grid">' + ps.map((p) => {
+        const pr = progressOf(p);
+        return '<div class="p-cell' + (p.id === justCompleted ? " just" : "") + '"><button type="button" class="p-card won" data-open="' + esc(p.id) + '">' +
+          '<div class="p-cbody"><div class="p-cname">' + esc(p.name) + '</div>' +
+          '<div class="stamp">Completed<small>' + esc(dLabelFull(completedOn(p))) + '</small></div></div>' +
+          '<div class="p-cfoot"><svg class="ic"><use href="#ic-check"/></svg><span><strong>' + pr.done + '</strong> of ' + pr.total + ' steps done</span></div></button>' +
+          '<button type="button" class="p-reopen" data-reopen="' + esc(p.id) + '">Reopen</button></div>';
+      }).join("") + '</div>';
+  }).join("");
+}
+function completeProject(p) {
+  if (!p || p.status === "done") return;
+  const before = p.status;
+  p.status = "done"; p.completedAt = new Date().toISOString();
+  pCommit(p);
+  justCompleted = p.id;
+  showView("projects");
+  const card = document.querySelector(".p-cell.just");
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: "center" });
+  setTimeout(() => confetti(card), 480);
+  setTimeout(() => { justCompleted = ""; }, 1500);
+  const y = today().slice(0, 4), n = completedIn(y);
+  toastUndo('"' + p.name + '" completed. That\'s ' + n + " in " + y, "Undo", () => {
+    p.status = before; p.completedAt = ""; pCommit(p); showView("projects"); toast("Back with your live projects");
+  });
+}
+function reopenProject(p) {
+  if (!p) return;
+  const at = p.completedAt || "";
+  p.status = "active"; p.completedAt = "";
+  pCommit(p); showView("projects");
+  toastUndo('"' + p.name + '" is back with your live projects', "Undo", () => {
+    p.status = "done"; p.completedAt = at; pCommit(p); showView("projects");
+  });
+}
+function confetti(from) {
+  if (!from || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  const r = from.getBoundingClientRect(), box = document.createElement("div");
+  box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  const cols = ["--green", "--orange", "--amber", "--blue", "--red", "--info"];
+  for (let i = 0; i < 80; i++) {
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 320, el = document.createElement("i");
+    el.style.cssText = "left:" + (r.left + r.width / 2) + "px;top:" + (r.top + r.height / 2) + "px;background:var(" + cols[i % cols.length] + ");--dx:" +
+      Math.round(Math.cos(a) * d) + "px;--dy:" + Math.round(Math.sin(a) * d + 140) + "px;--rot:" + Math.round(Math.random() * 900 - 450) + "deg;";
+    box.appendChild(el);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 1700);
 }
 /* v242: every project at a glance — the Health page's four numbers: what is on the go, how
    far through the steps, what is late, and the next date. Display only. */
@@ -1579,6 +1691,7 @@ function renderBoard() {
         (p.startDate ? '<span class="pill calm">From ' + esc(dLabel(p.startDate)) + '</span>' : "") +
         (p.targetDate ? '<span class="pill ' + (target.cls === "late" ? "late" : target.cls === "soon" ? "soon" : "calm") + '">By ' + esc(dLabelFull(p.targetDate)) + ' — ' + esc(target.long) + '</span>' : "") +
         (od ? '<span class="pill late">' + od + ' step' + (od === 1 ? "" : "s") + ' overdue</span>' : "") +
+        (isReady(p) ? '<button type="button" class="abtn win" id="winProjBtn"><svg class="ic"><use href="#ic-star"/></svg> Complete this project</button>' : "") +
         '<button type="button" class="abtn quiet" id="editProjBtn"><svg class="ic"><use href="#ic-pencil"/></svg> Edit project</button>' +
         (p.archived ? "" : '<button type="button" class="abtn quiet" id="archProjBtn"><svg class="ic"><use href="#ic-archive"/></svg> Archive</button>') +
       '</div>' +
@@ -1592,6 +1705,8 @@ function renderBoard() {
   '</div></div>';
   const eb = $("editProjBtn");
   if (eb) eb.onclick = () => openProjectSheet(p);
+  const wb = $("winProjBtn");
+  if (wb) wb.onclick = () => completeProject(p);
   const ab = $("archProjBtn"), ub = $("unarchProjBtn");
   if (ab) ab.onclick = () => archiveProject(p);
   if (ub) ub.onclick = () => archiveProject(p);
@@ -2232,7 +2347,8 @@ async function toggleStepDone() {
     s.done = want; s.updatedAt = new Date().toISOString(); pCommit();
   }
   renderStep(); renderBoard();
-  toast(want ? "Done — moved to " + doneStageName(p) : "Back on the board");
+  if (want && isReady(p)) toastUndo("That's every step of \"" + p.name + "\" done", "Complete it", () => completeProject(p));
+  else toast(want ? "Done — moved to " + doneStageName(p) : "Back on the board");
 }
 /* deleting a step keeps it. It is flagged, hidden, and the toast that says so is the way
    back — because the notes on a step are often the only record of why it existed. */
@@ -2859,7 +2975,8 @@ function saveProjectSheet() {
   const target = $("pfTarget").value || "";
   const status = $("pfStatus").value;
   if (sheetEditing) {
-    Object.assign(sheetEditing, { name, summary, startDate: start, targetDate: target, status, accent: sheetAccent });
+    const completedAt = status !== "done" ? "" : sheetEditing.status === "done" ? (sheetEditing.completedAt || "") : new Date().toISOString();
+    Object.assign(sheetEditing, { name, summary, startDate: start, targetDate: target, status, completedAt, accent: sheetAccent });
     pCommit();
     closeProjectSheet();
     showView(S.view);
@@ -2873,6 +2990,7 @@ function saveProjectSheet() {
     id: newId("p_"), name, summary, status, accent: sheetAccent,
     startDate: start, targetDate: target,
     columns: defaultColumns(), steps: [], canvas: [], archived: false,
+    completedAt: status === "done" ? n : "",
     createdAt: n, lastUpdated: n,
   };
   if (t) {

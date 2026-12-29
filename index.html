@@ -4761,7 +4761,10 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
     const pr = await fetch(WP_PROJECTS + "?list=1").then(x=>x.json());
     const all = (pr && Array.isArray(pr.projects)) ? pr.projects : [];
     wpProjects = { loaded: true,
-      list: all.filter(p=>p && p.id && p.name && !p.archived && p.status !== "done") };
+      // v370: a completed project's ticked steps stay on the weeks they were done in. Only those
+      // steps come with it, so nothing of it is offered, overdue or pulled into a week again.
+      list: all.filter(p=>p && p.id && p.name && !p.archived)
+        .map(p=>p.status !== "done" ? p : Object.assign({}, p, { completed:true, steps:(p.steps||[]).filter(st=>st && st.done) })) };
   }catch(e){ wpProjects = { list: [], loaded: false }; }
 
   // Migrate old timeBlocks (plain strings) into {text} form so free text is preserved.
@@ -9407,7 +9410,7 @@ function wpOverdueHtml(){
 }
 // Buffer → project: the task becomes a To do step on the chosen board, then leaves the buffer
 function wpToProjectHtml(it){
-  const list = wpProjects.list || [];
+  const list = (wpProjects.list || []).filter(p=>!p.completed);
   if(!wpProjects.loaded || !list.length || !String(it.title||"").trim()) return "";
   return `<select class="wp-to-proj" title="Move this task onto a project's To do" aria-label="Move ${wpEsc(it.title)} to a project"
       onchange="wpBufferToProject('${wpEsc(it.id)}',this.value);this.value=''">

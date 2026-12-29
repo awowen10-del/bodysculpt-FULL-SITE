@@ -1264,8 +1264,9 @@ function editSourceMonths(qi){
   </div>`;
 }
 function editMonth(ym){
-  try { localStorage.setItem("bodysculpt:selectedMonth", ym); } catch(e) {}
-  window.location.href = "/monthly.html";
+  // v370: the month goes in the address. It used to be left as a note in the browser, which
+  // Monthly ignores unless it was made this month, so "Edit July" could open another month.
+  window.location.href = "/monthly.html?ym=" + ym + "#kpi";
 }
 
 function reportPanel(qi){

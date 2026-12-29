@@ -228,6 +228,9 @@ export function cleanProject(raw) {
     // v298: when it was archived, which starts the 30 days. A save that doesn't say keeps the
     // clock running from now; bringing it back clears it.
     archivedAt: raw.archived === true ? (isIso(raw.archivedAt) ? raw.archivedAt : nowIso()) : "",
+    // v370: the day it was completed, for the stamp. Empty on one finished before this, or by
+    // something that doesn't say; the page then works it out from its last ticked step.
+    completedAt: raw.status === "done" && isIso(raw.completedAt) ? raw.completedAt : "",
     createdAt: str(raw.createdAt, 30) || nowIso(),
     lastUpdated: nowIso(),
   };
