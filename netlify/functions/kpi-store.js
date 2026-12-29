@@ -55,6 +55,12 @@ function cleanYearlyGoals(list) {
     return { id: g.id.slice(0, 40), title, done, doneAt: done && typeof g.doneAt === "string" ? g.doneAt.slice(0, 30) : "" };
   }).filter(Boolean).slice(0, 100);
 }
+// v374: where the year was planned: a link to the plan and one to the chat. Only a web address
+// or one that opens the Claude app is kept; anything else is saved as no link.
+function cleanYearLinks(l) {
+  const one = (u) => typeof u === "string" && u.length <= 600 && /^(https|claude):\/\/[^\s"'<>]+$/i.test(u) ? u : "";
+  return { plan: one(l.plan), chat: one(l.chat) };
+}
 
 // Weekly Plan (Phase 1). Each week's plan is stored under its OWN blob key
 // "weekly-plan-YYYY-MM-DD" (keyed by week-ending date). Recurring defaults live in
@@ -1343,6 +1349,9 @@ export default async (req) => {
       await keepPrevious(store, key);
       const goals = { year: Number(g.year), business: cleanYearlyGoals(g.business), personal: cleanYearlyGoals(g.personal),
         lastUpdated: new Date().toISOString() };
+      // a page that knows nothing of the links leaves them as they are
+      const links = g.links && typeof g.links === "object" ? cleanYearLinks(g.links) : existing && existing.links;
+      if (links) goals.links = links;
       await store.set(key, JSON.stringify(goals));
       return Response.json({ ok: true, goals });
     }

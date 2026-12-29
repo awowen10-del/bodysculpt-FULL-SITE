@@ -328,13 +328,19 @@
   .yr-go{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--on-accent);background:var(--teal);border:0;border-radius:var(--r-md);
     padding:10px 16px;cursor:pointer;}
   .yr-go[hidden]{display:none;}
-  .yr-links{display:flex;gap:var(--sp-2);margin-left:auto;}
-  .yr-links[hidden]{display:none;}
-  .yr-links a{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card);
-    border:1px solid var(--line);border-radius:var(--r-md);padding:8px 13px;}
-  .yr-links a:hover{border-color:var(--teal);color:var(--ink-strong);}
-  .yr-links a:focus-visible{outline:none;box-shadow:var(--focus);}
+  /* v374: the plan and the chat behind the year. Paste a link once; the cross takes it off again. */
+  .yr-links{display:flex;gap:var(--sp-2);margin-left:auto;align-items:center;}
+  .yr-link{display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);}
+  .yr-link:hover{border-color:var(--teal);}
+  .yr-link a,.yr-addlink{display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--ink);text-decoration:none;padding:8px 4px 8px 13px;border-radius:var(--r-md);}
+  .yr-addlink{background:transparent;border:1px dashed var(--line);color:var(--ink-dim);padding:8px 13px;cursor:pointer;}
+  .yr-addlink:hover{border-color:var(--teal);color:var(--ink);}
   .yr-links .ic{width:16px;height:16px;color:var(--teal);}
+  .yr-link button{display:grid;place-items:center;width:28px;height:32px;background:transparent;border:0;border-radius:var(--r-md);cursor:pointer;opacity:.45;}
+  .yr-link button:hover,.yr-link button:focus-visible{opacity:1;}
+  .yr-link button .ic{width:13px;height:13px;color:var(--ink-dim);}
+  .yr-links input{font-family:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--teal);border-radius:var(--r-md);padding:8px 13px;width:260px;}
+  .yr-link a:focus-visible,.yr-link button:focus-visible,.yr-addlink:focus-visible,.yr-links input:focus-visible{outline:none;box-shadow:var(--focus);}
   .yr-go:focus-visible{outline:none;box-shadow:var(--focus);}
   .g-two{margin-top:var(--sp-4);display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);align-items:start;}
   @media(max-width:900px){.g-two{grid-template-columns:1fr;}}
@@ -656,7 +662,7 @@ const gFind = (k, id) => G[k].find((g) => g.id === id);
 /* ---------- loading and saving ---------- */
 async function gLoad() {
   const y = BSYear.get(), seq = ++gSeq;
-  G = null; gAdding = "";
+  G = null; gAdding = ""; yrPasting = ""; yrDrawLinks();
   el("gTwo").innerHTML = "";
   let rec = null;
   try {
@@ -672,7 +678,7 @@ async function gLoad() {
     return;
   }
   G = rec; G.year = y;
-  gRender();
+  gRender(); yrDrawLinks();
 }
 let gChain = Promise.resolve(), gWaiting = new Set();
 function gSave() {
@@ -681,7 +687,7 @@ function gSave() {
   gWaiting.add(rec);
   gChain = gChain.then(() => gPost(rec));
 }
-const gBody = (rec, base) => JSON.stringify(Object.assign({ yearlyGoals: { year: rec.year, business: rec.business, personal: rec.personal } }, base ? { base: rec.lastUpdated || "" } : {}));
+const gBody = (rec, base) => JSON.stringify(Object.assign({ yearlyGoals: Object.assign({ year: rec.year, business: rec.business, personal: rec.personal }, rec.links ? { links: rec.links } : {}) }, base ? { base: rec.lastUpdated || "" } : {}));
 async function gPost(rec) {
   gWaiting.delete(rec);
   try {
@@ -846,17 +852,52 @@ function confetti(from) {
 }
 
 /* ---------- the year ---------- */
-// Where each year was planned (v373): the plan on claude.ai, and the chat, which is kept in the Claude app on
-// Ash's Mac, so its link opens the app. A new year needs its own line here.
-const YR_LINKS = {
-  2027: { plan: "https://claude.ai/artifact/Uv6XNxRL2N7RK5WYAHHvtb", chat: "claude://resume?session=f328f959-a9b4-4b70-8b51-89781dab033a" },
-};
+// Where each year was planned (v374): a link to the plan and one to the chat, kept on the year's own record.
+// 2027's were known before the page could save them, so they stand in until that record has its own.
+const YR_KINDS = [["plan", "Plan", "note"], ["chat", "Chat", "chat"]];
+const YR_FIRST = { 2027: { plan: "https://claude.ai/artifact/Uv6XNxRL2N7RK5WYAHHvtb", chat: "claude://resume?session=f328f959-a9b4-4b70-8b51-89781dab033a" } };
+let yrPasting = "";
+const yrLinks = () => Object.assign({ plan: "", chat: "" }, G.links || YR_FIRST[G.year]);
+// a chat in the Claude app is copied as a bare id, and the app opens it from this address
+function yrAddress(t) {
+  t = t.trim();
+  if (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t)) return "claude://resume?session=" + t.toLowerCase();
+  if (/^(www\.)?claude\.ai\//i.test(t)) t = "https://" + t;
+  return t.length <= 600 && /^(https|claude):\/\/[^\s"'<>]+$/i.test(t) ? t : "";
+}
+function yrSetLink(kind, to) { G.links = Object.assign(yrLinks(), { [kind]: to }); gSave(); }
+function yrDrawLinks() {
+  const box = el("yrLinks");
+  box.hidden = !G;
+  if (!G) { box.innerHTML = ""; return; }
+  const links = yrLinks();
+  box.innerHTML = YR_KINDS.map(([k, name, ic]) =>
+    yrPasting === k ? '<input type="text" data-link="' + k + '" placeholder="Paste the ' + name.toLowerCase() + ' link" aria-label="' + name + ' link">'
+    : links[k] ? '<span class="yr-link"><a href="' + esc(links[k]) + '"' + (/^https/i.test(links[k]) ? ' target="_blank" rel="noopener"' : "") + ">" + icon(ic) + name + "</a>" +
+      '<button type="button" data-unlink="' + k + '" title="Remove link" aria-label="Remove the ' + name.toLowerCase() + ' link">' + icon("close") + "</button></span>"
+    : '<button type="button" class="yr-addlink" data-addlink="' + k + '">' + icon("plus") + name + "</button>").join("");
+  box.querySelectorAll("[data-addlink]").forEach((b) => { b.onclick = () => { yrPasting = b.dataset.addlink; yrDrawLinks(); }; });
+  box.querySelectorAll("[data-unlink]").forEach((b) => { b.onclick = () => {
+    const k = b.dataset.unlink, was = links[k], rec = G;
+    yrSetLink(k, ""); yrDrawLinks();
+    toast("Link removed", "Undo", () => { if (rec !== G) return; yrSetLink(k, was); yrDrawLinks(); });
+  }; });
+  const inp = box.querySelector("input"); if (!inp) return;
+  const rec = G; let over = false;
+  const end = (keep) => {
+    if (over || rec !== G) return;
+    const text = inp.value.trim(), to = keep ? yrAddress(text) : "";
+    if (keep && text && !to) { toast("That isn’t a link"); return; }
+    over = true; if (to) yrSetLink(inp.dataset.link, to);
+    yrPasting = ""; setTimeout(yrDrawLinks, 0);
+  };
+  inp.onkeydown = (e) => { if (e.key === "Enter") end(true); if (e.key === "Escape") end(false); };
+  inp.onblur = () => end(true);
+  inp.focus();
+}
 function yrRender() {
   const next = BSYear.calendar() + 1;
   el("yrTitle").textContent = BSYear.get();
-  const links = YR_LINKS[BSYear.get()];
-  el("yrLinks").hidden = !links;
-  el("yrLinks").innerHTML = links ? '<a href="' + links.plan + '" target="_blank" rel="noopener">' + icon("note") + 'Plan</a><a href="' + links.chat + '">' + icon("chat") + 'Chat</a>' : "";
   BSYear.draw(el("yearSwitch"), yrRender);
   // next year is offered from October, until it has been started
   el("yrGo").hidden = BSYear.started() >= next || new Date().getMonth() < 9;
