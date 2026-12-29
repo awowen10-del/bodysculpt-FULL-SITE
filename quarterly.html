@@ -427,6 +427,19 @@
     padding:10px;width:100%;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-top:2px;}
   .add-btn:hover{border-color:var(--orange);color:var(--ink);}
   .add-btn:disabled{opacity:.4;cursor:not-allowed;}
+  /* v372: saved by itself; said once, out of the way */
+  .plan-saved{position:fixed;right:22px;bottom:18px;z-index:60;font-size:12px;font-weight:600;letter-spacing:0;color:var(--ink-dim);background:var(--card);
+    border:1px solid var(--line);border-radius:var(--r-pill);padding:6px 13px;box-shadow:var(--shadow);}
+  .plan-saved:empty{display:none;}
+  .plan-saved.bad{color:var(--red);border-color:var(--red);font-weight:700;}
+  .plan-saved button,.plan-clash button{font-family:inherit;font-size:12px;font-weight:700;margin-left:10px;color:var(--ink-strong);background:var(--card);
+    border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 12px;cursor:pointer;}
+  .plan-clash{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:12px 0;padding:12px 16px;font-size:13.5px;font-weight:600;color:var(--ink-strong);
+    background:var(--card);border:2px solid var(--amber);border-radius:var(--r-md);position:sticky;top:10px;z-index:50;box-shadow:var(--shadow-lift);}
+  .plan-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:400;background:var(--ink-strong);color:var(--on-accent);
+    font-size:13.5px;font-weight:600;border-radius:var(--r-pill);padding:10px 10px 10px 20px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-lift);}
+  .plan-toast[hidden]{display:none;}
+  .plan-toast button{font-family:inherit;font-size:13px;font-weight:800;color:var(--ink-strong);background:var(--card);border:0;border-radius:var(--r-pill);padding:8px 15px;cursor:pointer;}
   .save-row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;}
   .save-btn{background:var(--orange);color:var(--on-accent);border:none;border-radius:9px;padding:10px 18px;
     font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;}
@@ -1072,11 +1085,13 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
   <div class="ws-head">
     <div class="ws-title"><span id="wsQuarterName"></span> <span class="qstate" id="planQstate"></span>
       <span class="ws-months" id="wsMonths"></span>
+      <span class="plan-saved" id="planSaved" role="status"></span>
     </div>
     <div class="ws-sub">One worksheet for the quarter — goals, the numbers behind them, and what you commit to next.</div>
   </div>
   <div id="planPanels"></div>
 </div>
+<div class="plan-toast" id="planToast" role="status" hidden></div>
 <script>
 /* v162: the side nav's drawer, on a narrow screen. Menu opens it, the scrim or Escape
    closes it; on a wide screen the rail is simply there and none of this runs. */
@@ -1450,46 +1465,186 @@ async function loadPlanningStrict(tag){
     return { ok:true, planning: j.planning || null };
   }catch(e){ return { ok:false }; }
 }
+/* ===================== v372: THE WORKSHEET SAVES ITSELF =====================
+   Typing saves a moment later; changing quarter, stage or page saves first. What is unsaved is
+   worked out by comparing each section with what the store last held, so looking never writes.
+   A change that could not be sent is kept in this browser and put back when the quarter opens. */
+const PLAN_SECS = ["goals","reviewNotes","issues","opportunities","nextQuarterGoals","decisionSummary","aiOutputs"];
+let planPick = 0;         // the latest quarter clicked; earlier clicks still waiting give way
 let planLoadSeq = 0;      // each quarter load takes a number; a stale answer is dropped
 let planLoadedTag = "";   // the quarter planData really came from the store for ("" = none)
-async function savePlanningSection(patch, btn, msgEl){
-  // Phase F: block edits to a finalised review quarter's review-owned sections. The server
-  // also enforces this (423); this keeps the UI honest and avoids a pointless round-trip.
-  if(typeof qfIsLocked==="function" && qfIsLocked(planTag)){
-    const reviewOwned = ["issues","opportunities","decisionSummary","reviewNotes","goals","nextQuarterGoals","aiOutputs"];
-    if(Object.keys(patch).some(k=>reviewOwned.includes(k))){
-      if(msgEl){ msgEl.textContent = planTag+" is finalised — reopen to edit."; msgEl.className="save-msg"; }
-      return;
+let planRaw = {};         // each section exactly as the store holds it (JSON)
+let planBase = {};        // each section as this page showed it when it was last saved (JSON)
+let planMerged = false;   // old Priorities were folded into the Rocks on loading (v59)
+let planTimer = null, planChain = Promise.resolve(true);
+const planJson = (v) => JSON.stringify(v === undefined ? null : v);
+const planDraftKey = (tag, kind) => "bodysculpt:quarterly-" + kind + ":" + tag;
+function planKept(tag, kind){ try{ return JSON.parse(localStorage.getItem(planDraftKey(tag, kind)) || "null"); }catch(e){ return null; } }
+function planKeep(tag, kind, v){ try{ if(v) localStorage.setItem(planDraftKey(tag, kind), JSON.stringify(v)); else localStorage.removeItem(planDraftKey(tag, kind)); }catch(e){} }
+
+// a row he added and has not typed in yet is not worth storing
+const PLAN_TEXT = ["title","owner","successMeasure","notes","why","firstAction","impact","outcome","whyItMatters","approvalId"];
+function planValue(k){
+  const v = planData[k];
+  return Array.isArray(v) ? v.filter(x=>x && PLAN_TEXT.some(f=>String(x[f]||"").trim())) : v;
+}
+// what is on screen and not in the store yet: { section: value }, or null
+function planPatch(){
+  if(!planData || !planLoadedTag || planLoadedTag !== planTag || qfIsLocked(planTag)) return null;
+  syncFromDom();
+  const p = {};
+  PLAN_SECS.forEach(k=>{ if(planJson(planValue(k)) !== planBase[k]) p[k] = planValue(k); });
+  if(!Object.keys(p).length) return null;
+  // the folded-in Priorities go with the Rocks, or the next load would fold them in twice
+  if(p.goals && planMerged){ p.priorities = []; p.priorities_archived = planData.priorities_archived; }
+  // "Became a Rock" points at a next-quarter Rock by its id, so that id has to be stored too
+  if((p.issues || p.opportunities) && !p.nextQuarterGoals && JSON.parse(planRaw.nextQuarterGoals || "[]").some(g=>g && !g.id)) p.nextQuarterGoals = planValue("nextQuarterGoals");
+  return JSON.parse(JSON.stringify(p));
+}
+const planFrom = (patch) => { const f = {}; Object.keys(patch).forEach(k=>{ f[k] = planRaw[k] || "null"; }); return f; };
+function planSay(text, bad){
+  const el = document.getElementById("planSaved"); if(!el) return;
+  el.textContent = text; el.className = "plan-saved" + (bad ? " bad" : "");
+  if(bad){ const b = document.createElement("button"); b.type = "button"; b.textContent = "Try again"; b.onclick = planFlush; el.appendChild(b); }
+}
+function planChanged(){ clearTimeout(planTimer); planTimer = setTimeout(planFlush, 900); }
+// save everything unsaved. Resolves false only if it could not be saved.
+function planFlush(){
+  clearTimeout(planTimer);
+  return (planChain = planChain.then(planSaveAll).catch(()=>false));
+}
+async function planSaveAll(){
+  for(let clash = 0; ; ){
+    const patch = planPatch();
+    if(!patch){ if(clash) planSay(""); return true; }
+    const r = await planPost(patch);
+    if(r === "again" && ++clash < 4) continue;
+    if(r !== true){
+      planKeep(planTag, "draft", { from: planFrom(patch), to: patch });
+      planSay("Not saved", true);
+      clearTimeout(planTimer); planTimer = setTimeout(planFlush, 15000);
+      return false;
     }
   }
-  // v299: the year comes from the quarter being saved (planTag), not from today's date. It used
-  // to be YEAR, so a save made while viewing 2027 landed in 2026's quarter of the same number,
-  // and from 1 January every save on a 2026 quarter would have been filed under 2027.
-  // v299: only a quarter that really loaded may be saved, and under the quarter it loaded for
-  if(planLoadedTag !== planTag){
-    if(msgEl){ msgEl.textContent = "This quarter hasn't loaded, so nothing was saved. Reload the page."; msgEl.className = "save-msg"; }
-    return;
-  }
-  const body = { planning: Object.assign({ year: tagYearOf(planTag), quarter: planTag.split("-")[1] }, patch),
-    base: planData.lastUpdated || "" };   // the store refuses a save based on an older copy
-  if(btn){ btn.disabled = true; btn.textContent = "Saving…"; }
+}
+// the year comes from the quarter being saved (planTag), never from today's date (v299)
+function planBody(patch){
+  return JSON.stringify({ planning: Object.assign({ year: tagYearOf(planTag), quarter: planTag.split("-")[1] }, patch),
+    base: planData.lastUpdated || "" });   // the store refuses a save based on an older copy
+}
+async function planPost(patch){
+  planSay("Saving…");
   try{
-    const raw = await fetch(STORE, { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify(body) });
-    if(raw.status === 409){
-      if(msgEl){ msgEl.textContent = "Not saved: this quarter was changed somewhere else after this page loaded it. Copy anything you have just typed, then reload the page."; msgEl.className = "save-msg"; }
-      return;
+    const raw = await fetch(STORE, { method:"POST", headers:{"Content-Type":"application/json"}, body: planBody(patch) });
+    if(raw.status === 409 || raw.status === 423){
+      // changed somewhere else, or finalised there: take the store's copy, then put his words back on it
+      const got = await loadPlanningStrict(planTag);
+      if(!got.ok) return false;
+      if(raw.status === 423) await loadFinalisation(planTag);
+      const mine = planPatch() || patch, from = planFrom(mine);
+      planAdopt(got.planning, planTag);
+      planSettle(from, mine);
+      return "again";
     }
     const res = await raw.json();
-    if(res && res.ok){
-      // merge the authoritative saved fields back onto planData WITHOUT dropping
-      // in-memory fields the server echo doesn't include (it only returns what's
-      // been persisted so far). This keeps unsaved edits in other sections alive.
-      planData = Object.assign({}, planData, res.planning);
-      if(msgEl){ msgEl.textContent = "Saved " + fmtTime(res.planning.lastUpdated); msgEl.className = "save-msg ok"; }
-    } else if(msgEl){ msgEl.textContent = "Save failed — try again"; msgEl.className = "save-msg"; }
-  }catch(e){ if(msgEl){ msgEl.textContent = "Save failed to reach the store"; msgEl.className = "save-msg"; } }
-  finally{ if(btn){ btn.disabled = false; btn.textContent = "Save"; } }
+    if(!res || !res.ok) return false;
+    planData.lastUpdated = res.planning.lastUpdated;
+    Object.keys(patch).forEach(k=>{ planRaw[k] = planJson(res.planning[k]); if(PLAN_SECS.includes(k)) planBase[k] = planJson(patch[k]); });
+    if(patch.priorities) planMerged = false;
+    planKeep(planTag, "draft", null);
+    planSay("Saved " + fmtTime(res.planning.lastUpdated));
+    return true;
+  }catch(e){ return false; }
+}
+// Put unsaved words back over a freshly loaded quarter. A section nobody else touched simply
+// goes back. One that WAS changed elsewhere is never overwritten: his version is kept to one
+// side and he picks.
+function planSettle(from, mine){
+  const clash = {}; let put = false;
+  Object.keys(mine).filter(k=>PLAN_SECS.includes(k)).forEach(k=>{
+    if(planRaw[k] === planJson(mine[k])) return;                       // it did get there
+    if(planRaw[k] === from[k] && !qfIsLocked(planTag)){ planData[k] = mine[k]; put = true; }
+    else clash[k] = mine[k];
+  });
+  if(Object.keys(clash).length) planKeep(planTag, "clash", Object.assign(planKept(planTag, "clash") || {}, clash));
+  planKeep(planTag, "draft", null);
+  renderPanels();
+  if(put) planChanged();
+}
+const PLAN_NAMES = { goals:"Rocks", reviewNotes:"Review the Numbers", issues:"Issues", opportunities:"Opportunities", nextQuarterGoals:"Next Quarter Priorities", decisionSummary:"Decision Summary", aiOutputs:"AI suggestions" };
+function planClashHtml(){
+  const c = planKept(planTag, "clash"); if(!c || qfIsLocked(planTag)) return "";
+  return `<div class="plan-clash" role="alert"><span>${esc2(Object.keys(c).map(k=>PLAN_NAMES[k]||k).join(", "))}: changed in two places</span>
+    <button type="button" onclick="planClash(true)">Use what I typed</button><button type="button" onclick="planClash(false)">Keep what’s below</button></div>`;
+}
+function planClash(mine){
+  const c = planKept(planTag, "clash") || {};
+  syncFromDom();
+  if(mine) Object.keys(c).forEach(k=>{ planData[k] = c[k]; });
+  planKeep(planTag, "clash", null);
+  renderPanels(); planFlush();
+}
+// Make a stored record the one on screen.
+function planAdopt(rec, tag){
+  planData = Object.assign({}, rec);
+  planRaw = {};
+  PLAN_SECS.concat("priorities","priorities_archived").forEach(k=>{ planRaw[k] = planJson(planData[k]); });
+  ["goals","issues","opportunities","nextQuarterGoals","priorities"].forEach(k=>{ planData[k] = planData[k] || []; });
+  ["reviewNotes","decisionSummary","aiOutputs"].forEach(k=>{ planData[k] = planData[k] || {}; });
+  // Phase G: normalise priorities/goals in memory (non-destructive — only persisted on edit).
+  planData.priorities = planData.priorities.map(qgNormalisePriority);
+  planData.goals = planData.goals.map(qgNormaliseRock);
+  // v59: Priorities and Rocks are one concept ("Rocks"). Merge any priorities into goals,
+  // additive-only and de-duplicated, losing no fields. Archive the originals as a safety net.
+  planMerged = planData.priorities.length > 0;
+  qgMergePrioritiesIntoRocks();
+  planLoadedTag = tag;
+  renderPanels();
+  syncFromDom();              // the boxes tidy a few things (blank statuses, line ends): not a change
+  PLAN_SECS.forEach(k=>{ planBase[k] = planJson(planValue(k)); });
+}
+// Draw again without losing what is being typed, or the cursor.
+function planRerender(){
+  if(!planData || planLoadedTag !== planTag) return;
+  syncFromDom();
+  const at = document.activeElement, box = at && at.closest && at.closest("#planPanels .panel"), all = "input,textarea,select";
+  const i = box ? [...box.querySelectorAll(all)].indexOf(at) : -1, sel = i >= 0 && at.selectionStart;
+  renderPanels();
+  if(i < 0) return;
+  const el = document.querySelectorAll(`.panel[data-panel="${box.dataset.panel}"] input,.panel[data-panel="${box.dataset.panel}"] textarea,.panel[data-panel="${box.dataset.panel}"] select`)[i];
+  if(el){ el.focus({ preventScroll:true }); try{ if(typeof sel === "number") el.setSelectionRange(sel, sel); }catch(e){} }
+}
+// Leaving the page: send what is unsaved, and keep a copy here in case it does not arrive.
+function planLeave(){
+  const patch = planPatch(); if(!patch) return;
+  planKeep(planTag, "draft", { from: planFrom(patch), to: patch });
+  try{ fetch(STORE, { method:"POST", headers:{"Content-Type":"application/json"}, body: planBody(patch), keepalive:true }).catch(()=>{}); }catch(e){}
+}
+window.addEventListener("pagehide", planLeave);
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) planFlush(); });
+{
+  const host = document.getElementById("planPanels");
+  ["input","change"].forEach(t=>host.addEventListener(t, (e)=>{ if(e.target.closest("[data-field]")) planChanged(); }));
+}
+let planToastT = null;
+function planToast(msg, undo){
+  const t = document.getElementById("planToast");
+  t.textContent = msg; t.hidden = false;
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "Undo";
+  b.onclick = ()=>{ t.hidden = true; undo(); };
+  t.appendChild(b);
+  clearTimeout(planToastT); planToastT = setTimeout(()=>{ t.hidden = true; }, 8000);
+}
+// The AI panels save through here.
+async function savePlanningSection(patch, btn, msgEl){
+  const say = (t, ok)=>{ if(msgEl){ msgEl.textContent = t; msgEl.className = "save-msg" + (ok ? " ok" : ""); } };
+  if(qfIsLocked(planTag)){ say(planTag + " is finalised — reopen to edit."); return; }
+  if(planLoadedTag !== planTag){ say("This quarter hasn't loaded, so nothing was saved. Reload the page."); return; }
+  Object.assign(planData, patch);
+  if(btn){ btn.disabled = true; }
+  const ok = await planFlush();
+  say(ok ? "Saved" : "Save failed — try again", ok);
+  if(btn){ btn.disabled = false; }
 }
 function fmtTime(iso){
   if(!iso) return "";
@@ -1520,20 +1675,20 @@ function togglePanel(id){
   if(el && openPanels[id]) autosizeTextareas(el, "textarea");
 }
 
-function collectItems(panelId){
+function collectItems(panelId, was){   // v372: `was` = the rows as they were, for the details with no box (ids, links, where it came from)
   const body = document.querySelector(`.panel[data-panel="${panelId}"] .panel-body`);
   if(!body) return [];
   const items = [];
   body.querySelectorAll("[data-item]").forEach(itemEl=>{
-    const obj = {};
+    const obj = Object.assign({}, (was || [])[items.length]);
     itemEl.querySelectorAll("[data-field]").forEach(f=>{ obj[f.getAttribute("data-field")] = f.value; });
     items.push(obj);
   });
   return items;
 }
-function collectFields(panelId){
+function collectFields(panelId, was){
   const body = document.querySelector(`.panel[data-panel="${panelId}"] .panel-body`);
-  const obj = {};
+  const obj = Object.assign({}, was);
   if(body) body.querySelectorAll("[data-field]").forEach(f=>{ obj[f.getAttribute("data-field")] = f.value; });
   return obj;
 }
@@ -1562,8 +1717,7 @@ function goalsPanel(){
     </div>`).join("");
   const addDisabled = goals.length >= 5 ? "disabled" : "";
   const body = carry + (rows || `<div class="empty-hint">No Rocks yet. Add up to 5 — few and important beats many.</div>`)
-    + `<button class="add-btn" ${addDisabled} onclick="addItem('goals')">+ Add Rock${goals.length>=5?" (max 5)":""}</button>`
-    + `<div class="save-row"><button class="save-btn" onclick="saveGoals(this)">Save Rocks</button><span class="save-msg" id="msg-goals">${planData.lastUpdated?"Last saved "+fmtTime(planData.lastUpdated):""}</span></div>`;
+    + `<button class="add-btn" ${addDisabled} onclick="addItem('goals')">+ Add Rock${goals.length>=5?" (max 5)":""}</button>`;
   return panel("goals", "Quarterly Goals / Rocks", goals.length, "The few 90-day priorities for this quarter. Keep it to 1–5.", body);
 }
 
@@ -1575,8 +1729,7 @@ function reviewPanel(){
       <div class="fld"><label>What slipped?</label><textarea data-field="slipped">${esc2(r.slipped||"")}</textarea></div>
       <div class="fld"><label>What did the numbers show?</label><textarea data-field="numbersShowed">${esc2(r.numbersShowed||"")}</textarea></div>
       <div class="fld"><label>What needs attention?</label><textarea data-field="needsAttention">${esc2(r.needsAttention||"")}</textarea></div>
-    </div>
-    <div class="save-row"><button class="save-btn" onclick="saveReview(this)">Save review</button><span class="save-msg" id="msg-review"></span></div>`;
+    </div>`;
   return panel("review", "Review the Numbers", null, "An honest read of the quarter. Pair it with the KPI cards above.", body);
 }
 
@@ -1609,8 +1762,7 @@ function issuesPanel(){
   const openN = openCount(issues);
   const openBadge = openN ? `<span class="open-badge">${openN} still open</span>` : `<span class="open-badge done">all addressed</span>`;
   const body = (rows || `<div class="empty-hint">No issues logged. Capture the real blockers — the point is to solve them, not just list them.</div>`)
-    + `<button class="add-btn" onclick="addItem('issues')">+ Add issue</button>`
-    + `<div class="save-row"><button class="save-btn" onclick="saveIssues(this)">Save issues</button><span class="save-msg" id="msg-issues"></span></div>`;
+    + `<button class="add-btn" onclick="addItem('issues')">+ Add issue</button>`;
   return panel("issues", "Issues", issues.length, "Problems, constraints, and recurring blockers. Each one exits by being Done, becoming a Rock, or Dropped.", body, openBadge);
 }
 
@@ -1643,8 +1795,7 @@ function oppsPanel(){
   const openN = openCount(opps);
   const openBadge = openN ? `<span class="open-badge">${openN} still open</span>` : `<span class="open-badge done">all addressed</span>`;
   const body = (rows || `<div class="empty-hint">No opportunities yet. These aren't problems — they're growth levers worth backing.</div>`)
-    + `<button class="add-btn" onclick="addItem('opportunities')">+ Add opportunity</button>`
-    + `<div class="save-row"><button class="save-btn" onclick="saveOpps(this)">Save opportunities</button><span class="save-msg" id="msg-opps"></span></div>`;
+    + `<button class="add-btn" onclick="addItem('opportunities')">+ Add opportunity</button>`;
   return panel("opps", "Opportunities", opps.length, "Growth levers. Each one exits by being Done, becoming a Rock, or Dropped — same as an issue, just framed as upside.", body, openBadge);
 }
 
@@ -1667,8 +1818,7 @@ function nextPanel(){
     </div>`).join("");
   const addDisabled = ng.length >= 5 ? "disabled" : "";
   const body = (rows || `<div class="empty-hint">Set 1–5 priorities for next quarter. This is the output of the review — commit, don't wish-list.</div>`)
-    + `<button class="add-btn" ${addDisabled} onclick="addItem('nextQuarterGoals')">+ Add next-quarter Rock${ng.length>=5?" (max 5)":""}</button>`
-    + `<div class="save-row"><button class="save-btn" onclick="saveNext(this)">Save next quarter</button><span class="save-msg" id="msg-next"></span></div>`;
+    + `<button class="add-btn" ${addDisabled} onclick="addItem('nextQuarterGoals')">+ Add next-quarter Rock${ng.length>=5?" (max 5)":""}</button>`;
   return panel("next", "Next Quarter Priorities", ng.length, "The 1–5 Rocks you commit to next. These carry forward into next quarter's review.", body);
 }
 
@@ -1686,8 +1836,7 @@ function decisionPanel(){
         <div class="fld"><label>Owners / accountability</label><textarea data-field="owners" placeholder="Who owns what">${esc2(d.owners||"")}</textarea></div>
         <div class="fld"><label>First actions this week</label><textarea data-field="firstActions" placeholder="The very next steps">${esc2(d.firstActions||"")}</textarea></div>
       </div>
-    </div>
-    <div class="save-row"><button class="save-btn" onclick="saveDecision(this)">Save summary</button><span class="save-msg" id="msg-decision"></span></div>`;
+    </div>`;
   return panel("decision", "Quarter Decision Summary", null, "The output of the review meeting — what's true, what's the constraint, and what you're committing to.", body);
 }
 
@@ -1700,7 +1849,12 @@ function addItem(key){
   openPanels[panelIdFor(key)] = true;
   renderPanels();
 }
-function removeItem(key, i){ syncFromDom(); planData[key].splice(i,1); renderPanels(); }
+function removeItem(key, i){
+  syncFromDom();
+  const tag = planTag, gone = planData[key].splice(i,1)[0];
+  renderPanels(); planChanged();
+  planToast("Removed", ()=>{ if(tag !== planLoadedTag) return; syncFromDom(); planData[key].splice(i,0,gone); renderPanels(); planChanged(); });
+}
 function panelIdFor(key){ return {goals:"goals", issues:"issues", opportunities:"opps", nextQuarterGoals:"next"}[key]; }
 // When an Issue/Opportunity disposition changes, capture current edits and re-render so the
 // "Which Rock?" linker appears/disappears. Keeps everything the user has typed (syncFromDom).
@@ -1710,15 +1864,16 @@ function onDispositionChange(which){
   // doesn't keep pointing at a Rock it's no longer tied to.
   const key = (which==="opportunities") ? "opportunities" : "issues";
   (planData[key]||[]).forEach(it=>{ if(it.disposition!=="Became a Rock") delete it.becameRockId; });
-  renderPanels();
+  renderPanels(); planChanged();
 }
 function syncFromDom(){
-  if(document.querySelector('.panel[data-panel="goals"]')) planData.goals = collectItems("goals");
-  if(document.querySelector('.panel[data-panel="issues"]')) planData.issues = collectItems("issues");
-  if(document.querySelector('.panel[data-panel="opps"]')) planData.opportunities = collectItems("opps");
-  if(document.querySelector('.panel[data-panel="next"]')) planData.nextQuarterGoals = collectItems("next");
-  if(document.querySelector('.panel[data-panel="review"]')) planData.reviewNotes = collectFields("review");
-  if(document.querySelector('.panel[data-panel="decision"]')) planData.decisionSummary = collectFields("decision");
+  if(document.getElementById("planPanels").dataset.tag !== planLoadedTag) return;   // v372: never read one quarter's boxes into another
+  if(document.querySelector('.panel[data-panel="goals"]')) planData.goals = collectItems("goals", planData.goals);
+  if(document.querySelector('.panel[data-panel="issues"]')) planData.issues = collectItems("issues", planData.issues);
+  if(document.querySelector('.panel[data-panel="opps"]')) planData.opportunities = collectItems("opps", planData.opportunities);
+  if(document.querySelector('.panel[data-panel="next"]')) planData.nextQuarterGoals = collectItems("next", planData.nextQuarterGoals);
+  if(document.querySelector('.panel[data-panel="review"]')) planData.reviewNotes = collectFields("review", planData.reviewNotes);
+  if(document.querySelector('.panel[data-panel="decision"]')) planData.decisionSummary = collectFields("decision", planData.decisionSummary);
 }
 
 function carryForwardRocks(){
@@ -1729,15 +1884,8 @@ function carryForwardRocks(){
     successMeasure: g.successMeasure||"", notes: g.why? ("Why: "+g.why) : ""
   }));
   openPanels["goals"] = true;
-  renderPanels();
+  renderPanels(); planChanged();
 }
-
-function saveGoals(btn){ syncFromDom(); savePlanningSection({goals: planData.goals}, btn, document.getElementById("msg-goals")); }
-function saveReview(btn){ syncFromDom(); savePlanningSection({reviewNotes: planData.reviewNotes}, btn, document.getElementById("msg-review")); }
-function saveIssues(btn){ syncFromDom(); savePlanningSection({issues: planData.issues}, btn, document.getElementById("msg-issues")); }
-function saveOpps(btn){ syncFromDom(); savePlanningSection({opportunities: planData.opportunities}, btn, document.getElementById("msg-opps")); }
-function saveNext(btn){ syncFromDom(); savePlanningSection({nextQuarterGoals: planData.nextQuarterGoals}, btn, document.getElementById("msg-next")); }
-function saveDecision(btn){ syncFromDom(); savePlanningSection({decisionSummary: planData.decisionSummary}, btn, document.getElementById("msg-decision")); }
 
 /* ===================== AI (Phase 3) ===================== */
 function mentorContext(){
@@ -2147,8 +2295,10 @@ function renderPanels(){
   }
   const finalised = (typeof qfIsLocked==="function" && qfIsLocked(planTag));
   const docClass = "qr-doc" + (finalised ? " qr-final" : "");
-  document.getElementById("planPanels").innerHTML =
-    planHeaderBand(qi)
+  const host = document.getElementById("planPanels");
+  host.dataset.tag = planTag; host.inert = false;
+  host.innerHTML =
+    planClashHtml() + planHeaderBand(qi)
     + `<div class="${docClass}">`
     + goalsPanel() + reportPanel(qi) + reviewPanel() + issuesPanel() + oppsPanel() + nextPanel() + decisionPanel()
     + qgCascadePanel() + qgPendingCarryPanel()
@@ -2260,7 +2410,7 @@ function qgNormalisePriority(p){
 function qgNormaliseRock(g){
   g = g || {};
   const meta = g.meta || {};
-  return {
+  return { ...g,   // v372: anything not named below stays
     // existing visible fields (unchanged)
     title: g.title || "",
     owner: g.owner || "",
@@ -2432,7 +2582,7 @@ async function qgCreateMonthlyLink(btn){
     });
     const w = await fetch(STORE, { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ monthlyPlan: { ym, focus: plan.focus } }) }).then(x=>x.json());
-    if(w && w.ok){ if(msg){ msg.textContent="Monthly milestone created for "+ym; msg.className="save-msg ok"; } await qgLoadMonthlyLinks(); renderPanels(); }
+    if(w && w.ok){ if(msg){ msg.textContent="Monthly milestone created for "+ym; msg.className="save-msg ok"; } await qgLoadMonthlyLinks(); planRerender(); }
     else { if(msg){ msg.textContent="Save failed — retry."; msg.className="save-msg"; } }
   }catch(e){ if(msg){ msg.textContent="Save failed: "+e.message; msg.className="save-msg"; } }
   finally{ if(btn){ btn.disabled=false; btn.textContent="Create monthly milestone"; } }
@@ -2484,10 +2634,10 @@ async function qgRoutePending(candId){
     try{
       const r = await fetch(STORE + "?monthlyplan=" + encodeURIComponent(ym)).then(x=>x.json());
       const plan = (r&&r.plan)?r.plan:{ym,focus:[]}; plan.focus = plan.focus||[];
-      if(plan.focus.some(f=>f.linkId===linkId)){ c.routingReceiptId=linkId; c.status="routed"; await qgPersistPending(); renderPanels(); return; }
+      if(plan.focus.some(f=>f.linkId===linkId)){ c.routingReceiptId=linkId; c.status="routed"; await qgPersistPending(); planRerender(); return; }
       plan.focus.push({ id:qgId("focus"), linkId, sourceType:"carry-forward", title:c.title, monthlyOutcome:c.title, sourceQuarter:qgFinalForDest.reviewTag, status:"Not Started", done:false });
       const w = await fetch(STORE,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({monthlyPlan:{ym,focus:plan.focus}})}).then(x=>x.json());
-      if(w&&w.ok){ c.routingReceiptId=linkId; c.routedTarget="monthly:"+ym; c.status="routed"; await qgPersistPending(); renderPanels(); }
+      if(w&&w.ok){ c.routingReceiptId=linkId; c.routedTarget="monthly:"+ym; c.status="routed"; await qgPersistPending(); planRerender(); }
       else window.alert("Save failed — retry.");
     }catch(e){ window.alert("Save failed: "+e.message); }
   } else if(dest==="Weekly Planning" || dest==="One-off task" || dest==="Recurring standard"){
@@ -2498,11 +2648,11 @@ async function qgRoutePending(candId){
     try{
       const r = await fetch(STORE + "?weeklyplan=" + encodeURIComponent(week)).then(x=>x.json());
       const plan = (r&&r.plan)?r.plan:{weekEnding:week}; plan[bucket] = Array.isArray(plan[bucket])?plan[bucket]:[];
-      if(plan[bucket].some(m=>m&&m.linkId===linkId)){ c.routingReceiptId=linkId; c.status="routed"; await qgPersistPending(); renderPanels(); return; }
+      if(plan[bucket].some(m=>m&&m.linkId===linkId)){ c.routingReceiptId=linkId; c.status="routed"; await qgPersistPending(); planRerender(); return; }
       plan[bucket].push({ id:qgId("wk"), linkId, title:c.title, type: dest==="One-off task"?"oneoff":(dest==="Recurring standard"?"recurring":"priority"), sourceQuarter:qgFinalForDest.reviewTag, week, status:"Not Started" });
       const patch = { weekEnding:week }; patch[bucket]=plan[bucket];
       const w = await fetch(STORE,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({weeklyPlan:patch})}).then(x=>x.json());
-      if(w&&w.ok){ c.routingReceiptId=linkId; c.routedTarget=bucket+":"+week; c.status="routed"; await qgPersistPending(); renderPanels(); }
+      if(w&&w.ok){ c.routingReceiptId=linkId; c.routedTarget=bucket+":"+week; c.status="routed"; await qgPersistPending(); planRerender(); }
       else window.alert("Save failed — retry.");
     }catch(e){ window.alert("Save failed: "+e.message); }
   }
@@ -2575,8 +2725,18 @@ async function guardThinkingTimeSwitch(destTag){
 
 async function selectQuarter(qi){
   const destTag = qTagOf(qi);
-  // Guard before we change planTag or load the destination record.
-  if(!(await guardThinkingTimeSwitch(destTag))) return;
+  const pick = ++planPick;
+  // Guard before we change planTag or load the destination record. v372: the worksheet is saved
+  // first too; if it can't be, stay on this quarter with everything still typed in.
+  if(!(await guardThinkingTimeSwitch(destTag)) || (planLoadedTag && !(await planFlush()))){
+    if(pick === planPick && planTag){
+      selYear = tagYearOf(planTag);
+      if(window.BSYear) window.BSYear.look(selYear);
+      renderQuarterStrip();
+    }
+    return;
+  }
+  if(pick !== planPick) return;
   planTag = destTag;
   const q = QUARTERS[qi];
   const st = quarterState(qi);
@@ -2591,43 +2751,33 @@ async function selectQuarter(qi){
   // load this quarter + previous quarter's next-goals (for carry-forward)
   const seq = ++planLoadSeq;
   planLoadedTag = "";
+  planSay("");
+  document.getElementById("planToast").hidden = true;
+  document.getElementById("planPanels").inert = true;   // the old quarter can't be typed in while the new one loads
   const got = await loadPlanningStrict(destTag);
   if(seq !== planLoadSeq) return;            // a newer quarter was chosen while this one loaded
   if(!got.ok){
     const host = document.getElementById("planPanels");
     const html = `<div class="plan-loading" role="alert" style="padding:18px">This quarter's review didn't load, so nothing is shown and nothing can be saved. Your saved review has not been touched.
       <div style="margin-top:12px"><button type="button" class="ws-btn" onclick="selectQuarter(${qi})">Try again</button></div></div>`;
-    if(host) host.innerHTML = html;
+    if(host){ host.innerHTML = html; host.dataset.tag = ""; host.inert = false; }
     return;
   }
-  planData = got.planning || {};
-  planLoadedTag = destTag;
-  planData.goals = planData.goals || [];
-  planData.issues = planData.issues || [];
-  planData.opportunities = planData.opportunities || [];
-  planData.nextQuarterGoals = planData.nextQuarterGoals || [];
-  planData.priorities = planData.priorities || [];   // Phase G: destination-quarter priorities
-  planData.reviewNotes = planData.reviewNotes || {};
-  planData.decisionSummary = planData.decisionSummary || {};
-  planData.aiOutputs = planData.aiOutputs || {};
-  // Phase G: normalise priorities/goals in memory (non-destructive — only persisted on edit).
-  planData.priorities = planData.priorities.map(qgNormalisePriority);
-  planData.goals = planData.goals.map(qgNormaliseRock);
-  // v59: Priorities and Rocks are one concept ("Rocks"). Merge any priorities into goals,
-  // additive-only and de-duplicated, losing no fields. Archive the originals as a safety net.
-  qgMergePrioritiesIntoRocks();
-  prevQuarterNextGoals = null;
+  let prevGoals = null;
   {   // v367: Q1 reads Q4 of the year before (it used to read nothing)
     const pq = prevQuarterOf(qi, tagYearOf(destTag));
     const prev = await loadPlanning(pq.year + "-Q" + (pq.qi+1));
     if(seq !== planLoadSeq) return;
     if(prev && Array.isArray(prev.nextQuarterGoals) && prev.nextQuarterGoals.length){
-      prevQuarterNextGoals = prev.nextQuarterGoals;
+      prevGoals = prev.nextQuarterGoals;
     }
   }
-  renderPanels();
+  prevQuarterNextGoals = prevGoals;
+  planAdopt(got.planning || {}, destTag);
+  if(planData.lastUpdated) planSay("Saved " + fmtTime(planData.lastUpdated));
+  { const d = planKept(destTag, "draft"); if(d && d.to) planSettle(d.from || {}, d.to); }   // words that never reached the store
   // Phase G: load monthly links + source-review finalisation (pending carry) then re-render.
-  if(typeof qgLoadDestContext==="function"){ qgLoadDestContext().then(()=>{ if(currentStage==="review") renderPanels(); }); }
+  if(typeof qgLoadDestContext==="function"){ qgLoadDestContext().then(()=>{ if(currentStage==="review") planRerender(); }); }
   // Phase A: keep Thinking Time in sync with the selected quarter.
   if(typeof loadThinkingTime === "function"){
     await loadThinkingTime(planTag);
@@ -4168,6 +4318,7 @@ function qapNorm(s){ return String(s||"").toLowerCase().replace(/\s+/g," ").trim
    other: the second is refused and retried by hand. */
 const qapBase = {};
 async function qapExistingTargetItems(targetQuarter, targetSection){
+  if(planLoadedTag === targetQuarter && !(await planFlush())) throw new Error("The worksheet has changes that wouldn't save, so nothing was written. Try again.");
   const got = await loadPlanningStrict(targetQuarter);
   if(!got.ok) throw new Error("Couldn't read " + targetQuarter + ", so nothing was written. Try again.");
   const pd = got.planning || {};
@@ -4176,9 +4327,9 @@ async function qapExistingTargetItems(targetQuarter, targetSection){
   return Array.isArray(pd[targetSection]) ? pd[targetSection] : [];
 }
 function qapWrote(targetQuarter, r){
-  if(r && r.ok && r.planning) qapBase[targetQuarter] = r.planning.lastUpdated || "";
-  // the worksheet on screen is now behind the store for that quarter: its next Save is refused
-  // (rather than wiping the routed item) until the page is reloaded
+  if(!(r && r.ok && r.planning)) return;
+  qapBase[targetQuarter] = r.planning.lastUpdated || "";
+  if(planLoadedTag === targetQuarter && !planPatch()) planAdopt(r.planning, targetQuarter);   // v372: the worksheet follows
 }
 function qapFindDuplicate(existingArr, title){
   const n = qapNorm(title);
@@ -4657,6 +4808,7 @@ async function qfFinalise(){
   const rd = qfReadiness(reviewTag);
   if(rd.blockers.length){ qfRenderFinalise(); return; } // blockers must be cleared first
   if(!window.confirm("Finalise "+reviewTag+"? This locks its Thinking Time, analysis approvals and official review sections. You can reopen later with a reason.")) return;
+  if(planLoadedTag === reviewTag && !(await planFlush())){ window.alert("The worksheet has changes that wouldn't save, so it wasn't finalised. Try again."); return; }
   qfBusy = true; qfRenderFinalise();
   try{
     const payload = { qttFinal: { reviewTag, action:"finalise", destinationTag:destTagOf(reviewTag),
@@ -5330,6 +5482,7 @@ async function setStage(stage){
   if((stage==="thinking"||stage==="analysis"||stage==="approve"||stage==="review"||stage==="finalise") && qttTag !== planTag){
     if(!(await guardThinkingTimeSwitch(planTag))) return;
   }
+  if(currentStage === "review" && stage !== "review") planFlush();
   currentStage = stage;
   document.querySelectorAll(".stage").forEach(b=>b.classList.toggle("active", b.dataset.stage===stage));
   const qttW = document.getElementById("qttWrap");
@@ -5344,6 +5497,7 @@ async function setStage(stage){
   if(fnW) fnW.hidden = (stage!=="finalise");
   // Phase F: keep the finalisation/lock state current for the review quarter on every entry.
   if(qttTag) await loadFinalisation(qttTag);
+  if(stage==="review") planRerender();   // sealed or not, as it now stands
   if(stage==="thinking"){
     if(qttTag !== planTag) loadThinkingTime(planTag); else renderThinkingTime();
   } else if(stage==="analysis"){

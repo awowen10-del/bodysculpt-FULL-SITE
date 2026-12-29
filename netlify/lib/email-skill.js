@@ -22,7 +22,7 @@
 // One rule for editing: this text sits inside backticks, so a backtick in it is written \`
 // and the two characters $ { must never appear together.
 
-export const SKILL_COPIED_ON = "2026-10-22";
+export const SKILL_COPIED_ON = "2026-12-29";
 
 // The header a SKILL.md file starts with. The site does not use it; the copies do.
 export const SKILL_FRONTMATTER = `---
@@ -41,6 +41,16 @@ client, member or new lead on behalf of Ash (Ashley Owen, founder of Bodysculpt
 Transformation Centre, Warrington). This includes the scheduled weekday inbox triage.
 Do not use it for accountant, supplier, landlord, bank or HMRC correspondence — those
 are not customer replies and should just be flagged.
+
+## Core message for lead replies (11 Dec 2026)
+
+Read \`~/.claude/ad-profiles/bodysculpt-core-message.md\` first; it wins over this file. For new leads:
+- Answer what they asked first (unchanged). Then reflect the result they told you they want, in their words (lose the weight, comfortable in my clothes, feel like myself again).
+- If they mention what knocked them off (a holiday, an injury, a busy few months, "I can't do it on my own"), answer that: a coach who knows them and tells them what to do, works round injuries, and notices when they're missing, plus people who expect them. Never put a worry in their mouth they haven't raised.
+- Small-group PT, the 6 Week Challenge, technique and the timetable are the how. Mention them when asked or after the result.
+- Price is the first question for a third of people: say it plainly (FAQ 3). If money timing comes up, offer a start date after payday and say you'll check in that day.
+- If they mention a partner or friend, welcome them both.
+- Say "back into it", "people who get it", "someone expecting you". Not "journey", "consistency", "accountability" as a headline or "community".
 
 ## Voice (learned from ~30 real sent threads)
 
@@ -89,14 +99,15 @@ are not customer replies and should just be flagged.
   progressive overload. Nutrition support and a dedicated coach are included.
 - Booking: sessions are booked through the app; you can only book up to 2 weeks in
   advance.
-- Sign-up link: https://bodysculptwarrington.co/skipthequeue
-  Info page: https://bodysculptwarrington.co
+- Sign-up link: https://bodysculptwarrington.com/join/pay
+  Info page: https://bodysculptwarrington.com/join
 - Intro session: come to the gym, look around, meet the team, get set up with your
   plan before booking your first session. It's flexible. Offer these windows:
   [ASH: intro session windows — not yet confirmed; ask what day/time suits until set]
 - Cancellation: **30 days' notice**, requested via
-  https://bodysculpt.pages.ontraport.net/cancellation . Ash can offset the final
-  notice month against a first month back if they rejoin.
+  https://bodysculptwarrington.com/cancellation . Ash can offset the final
+  notice month against a first month back if they rejoin, but this is his choice and
+  shouldn't be offered.
 - Review ask on cancellations: "I'd really appreciate a quick 5* review if you get a
   spare 5 minutes. As a thank you, we'll knock £10 off your notice period." Link:
   https://g.page/r/CUWimUlDpmeYEAE/review
@@ -149,6 +160,7 @@ Answer the goal question first and specifically, then the offer, then a next ste
 > opportunity to set some short term goals, increase your fitness and strength... &
 > then assuming you are happy we can then discuss longer term membership plans."
 Close with an offer of a quick call OR the sign-up link + intro session.
+(11 Dec 2026: core message now leads; see bodysculpt-core-message.md. These quotes are Ash's real words and stay, but the reply now opens on the result they asked about, and the training detail (full body, technique, progressive overload) comes after. Don't copy "journey" into new drafts; it's a banned word.)
 
 **2. "What are the times / how many sessions / do I book them?"**
 List the timetable verbatim, then:
@@ -168,7 +180,7 @@ it? As much as I love talking about what we do, I'd also love to get to know mor
 you, your current situation and your goals."
 
 **4. "Send me the link / I'm in"**
-> "Here you go: https://bodysculptwarrington.co/skipthequeue"
+> "Here you go: https://bodysculptwarrington.com/join/pay"
 > "The intro is for you to come down to the gym, have a look around, meet the team & get
 > set up with your plan before booking your first session" — then offer intro windows
 > or ask "what day/time are you around next week?"
@@ -187,7 +199,7 @@ Warm, personal, no guilt-tripping. Acknowledge their reason, say they'll be miss
 give the form link, state the 30 days plainly, leave the door open, add the review ask.
 > "Congrats on the new job... you've been a great addition to the community over the
 > last 4 months and we'd love to have you back. Here's the form to request cancellation:
-> https://bodysculpt.pages.ontraport.net/cancellation Once that's done, we'll be able to
+> https://bodysculptwarrington.com/cancellation Once that's done, we'll be able to
 > process things our end."
 > "As part of our cancellation policy, we do require 30 days' notice, starting from when
 > you messaged. I'm happy to offset that final month against your first month back if
@@ -263,4 +275,7 @@ Before saving each draft, check:
 - It promises nothing Ash hasn't agreed to in the thread.
 - The draft ends with a question or next step and is signed "Ash".
 - The draft is on the correct thread and addressed to the sender, not to the
-  Stripe/automated notification address.`;
+  Stripe/automated notification address.
+
+11 Dec 2026: links updated to the live .com pages (sign-up /join/pay, info /join, cancellation /cancellation). The old .co and Ontraport links redirect or are dead.
+`;

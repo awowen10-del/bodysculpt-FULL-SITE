@@ -60,6 +60,7 @@ export async function writeJSON(key, value) { await store().setJSON(key, value);
 const SKILL_ADAPTER =
   "\n\n---\n\nHOW YOU ARE BEING USED HERE\n" +
   "You are not using any tools. The thread has been read for you and is below. The code that called you saves the draft; it never sends.\n" +
+  "You cannot open any file the skill names. What you need from them is already in the text above.\n" +
   "Return ONLY the body of the email, exactly as it should appear: no subject line, no preamble, no notes to Ash, no markdown, no quotation marks around it.\n" +
   "Unknown facts get an [ASH: ...] placeholder, as the skill says — Ash fills them in before he sends. Never invent a fact to avoid one.\n" +
   "Run the skill's Verification checks on your draft before you answer.";

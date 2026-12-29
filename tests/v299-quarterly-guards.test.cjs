@@ -48,9 +48,11 @@ const q = (quarter, extra) => Object.assign({ year: 2026, quarter, goals: [{ tit
     await h.ev("selectQuarter(2)");
     h.blobs["planning-2026-Q3"] = q("Q3", { issues: [{ title: "I1" }, { title: "I2" }, { title: "I3" }, { title: "ADDED ELSEWHERE" }], lastUpdated: "2026-11-12T09:00:00.000Z" });
     h.posts.length = 0;
-    await h.ev("savePlanningSection({issues: planData.issues}, null, null)");
+    h.ev("planData.issues.push({title:'MINE'})");
+    await h.ev("planFlush()");
     assert.strictEqual(h.posts.filter((p) => p.body.planning)[0].body.base, "2026-07-05T10:00:00.000Z", "a save carries the version the page loaded");
-    assert.strictEqual(h.blobs["planning-2026-Q3"].issues.length, 4, "the newer list is not overwritten");
+    assert.deepStrictEqual(h.blobs["planning-2026-Q3"].issues.map((i) => i.title), ["I1", "I2", "I3", "ADDED ELSEWHERE"], "the newer list is not overwritten");
+    assert.ok(/MINE/.test(JSON.stringify(h.ls)), "v372: and his version is kept to one side, not lost");
   }
   // 5. two quick quarter changes: the slower, older answer is dropped
   {

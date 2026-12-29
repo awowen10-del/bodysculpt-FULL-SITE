@@ -64,7 +64,7 @@ const ago = (d) => new Date(NOW - d * DAY).toISOString();
       "the sync only overwrites copies that exist, and backs each one up first");
 
     // the v244.1 rules are in the master
-    assert.ok(/£195/.test(SKILL_TEXT) && /skipthequeue/.test(SKILL_TEXT) && /Hands off/.test(SKILL_TEXT), "the facts and the hands-off list");
+    assert.ok(/£195/.test(SKILL_TEXT) && /bodysculptwarrington\.com\/join\/pay/.test(SKILL_TEXT) && !/skipthequeue|ontraport\.net/.test(SKILL_TEXT) && /Core message for lead replies/.test(SKILL_TEXT) && /Hands off/.test(SKILL_TEXT), "the facts and the hands-off list");
     assert.ok(!/Two to six short paragraphs/.test(SKILL_TEXT), "the old length rule is gone");
     for (const rule of [/Length: usually 2–5 sentences/, /Match them: a one-line casual email gets a short casual reply/,
       /Answer what they actually asked in the first line or two/, /Never promise anything Ash hasn't agreed to in the thread/,

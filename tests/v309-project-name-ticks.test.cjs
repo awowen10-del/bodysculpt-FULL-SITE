@@ -29,12 +29,14 @@ const block = (doneFlags) => ({ kind: "block", pid: "p1", name: "Money straight"
   steps: doneFlags.map((d, i) => ({ ref: "project:s" + i, it: { id: "s" + i, title: "Step " + i, done: d } })) });
 
 const some = render(block([true, false]), "mon", "10-12:mon");
-assert.ok(!some.includes("wp-pb-tick"), "a project with a step still to do has no tick on its name");
+// v311: the tick is a real tick box in front of the name, like any other job's
+const box = (html) => /<input type="checkbox" class="wp-pb-check" (checked)?/.exec(html);
+assert.ok(box(some) && !box(some)[1], "a project with a step still to do has an empty box by its name");
 assert.ok(!some.includes("wp-pb-alldone"), "and is not marked all done");
 
 const all = render(block([true, true]), "mon", "10-12:mon");
-assert.ok(all.includes('class="wp-pb-tick"'), "every step ticked: the name gets a tick");
-assert.ok(/class="wp-pb-name"><span class="wp-pb-tick"[^>]*><\/span>Money straight</.test(all), "the tick sits inside the name, in front of it, so they never split");
+assert.ok(box(all) && box(all)[1], "every step ticked: the name's box is ticked");
+assert.ok(/class="wp-pb-check" checked[\s\S]*?>\s*<span class="wp-pb-name">Money straight</.test(all), "the box sits just in front of the name");
 assert.ok(all.includes("wp-pb-alldone"), "and the block is marked all done");
 assert.ok(/\.wp-pblock\.wp-pb-alldone \.wp-pb-name\{text-decoration:line-through;\}/.test(HTML), "the name is struck through");
 

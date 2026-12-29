@@ -1,5 +1,5 @@
 // v310 — the 1-day view: a readable width, empty slots small. (v310.1: done is never folded away.)
-// Finished jobs and blocks take one line, not their hours, in every view.
+// v310.4: finished jobs and blocks keep their hours, so ticking one never makes it jump in size.
 //
 // Ash, of the 1-day view: "are you happy with how this calendar looks?" — the finished work
 // was the biggest thing on the page and the slots held their hours empty.
@@ -34,15 +34,17 @@ assert.strictEqual(env.wpUnitDone(block([true, true]), "wed"), true, "a block wi
 assert.strictEqual(env.wpUnitDone(block([true, false]), "wed"), false, "one step left: not done");
 assert.strictEqual(env.wpUnitDone(block([]), "wed"), false, "an empty block is not done");
 assert.strictEqual(env.wpUnitsLen([{ kind: "ref", ref: "buffer:a" }], "10-12:wed"), 5, "an open job keeps its hours");
-assert.strictEqual(env.wpUnitsLen([{ kind: "ref", ref: "buffer:b" }], "10-12:wed"), 1, "a finished job takes one line");
-assert.strictEqual(env.wpUnitsLen([block([true, true])], "10-12:wed"), 1, "a finished block takes one line");
+assert.strictEqual(env.wpUnitsLen([{ kind: "ref", ref: "buffer:b" }], "10-12:wed"), 5, "a finished job keeps its hours");
+assert.strictEqual(env.wpUnitsLen([block([true, true])], "10-12:wed"), 5, "a finished block keeps its hours");
 assert.strictEqual(env.wpUnitsLen([block([false, true])], "10-12:wed"), 5, "an unfinished block keeps its hours");
 
 // the grid: the fold, the shrink, the warning by the time
 const R = fn("renderWeeklyPlan");
 // v310.1: Ash: "I like to see what I've achieved in a day" — done is never folded away
 assert.ok(!/donefold/i.test(HTML), "no Done fold: finished jobs stay where they are, ticked");
-assert.ok(/const chips = units\.map\(unitHtml\)\.join\(""\);/.test(R), "every job in a slot is drawn, done or not");
+// v325: a timed block draws its jobs by the hour, an untimed one in a list; both go through every unit
+assert.ok(/const placed = units\.map\(\(u, i\)=>\(\{[^\n]*html: unitHtml\(u\)/.test(R) && /units\.map\([\s\S]{0,400}\+ unitHtml\(u\);/.test(R), "every job in a slot is drawn, done or not");
+assert.ok(!/units\.filter\([^\n]*unitHtml/.test(R), "…none left out on the way");
 assert.ok(/emptySlot = wpDayCount === 1 && !units\.length/.test(R), "only a truly empty slot shrinks in the 1-day view");
 assert.ok(/rowWarn\[rk\]/.test(R) && /wp-rowwarn/.test(R), "\"2 projects\" sits by the slot's time in the 1-day view");
 assert.ok(/!wpUnitDone\(u, dk\)\)\.length/.test(R), "a finished project is not counted as a second project");
