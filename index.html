@@ -2070,6 +2070,10 @@
   .wp-eow-launch{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--orange);box-shadow:var(--shadow);}
   .wp-hero{background:linear-gradient(120deg,rgba(var(--info-rgb),.10),rgba(var(--teal-rgb),.05) 50%,var(--card) 85%);border-color:rgba(var(--info-rgb),.16);}
   .wp-hero-eye{color:var(--info);}
+  .wp-hero-main{flex:none;}
+  .wp-hero-say{flex:1 1 0;min-width:0;max-width:560px;padding-left:22px;border-left:2px solid rgba(var(--info-rgb),.28);}
+  .wp-hero-say p{margin:0;font-family:var(--font-display);font-size:16px;font-weight:600;line-height:1.4;letter-spacing:-.01em;color:var(--ink-strong);text-wrap:pretty;}
+  .wp-hero-say small{display:block;margin-top:7px;font-size:12px;color:var(--ink-dim);}
   /* the end of the week: no orange wash */
   .wp-rc{background:var(--card-2);border-color:var(--line);}
   .wp-rc-title{color:var(--ink-strong);font-size:11px;letter-spacing:.08em;}
@@ -2079,7 +2083,7 @@
   .wp-nnw-name{font-size:13px;}
   @media(max-width:1100px){ .wp-hero-row{grid-template-columns:1fr;} }
   @media(max-width:640px){
-    .wp-hero{padding:18px;} .wp-hero-title{font-size:24px;}
+    .wp-hero{padding:18px;flex-direction:column;align-items:flex-start;} .wp-hero-title{font-size:24px;} .wp-hero-say{flex:none;}
   }
 
   /* ===================== v317: TIME BLOCKS — THE CALENDAR PASS =====================
@@ -7468,7 +7472,70 @@ function renderWeeklyPlan(){
 function wpIco(name, tone){
   return `<span class="wp-hico t-${tone}" aria-hidden="true"><svg class="ic"><use href="#ic-${name}"/></svg></span>`;
 }
+/* v384: something to start the week on. Ash: "Something that's going to get me inspired for the
+   week." The Stoics themselves, put into plain English here and each checked against a full
+   translation of the passage it names, so they are not word-for-word quotes and carry no quote
+   marks. One a week, the same all week, 52 before any comes round again. */
+const WP_STOIC = [
+  ["Start living now, and count each day as a life of its own.", "Seneca, Letter 101"],
+  ["When you don’t want to get up, remember what you’re getting up for: the work you’re here to do.", "Marcus Aurelius, Meditations 5.1"],
+  ["The thing in your way can become the way forward. Use it.", "Marcus Aurelius, Meditations 5.20"],
+  ["We don’t lack confidence because things are hard. They’re hard because we lack confidence.", "Seneca, Letter 104"],
+  ["If you find something hard, don’t decide it can’t be done. If it’s possible for anyone, it’s possible for you.", "Marcus Aurelius, Meditations 6.19"],
+  ["Some things are up to you and some aren’t. Put your effort into the ones that are.", "Epictetus, Handbook 1"],
+  ["Do less. Most of what we say and do isn’t necessary, so keep asking: is this?", "Marcus Aurelius, Meditations 4.24"],
+  ["We suffer more in our imagination than we do in real life.", "Seneca, Letter 13"],
+  ["Stop talking about what a good man should be. Be one.", "Marcus Aurelius, Meditations 10.16"],
+  ["If you don’t know which harbour you’re heading for, no wind is the right wind.", "Seneca, Letter 71"],
+  ["Practise even the things you’ve given up on. Your weaker hand gets strong at whatever it does every day.", "Marcus Aurelius, Meditations 12.6"],
+  ["Whatever happens, look for the strength in you that can deal with it.", "Epictetus, Handbook 10"],
+  ["Be the rock the waves keep breaking on. It stands firm, and the water calms around it.", "Marcus Aurelius, Meditations 4.49"],
+  ["Get a firm hold of today’s job and you won’t need to lean so much on tomorrow.", "Seneca, Letter 1"],
+  ["Slipped up? Don’t be put off. Come back to it, and be glad if most of what you do is right.", "Marcus Aurelius, Meditations 5.9"],
+  ["Don’t explain your principles. Let people see them in what you do.", "Epictetus, Handbook 46"],
+  ["Don’t picture your whole life at once. Look at what’s in front of you and ask what about it you couldn’t bear.", "Marcus Aurelius, Meditations 8.36"],
+  ["The fool’s mistake is always getting ready to live.", "Seneca, Letter 13"],
+  ["Get moving, and don’t look round to see who’s watching. Be pleased with even the smallest step.", "Marcus Aurelius, Meditations 9.29"],
+  ["It isn’t things that upset us. It’s how we look at them.", "Epictetus, Handbook 5"],
+  ["Your mind takes on the colour of what you think about most. Choose it well.", "Marcus Aurelius, Meditations 5.16"],
+  ["Prove your words by what you do.", "Seneca, Letter 20"],
+  ["Don’t worry about what’s coming. You’ll meet it with the same mind you’re using today.", "Marcus Aurelius, Meditations 7.8"],
+  ["Start small. A little oil spilt is a chance to practise staying calm.", "Epictetus, Handbook 12"],
+  ["Life is more like wrestling than dancing. Stand ready for what you don’t see coming.", "Marcus Aurelius, Meditations 7.61"],
+  ["Keep learning how to live for as long as you live.", "Seneca, Letter 76"],
+  ["Do each thing as if it were the last thing you’ll do, and give it your full attention.", "Marcus Aurelius, Meditations 2.5"],
+  ["Everything has two handles, one you can carry it by and one you can’t. Pick the right one.", "Epictetus, Handbook 43"],
+  ["If it isn’t right, don’t do it. If it isn’t true, don’t say it.", "Marcus Aurelius, Meditations 12.17"],
+  ["Being poor isn’t having too little. It’s always wanting more.", "Seneca, Letter 2"],
+  ["Build your life one action at a time. If each one does its job, be content.", "Marcus Aurelius, Meditations 8.32"],
+  ["When somebody winds you up, buy yourself some time. You’ll find it easier to stay in charge of yourself.", "Epictetus, Handbook 20"],
+  ["Look inside. The good is in there, and it keeps coming up as long as you keep digging.", "Marcus Aurelius, Meditations 7.59"],
+  ["A change of scenery won’t fix it. You take yourself with you.", "Seneca, Letter 28"],
+  ["Think less about what you haven’t got, and more about how much you’d want what you have if it were gone.", "Marcus Aurelius, Meditations 7.27"],
+  ["When you’re sure something is right, don’t be afraid to be seen doing it, even if people get you wrong.", "Epictetus, Handbook 35"],
+  ["Cold or warm, tired or rested, criticised or praised: do what you’re here to do.", "Marcus Aurelius, Meditations 6.2"],
+  ["You save yourself a lot of trouble by not watching what other people say and do, and minding what you do.", "Marcus Aurelius, Meditations 4.18"],
+  ["Don’t think about what they’re doing. Think about what you need to do.", "Epictetus, Handbook 30"],
+  ["If someone can show me I’m wrong, I’ll gladly change. The truth never harmed anyone.", "Marcus Aurelius, Meditations 6.21"],
+  ["Don’t wish for things to happen your way. Take them as they come and you’ll do well.", "Epictetus, Handbook 8"],
+  ["The best way to get even is not to become like them.", "Marcus Aurelius, Meditations 6.6"],
+  ["Don’t act as if you’ve got ten thousand years. While you still can, be good.", "Marcus Aurelius, Meditations 4.17"],
+  ["It isn’t the thing that’s hurting you, it’s your view of it. You can change that now.", "Marcus Aurelius, Meditations 8.47"],
+  ["The cucumber’s bitter? Throw it away. Brambles on the path? Go round them. That’s enough.", "Marcus Aurelius, Meditations 8.50"],
+  ["You don’t need to get away to find some peace. You can step back into your own mind whenever you like.", "Marcus Aurelius, Meditations 4.3"],
+  ["Take good fortune without showing off, and be ready to let it go.", "Marcus Aurelius, Meditations 8.33"],
+  ["What you’re chasing the long way round, you could have now, if you stopped keeping it from yourself.", "Marcus Aurelius, Meditations 12.1"],
+  ["Live each day as if it were your last: no panic, no drifting, no pretending.", "Marcus Aurelius, Meditations 7.69"],
+  ["You’ll meet busybodies and ungrateful people. None of them can drag you into doing wrong.", "Marcus Aurelius, Meditations 2.1"],
+  ["Don’t drag your feet, don’t let your mind wander, and don’t be so busy there’s no time left.", "Marcus Aurelius, Meditations 8.51"],
+  ["Your opinion of it is yours to change. Let it go and you’re round the headland, into calm water.", "Marcus Aurelius, Meditations 12.22"]
+];
+function wpStoicOf(monday){
+  const w = Math.round((Date.parse(monday+"T12:00:00Z") - Date.parse("2026-12-28T12:00:00Z")) / (7*864e5));
+  return isFinite(w) ? WP_STOIC[((w % WP_STOIC.length) + WP_STOIC.length) % WP_STOIC.length] : WP_STOIC[0];
+}
 function wpHeroHtml(anchorBox){
+  const stoic = wpStoicOf(wpWeekEnding);
   const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   let title = "This week", eye = "Your week";
   try{
@@ -7482,6 +7549,7 @@ function wpHeroHtml(anchorBox){
   return `<div class="wp-hero-row${anchorBox?"":" solo"}">
       <div class="wp-hero">
         <div class="wp-hero-main"><div class="wp-hero-eye">${wpEsc(eye)}</div><div class="wp-hero-title">${wpEsc(title)}</div></div>
+        <div class="wp-hero-say"><p>${wpEsc(stoic[0])}</p><small>${wpEsc(stoic[1])}</small></div>
       </div>
       ${anchorBox}
     </div>`;
