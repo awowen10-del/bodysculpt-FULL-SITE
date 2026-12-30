@@ -359,8 +359,11 @@
   .q-three{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-4);align-items:stretch;}
   .q-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4);}
   .q-three>*,.q-two>*{min-width:0;}
+  /* v380: the goals in one row, Business then Personal, each under its own heading */
+  .q-goals{display:grid;grid-template-columns:var(--cols);column-gap:var(--sp-4);align-items:stretch;}
+  .q-goals>*{min-width:0;grid-row:2;} .q-goals>h2.q-sec{grid-row:1;grid-column:var(--at);}
   .q-three+.q-three{margin-top:var(--sp-4);}
-  @media(max-width:1000px){.q-three,.q-two,.q-chips{grid-template-columns:1fr;}}
+  @media(max-width:1000px){.q-three,.q-two,.q-chips,.q-goals{grid-template-columns:1fr;} .q-goals>*,.q-goals>h2.q-sec{grid-row:auto;grid-column:auto;} .q-goals>*+.q-goal,.q-goals>.q-goal+.q-pick{margin-top:var(--sp-4);} .q-goals>h2+.q-goal{margin-top:0;}}
   .q-box{--gc:var(--teal);--gc-rgb:var(--teal-rgb);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 20px;}
   .q-box h3{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink-strong);margin:0;}
   /* a goal */
@@ -909,6 +912,12 @@ function numbersHtml(tag) {
 /* ---------- goals and their projects ---------- */
 const keyOf = (g) => g.goalId || g.id || "";
 const yearGoal = (id) => { for (const k of ["business", "personal"]) { const g = ((YG && YG[k]) || []).find((x) => x.id === id); if (g) return g; } return null; };
+// v380: up to three business goals and one personal. They are grouped on screen only: the saved
+// order never moves, because Monthly points at a goal by its place in the list.
+const SIDES = [["business", "Business", 3], ["personal", "Personal", 1]];
+const kindOf = (g) => g.kind === "personal" ? "personal" : "business";
+const side = (goals, k) => goals.map((g, i) => [g, i]).filter(([g]) => kindOf(g) === k);
+const roomFor = (goals, k) => side(goals, k).length < SIDES.find((x) => x[0] === k)[2];
 const titleOf = (g) => { const y = yearGoal(g.goalId); return y ? y.title : g.title || ""; };
 const doneTag = (p) => p.status === "done" ? dateTag(p.completedAt || p.lastUpdated) : "";
 const under = (g, tag) => PROJ.filter((p) => !p.archived && p.goalId && p.goalId === keyOf(g) && (!p.goalFrom || p.goalFrom <= tag))
@@ -931,17 +940,28 @@ function projHtml(p, open, eye) {
     (open ? '<ul class="q-steps">' + shown.map(stepHtml).join("") + "</ul>" + (adding === "s" + p.id ? '<input class="q-in" data-news maxlength="240" aria-label="New step">' : '<button type="button" class="q-add" data-adds>' + icon("plus") + "Add a step</button>") : "") +
     '<button type="button" class="q-ib hov" data-off-goal title="Take off this goal" aria-label="Take off this goal: ' + esc(p.name) + '">' + icon("close") + "</button></div>";
 }
-function goalHtml(g, i) {
+function goalHtml(g, i, n) {   // i: its place in the saved list; n: its number on its own side
   const tag = T(), key = keyOf(g), all = under(g, tag), past = all.filter((p) => doneTag(p) && doneTag(p) < tag), eye = !!EYE[key];
   const show = all.filter((p) => eye || !past.includes(p)), first = show.find((p) => p.status !== "done");
   const long = all.some((p) => stepsOf(p).length > 8 && stepsOf(p).some((s) => s.done)), isOpen = (p) => OPEN[p.id] === undefined ? p === first : OPEN[p.id];
-  return '<section class="q-box q-goal' + (g.kind === "personal" ? " personal" : "") + '" data-i="' + i + '"><div class="q-top"><span class="q-num">' + (i + 1) + "</span>" +
+  return '<section class="q-box q-goal' + (g.kind === "personal" ? " personal" : "") + '" data-i="' + i + '"><div class="q-top"><span class="q-num">' + n + "</span>" +
     date("data-by", g.deadline || Y + "-12-31", "By " + dLong(g.deadline || Y + "-12-31") + " " + (g.deadline || "" + Y).slice(0, 4), "Change the deadline") + '<span class="q-act">' +
     (past.length || long ? '<button type="button" class="q-ib eye" aria-pressed="' + eye + '" title="' + (eye ? "Hide" : "Show") + ' completed" aria-label="' + (eye ? "Hide" : "Show") + ' completed"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></button>' : "") +
     '<button type="button" class="q-ib" data-off title="Take off this quarter" aria-label="Take off this quarter: ' + esc(titleOf(g)) + '">' + icon("close") + '</button></span></div><div class="q-name">' + esc(titleOf(g)) + "</div>" +
     show.map((p) => projHtml(p, isOpen(p), eye)).join("") +
     (adding === "p" + key ? '<input class="q-in" data-newp maxlength="160" aria-label="New project" placeholder="New project"><div class="q-have">' + PROJ.filter((p) => !p.archived && p.status !== "done" && !p.goalId).map((p) => '<button type="button" data-have="' + esc(p.id) + '">' + esc(p.name) + "</button>").join("") + "</div>"
       : '<button type="button" class="q-add" data-addp>' + icon("plus") + "Add a project</button>") + "</section>";
+}
+
+function goalsHtml(goals) {
+  const cols = []; let html = "";
+  SIDES.forEach(([k, name]) => {
+    const mine = side(goals, k), room = roomFor(goals, k), at = cols.length + 1;
+    mine.forEach(() => cols.push("minmax(0,1fr)")); if (room) cols.push("minmax(0,.6fr)");
+    html += '<h2 class="q-sec" style="--at:' + at + " / span " + (cols.length - at + 1) + '">' + name + "</h2>" + mine.map(([g, i], n) => goalHtml(g, i, n + 1)).join("") +
+      (room ? '<button type="button" class="q-pick" data-pick="' + k + '" aria-label="Pick a ' + k + ' goal">' + icon("plus") + "Pick a goal</button>" : "");
+  });
+  return '<div class="q-goals" id="qGoals" style="--cols:' + cols.join(" ") + '">' + html + "</div>";
 }
 
 /* ---------- issues, opportunities, summary ---------- */
@@ -983,10 +1003,10 @@ function draw() {
   }
   const goals = REC[tag].goals, prev = prevOf(tag), carried = LISTS.flatMap(([k]) => REC[prev][k]).filter((x) => String(x.title || "").trim());
   const ahead = stateOf(tag) === "planning", from = ahead ? carried.length : carried.some(rowOpen);
-  body.innerHTML = '<h2 class="q-sec">Goals</h2><div class="q-three" id="qGoals">' + goals.map(goalHtml).join("") + (goals.length < 3 ? '<button type="button" class="q-pick" id="qPick">' + icon("plus") + "Pick a goal</button>" : "") + "</div>" +
+  body.innerHTML = goalsHtml(goals) +
     (from ? '<h2 class="q-sec">From ' + short(prev) + '</h2><div class="q-two">' + LISTS.map(([k, n]) => listHtml(prev, k, n, "", "from")).join("") + "</div>" : "") +
     (ahead ? "" : '<h2 class="q-sec">Numbers</h2>' + numbersHtml(tag) + '<h2 class="q-sec">Review</h2><div class="q-three">' + LISTS.map(([k, n, a]) => listHtml(tag, k, n, a, "")).join("") + sumHtml(tag) + "</div>");
-  if (el("qPick")) el("qPick").onclick = pickGoal;
+  body.querySelectorAll("[data-pick]").forEach((b) => { b.onclick = () => pickGoal(b.dataset.pick); });
   body.querySelectorAll(".q-goal").forEach((c) => wireGoal(c, goals[+c.dataset.i]));
   wireReview(body, draw);
   fitNames();
@@ -1098,14 +1118,14 @@ function popup(cls, label, html) {
   return b;
 }
 const popHead = (t) => '<div class="w-top"><h2>' + t + '</h2><button type="button" class="q-ib" data-shut aria-label="Close">' + icon("close") + "</button></div>";
-function pickGoal() {
-  const tag = T(), have = REC[tag].goals.map(keyOf), any = ["business", "personal"].some((k) => (YG[k] || []).some((g) => !g.done));
-  const b = popup("", "Pick a goal", popHead("Pick a goal for Q" + (Q + 1)) + '<div class="w-main">' + (any ? '<div class="q-two">' + [["business", "Business"], ["personal", "Personal"]].map(([k, n]) => "<div><h3>" + n + "</h3>" +
-    (YG[k] || []).filter((g) => !g.done).map((g, i) => '<button type="button" class="q-opt ' + k + '" data-k="' + k + '" data-id="' + esc(g.id) + '"' + (have.includes(g.id) ? " disabled" : "") + "><b>" + (i + 1) + "</b><span>" + esc(g.title) + "</span></button>").join("") + "</div>").join("") + "</div>"
+function pickGoal(only) {   // one side's goals, or both when nothing says which
+  const tag = T(), sides = SIDES.filter(([k]) => !only || k === only), have = REC[tag].goals.map(keyOf), any = sides.some(([k]) => (YG[k] || []).some((g) => !g.done));
+  const b = popup("", "Pick a goal", popHead("Pick a goal for Q" + (Q + 1)) + '<div class="w-main">' + (any ? '<div class="' + (only ? "" : "q-two") + '">' + sides.map(([k, n]) => "<div><h3>" + n + "</h3>" +
+    (YG[k] || []).filter((g) => !g.done).map((g, i) => '<button type="button" class="q-opt ' + k + '" data-k="' + k + '" data-id="' + esc(g.id) + '"' + (have.includes(g.id) || !roomFor(REC[tag].goals, k) ? " disabled" : "") + "><b>" + (i + 1) + "</b><span>" + esc(g.title) + "</span></button>").join("") + "</div>").join("") + "</div>"
     : '<div class="w-ask"><a class="q-b p" href="/yearly.html">Add your ' + Y + " goals</a></div>") + "</div>");
   b.onclick = (e) => {
     if (e.target === b || e.target.closest("[data-shut]")) return b.shut();
-    const o = e.target.closest("[data-id]"); if (!o || REC[tag].goals.length >= 3) return;
+    const o = e.target.closest("[data-id]"); if (!o || !roomFor(REC[tag].goals, o.dataset.k)) return;
     const id = o.dataset.id, last = [3, 2, 1, 0].flatMap((i) => REC[tagOf(Y, i)].goals).find((g) => keyOf(g) === id);
     const g = { id, goalId: id, kind: o.dataset.k, title: yearGoal(id).title, owner: "", status: "", deadline: (last && last.deadline) || Y + "-12-31" };
     REC[tag].goals.push(g); save(tag, "goals");
@@ -1115,7 +1135,7 @@ function pickGoal() {
 }
 function makeProject(x, tag, k) {
   const here = T(), goals = REC[here].goals;
-  if (!goals.length) return toast("Pick a goal first", "Pick a goal", pickGoal);
+  if (!goals.length) return toast("Pick a goal first", "Pick a goal", () => pickGoal());
   const put = (g) => {
     const n = new Date().toISOString(), p = { id: newId("p_"), name: x.title.slice(0, 160), summary: "", status: "active", accent: g.kind === "personal" ? "blue" : "orange", startDate: "", targetDate: endOf(here),
       columns: [{ id: "todo", name: "To do" }, { id: "doing", name: "Doing" }, { id: "waiting", name: "Waiting on" }, { id: "done", name: "Done", done: true }], steps: [], canvas: [], archived: false, completedAt: "",
@@ -1124,7 +1144,7 @@ function makeProject(x, tag, k) {
     toast("Added as a project", "Undo", () => { p.archived = true; setGoal(p, null); pSend({ projectLink: { projectId: p.id, archived: true } }); setRow(x, true); save(tag, k); draw(); });
   };
   if (goals.length === 1) return put(goals[0]);
-  const b = popup("slim", "Which goal is it for?", popHead("Which goal is it for?") + '<div class="w-main">' + goals.map((g, i) => '<button type="button" class="q-opt ' + (g.kind === "personal" ? "personal" : "") + '" data-g="' + i + '"><b>' + (i + 1) + "</b><span>" + esc(titleOf(g)) + "</span></button>").join("") + "</div>");
+  const b = popup("slim", "Which goal is it for?", popHead("Which goal is it for?") + '<div class="w-main">' + SIDES.flatMap(([k]) => side(goals, k).map(([g, i], n) => '<button type="button" class="q-opt ' + k + '" data-g="' + i + '"><b>' + (n + 1) + "</b><span>" + esc(titleOf(g)) + "</span></button>")).join("") + "</div>");
   b.onclick = (e) => { if (e.target === b || e.target.closest("[data-shut]")) return b.shut(); const o = e.target.closest("[data-g]"); if (o) { b.shut(); put(goals[+o.dataset.g]); } };
 }
 
@@ -1232,7 +1252,8 @@ function tableHtml() {
   const band = (name) => '<tr class="band"><th colspan="5" scope="colgroup">' + name + "</th></tr>";
   const lines = (t, k) => "<ol>" + REC[t][k].filter((x) => String(x.title || "").trim()).map((x) => "<li" + (rowOpen(x) ? "" : ' class="off"') + ">" + esc(x.title) + "</li>").join("") + "</ol>";
   return '<div class="q-sheet"><table class="q-t"><thead><tr><th></th>' + tags.map((t, i) => '<th scope="col"><button type="button" data-q="' + i + '">Q' + (i + 1) + "</button>" + (isOpenQ(t) ? "" : icon("lock")) + "<span>1 " + MONTHS[i * 3] + " to " + dLong(endOf(t)) + "</span></th>").join("") + "</tr></thead><tbody>" +
-    band("Goals") + Array.from({ length: Math.max(1, ...tags.map((t) => goalsOf(t).length)) }, (_, n) => row("Goal " + (n + 1), (t) => { const g = goalsOf(t)[n]; return g ? goalCell(g, t) : ""; })).join("") +
+    SIDES.map(([k, name]) => { const most = Math.max(k === "business" ? 1 : 0, ...tags.map((t) => side(goalsOf(t), k).length));
+      return most ? band(name) + Array.from({ length: most }, (_, n) => row("Goal " + (n + 1), (t) => { const x = side(goalsOf(t), k)[n]; return x ? goalCell(x[0], t) : ""; })).join("") : ""; }).join("") +
     band("Numbers") + KPIS.filter(([k]) => k !== "paused").map(([k, n]) => row(n, (t, i) => figs[i] ? fmt(figs[i], k) : "", "v")).join("") +
     band("Review") + NOTES.map(([k, n]) => row(n, (t) => esc(REC[t].reviewNotes[k]))).join("") + LISTS.map(([k, n]) => row(n, (t) => lines(t, k))).join("") + "</tbody></table></div>";
 }
