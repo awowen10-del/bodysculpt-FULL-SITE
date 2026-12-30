@@ -2287,7 +2287,7 @@
     background-image:repeating-linear-gradient(135deg,rgba(var(--ink-dim-rgb),.13) 0 1.5px,transparent 1.5px 11px);}
   table.wp-grid td.wp-daycell[data-hol]::before{background-color:rgba(var(--amber-rgb),.08);border-color:rgba(var(--amber-rgb),.22);
     background-image:repeating-linear-gradient(135deg,rgba(var(--amber-rgb),.17) 0 1.5px,transparent 1.5px 11px);}
-  table.wp-grid td.wp-daycell[data-hol] > .wp-cellwrap,table.wp-grid td.wp-daycell[data-blk] > .wp-cellwrap{position:relative;z-index:1;}
+  table.wp-grid td.wp-daycell[data-hol] > .wp-cellwrap,table.wp-grid td.wp-daycell[data-blk] > .wp-cellwrap{position:relative;}   /* v401: no z-index. With one, a job hanging over the block below sat under it and couldn't be clicked */
   /* v355: Ash never uses the Notes row. Hidden, not removed: any text in it stays in the page and saved */
   table.wp-grid tr.wp-grid-notes{display:none;}
   .wp-blk-form{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);}
@@ -2897,7 +2897,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
 
   <footer>
     <span class="stage" id="srcPill"><svg class="ic"><use href="#ic-dot"/></svg> Your data</span>
-    <span class="stage" style="margin-left:10px;opacity:.5;">build v400 · click-the-date</span>
+    <span class="stage" style="margin-left:10px;opacity:.5;">build v401 · click-on-a-day-off</span>
   </footer>
 </div>
 
