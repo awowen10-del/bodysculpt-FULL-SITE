@@ -125,11 +125,10 @@
     -webkit-mask:var(--chev-mask) center/contain no-repeat;mask:var(--chev-mask) center/contain no-repeat;}
   *{box-sizing:border-box;margin:0;padding:0;}
   html,body{background:var(--navy);color:var(--ink);}
-  /* v94: the same container as the Weekly Dashboard's .wrap — max-width:1500px, centred,
-     20px gutters — so the two pages render at one width. Weekly puts this on a .wrap div;
-     here the body IS the container, so the same numbers live on it. Keep them in step. */
+  /* v388: 1750px, centred, on every planning page but Weekly. Ash tried the whole window
+     ("too much width… bit rough on the eyes") and 1500px was too narrow. The body IS the container. */
   body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    -webkit-font-smoothing:antialiased;line-height:1.4;padding:0 20px 64px;max-width:1500px;margin:0 auto;}
+    -webkit-font-smoothing:antialiased;line-height:1.4;padding:0 24px 64px;max-width:1750px;margin:0 auto;}
   a{color:inherit;}
   h1{font-size:14.5px;font-weight:600;letter-spacing:-.012em;line-height:1.15;}
   .sub{font-size:10.5px;color:var(--ink-faint);font-weight:500;letter-spacing:.05em;
