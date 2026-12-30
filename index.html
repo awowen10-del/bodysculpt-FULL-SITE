@@ -1115,6 +1115,9 @@
   /* tiny placement popup */
   .wp-popup{position:absolute;z-index:9999;background:var(--card);border:1px solid var(--orange);border-radius:10px;
     padding:11px;box-shadow:0 10px 30px rgba(var(--shadow-rgb),.5);min-width:190px;}
+  .wp-when{border:0;font-family:inherit;cursor:pointer;} .wp-when:hover{background:rgba(var(--orange-rgb),.2);} .wp-when:focus-visible{outline:none;box-shadow:var(--focus);}
+  .wp-popup-row input[type=date]{flex:1;min-width:0;background:var(--navy);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-family:inherit;font-size:13px;}
+  .wp-popup-place:disabled{opacity:.45;cursor:default;}
   .wp-popup-h{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--orange-soft);margin-bottom:8px;}
   .wp-popup-row{display:flex;gap:6px;margin-bottom:9px;}
   /* an author `display` beats the `hidden` attribute's UA rule, so the rule editor's
@@ -2894,7 +2897,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
 
   <footer>
     <span class="stage" id="srcPill"><svg class="ic"><use href="#ic-dot"/></svg> Your data</span>
-    <span class="stage" style="margin-left:10px;opacity:.5;">build v399 · later-stays-later</span>
+    <span class="stage" style="margin-left:10px;opacity:.5;">build v400 · click-the-date</span>
   </footer>
 </div>
 
@@ -5116,14 +5119,16 @@ function wpDragRow(source, it){
       ondragstart="wpDragStart(event,'${source}','${it.id}')" ondragend="wpDragEnd(event)">
     <span class="wp-drag-handle" title="Drag onto a time block">⠿</span>
     ${nameIn}
-    ${placed?`<span class="wp-txt-tag">${placed}</span>`:""}
+    ${it.source==="project-step" && !done
+      ? `<button type="button" class="wp-txt-tag wp-when" aria-label="Move ${wpEsc(it.title)} to another date" onclick="wpOpenStepDate('${wpEsc(it.id)}',this)">${placed||"Pick a day"}</button>`
+      : placed?`<span class="wp-txt-tag">${placed}</span>`:""}
     ${done?"":wpWaitBtnHtml(ref,"",held)}
     ${done?"":wpNextWeekBtnHtml(source, it)}
     ${it.source==="monthly-project"?`<span class="wp-txt-tag wp-from-monthly" title="Pushed from the Monthly plan${it.sourceYm?(" ("+it.sourceYm+")"):""}">↳ Monthly</span>`:""}
     ${it.source==="project-step"?`<a class="wp-txt-tag wp-from-project" href="/projects.html#board" title="Pulled from the project &quot;${wpEsc(it.sourceProjectName||"")}&quot; — ticking this off marks it done on the board">↳ ${wpEsc(it.sourceProjectName||"Project")}</a>`:""}
     ${it.source==="project-step"?wpStepNoteBtnHtml(it,false):""}
     ${source==="buffer"?wpToProjectHtml(it):""}
-    ${(it.derived && it.due)?"":`<button class="wp-txt-del" title="${it.derived?"Take it off this week":"Remove"}" onclick="wpRemoveItem('${source}','${it.id}')"><svg class="ic"><use href="#ic-close"/></svg></button>`}
+    <button class="wp-txt-del" title="${it.derived?"Take it off this week":"Remove"}" onclick="wpRemoveItem('${source}','${it.id}')"><svg class="ic"><use href="#ic-close"/></svg></button>
   </div>`;
 }
 // v73: auto-detect a training title's icon from WP_TRAIN_EMOJI_RULES. Tokenises on
@@ -6202,8 +6207,8 @@ function wpChipHtml(ref, dk, mode, cellKey){
   // v218: a pulled step carries its notes and checklist with it — the chip opens them
   const noteOut = (source==="project" && item.source==="project-step") ? wpStepNoteBtnHtml(item, true) : "";
   const ck = wpValidCellKey(cellKey) || "";
-  // v227: a dated step is on its day because of its date — it has no ✕ here; drag it instead
-  const delOut = (ck && !(item.derived && item.due))
+  // v400: every step has its ✕. Since v397 they all have a date, and taking one off clears it (with Undo)
+  const delOut = ck
     ? `<button type="button" class="wp-chip-del" title="${wpIsScheduledRef(ref) ? "Remove from this slot" : "Delete this task"}" onclick="wpChipRemove(event,'${ref}','${ck}')"><svg class="ic"><use href="#ic-close"/></svg></button>`
     : "";
   // v301: a pencil per chip. The words can be fixed where they are read; before this a typo
@@ -9395,14 +9400,15 @@ function wpMoveCalendarCopy(projectId, st, fromWeek, toWeek, cell){
         cell:"", to: cell, toWeek, title: String(st.title||"") } }) }).catch(()=>{});
   }catch(e){ /* the cache is disposable; opening that week rewrites it */ }
 }
-async function wpStepMoveToDate(itemId, ymd){
+async function wpStepMoveToDate(itemId, ymd, toSlot){   // toSlot: a time too (v400); left out, it keeps the one it has
   const f = wpStepFor(wpProjItemById(itemId));
   if(!f || !/^\d{4}-\d{2}-\d{2}$/.test(String(ymd))) return;
   const st = f.step, from = wpStepDateOf(st);
-  if(ymd === from) return;
   const fromWeek = from ? wpWeekOfYmd(from) : "";
   const at = fromWeek ? wpStepCell(st, fromWeek) : null;
-  const slot = at && WP_STEP_SLOTS.includes(at.slot) ? at.slot : "";
+  const had = at && WP_STEP_SLOTS.includes(at.slot) ? at.slot : "";
+  const slot = toSlot === undefined ? had : WP_STEP_SLOTS.includes(toSlot) ? toSlot : "";
+  if(ymd === from && slot === had) return;
   const week = wpWeekOfYmd(ymd), day = wpDayOfYmd(ymd);
   const was = { week: st.week||"", day: st.day||"", slot: st.slot||"" };
   const fields = { week, day, slot };
@@ -9412,7 +9418,7 @@ async function wpStepMoveToDate(itemId, ymd){
   if(!(await wpStepLinkWrite(f.project, st, fields))) return;
   // a step that was on no day was in nobody's calendar; one that was is lifted out of its week
   wpMoveCalendarCopy(f.project.id, st, fromWeek || wpWeekEnding, week, (slot || WP_ANY) + ":" + day);
-  wpToastUndo('"' + String(st.title||"Step").slice(0, 40) + '" moved to ' + wpYmdShort(ymd), async ()=>{
+  wpToastUndo('"' + String(st.title||"Step").slice(0, 40) + '" moved to ' + wpYmdShort(ymd) + (slot !== had ? ", " + (slot ? wpSlotLabel(slot) : "Anytime") : ""), async ()=>{
     if(await wpStepLinkWrite(f.project, st, was) && wasCell) wpMoveCalendarCopy(f.project.id, st, week, fromWeek, wasCell);
   });
 }
@@ -10098,6 +10104,9 @@ function wpOpenPopup(source, id, anchor){
       <button class="wp-popup-place" onclick="wpPopupApply('${source}','${id}')">${isPlaced?"Update":"Place"}</button>
       ${isPlaced?`<button class="wp-popup-remove" onclick="wpUnplaceItem('${source}','${id}')">Remove from grid</button>`:""}
     </div>`;
+  wpShowPopup(pop, anchor);
+}
+function wpShowPopup(pop, anchor){
   document.body.appendChild(pop);
   // position near the anchor
   const r = anchor.getBoundingClientRect();
@@ -10107,6 +10116,30 @@ function wpOpenPopup(source, id, anchor){
   const pr = pop.getBoundingClientRect();
   if(pr.right > window.innerWidth-8) pop.style.left = (window.scrollX + window.innerWidth - pr.width - 8) + "px";
   setTimeout(()=>document.addEventListener("click", wpPopupOutside, true), 0);
+}
+
+/* v400: a project step's date, changed from the date itself. Ash: "I click the date here it's
+   scheduled for, I should be able to reschedule it". The move is the panel's own (v268), so it
+   goes everywhere and has its Undo. */
+function wpOpenStepDate(itemId, anchor){
+  wpClosePopup();
+  const f = wpStepFor(wpProjItemById(itemId));
+  if(!f) return;
+  const today = wpLocalToday(), on = wpStepDateOf(f.step), at = on ? wpStepCell(f.step, wpWeekOfYmd(on)) : null;
+  const slot = at && WP_STEP_SLOTS.includes(at.slot) ? at.slot : "";
+  const pop = document.createElement("div");
+  pop.id = "wpPopup"; pop.className = "wp-popup";
+  pop.innerHTML = `<div class="wp-popup-row"><input type="date" id="wpWhenDate" aria-label="Date" min="${today}" value="${wpEsc(on || today)}"
+        oninput="document.getElementById('wpWhenGo').disabled=!this.value||this.value<'${today}'"></div>
+    <div class="wp-popup-row"><select id="wpWhenSlot" aria-label="Time"><option value="">Anytime</option>${WP_TIME_ROWS.filter(([k])=>k!=="notes").map(([k,l])=>`<option value="${k}"${k===slot?" selected":""}>${l}</option>`).join("")}</select></div>
+    <div class="wp-popup-actions"><button type="button" class="wp-popup-place" id="wpWhenGo" onclick="wpStepDateGo('${wpEsc(itemId)}')">Move</button></div>`;
+  wpShowPopup(pop, anchor);
+  const d = document.getElementById("wpWhenDate"); if(d && d.focus) d.focus();
+}
+async function wpStepDateGo(itemId){
+  const ymd = document.getElementById("wpWhenDate").value, slot = document.getElementById("wpWhenSlot").value;
+  wpClosePopup();
+  await wpStepMoveToDate(itemId, ymd, slot);
 }
 
 /* ---- v113: the monthly / quarterly rule editor ---- */
