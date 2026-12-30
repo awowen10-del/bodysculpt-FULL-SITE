@@ -2870,22 +2870,18 @@ function drawMonthlyPlan(){
   }
 }
 
-/* v381: the numbers, to glance at. The month on screen once it has figures; until then the
-   newest month before it that has, so January is planned beside December. Read only. */
+/* v381: the numbers, to glance at. Read only. v391: always the month on screen. It used to show
+   the newest month with figures until this one had some, and Ash twice asked why December was
+   showing in January. A month still to fill in shows noughts; retention has no nought to show. */
 const MP_GLANCE = [["Banked revenue","banked",gbp],["Total members","totalMembers",num],["Leads","leads",num],["Sign-ups","signups",num],["Cancellations","cancellations",num],["Retention","retention",pct]];
-function mpNumbersYm(){
-  const now = thisYm();
-  let ym = mpYm > now ? now : mpYm;
-  const has = (m)=>!!MONTHREC[m] && MP_GLANCE.some(([,f])=>f !== "totalMembers" && isNum(eff(m,f).value));   // members roll forward, so alone they don't make a month
-  for(let i=0; i<3 && !has(ym); i++) ym = prevYm(ym);
-  return has(ym) ? ym : "";
-}
 function mpNumbersHtml(){
-  const ym = mpNumbersYm(); if(!ym) return "";
+  const ym = mpYm; if(!ym || !Object.keys(MONTHREC).length) return "";   // nothing at all means the numbers didn't load
   const was = prevYm(ym), name = MONTHS_LONG[ymParts(ym).m], wasName = MONTHS_LONG[ymParts(was).m].slice(0,3);
   return `<div class="mp-box"><div class="mp-box-h"><span>${name}${ym === thisYm() ? " so far" : ""}</span></div>
     <a class="mp-glance" href="/monthly.html?ym=${ym}#kpi" aria-label="Open ${name}'s numbers">${MP_GLANCE.map(([label,f,fmt])=>{
-      const v = eff(ym,f).value, b = MONTHREC[was] ? eff(was,f).value : null;
+      let v = ym > thisYm() && f === "totalMembers" && !MONTHREC[ym] ? 0 : eff(ym,f).value;   // members roll forward, but not into a month that hasn't begun
+      if(!isNum(v) && ym >= thisYm() && f !== "retention") v = 0;
+      const b = MONTHREC[was] ? eff(was,f).value : null;
       return `<span><small>${label}</small><b>${isNum(v) ? fmt(v) : "–"}</b><small>${isNum(b) ? fmt(b)+" in "+wasName : ""}</small></span>`; }).join("")}</a></div>`;
 }
 function mpAddFocus(){ mpSyncFromDom(); mpPlan.focus.push({id:mpQid(),title:"",rockRef:"",notes:"",done:false}); drawMonthlyPlan(); }

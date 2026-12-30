@@ -42,15 +42,19 @@ const open = async (ym, o) => { const env = await boot({ plans: { [ym]: plan(ym,
   /* 5. a Save button only when a save has failed */
   assert.ok(/\.mp-ssave\{display:none;\} \.mp-ssave\.need\{display:inline-block;\}/.test(M));
   assert.ok(/mpUnsaved\.add\(sectionKey\); if\(btn\) btn\.classList\.add\("need"\);/.test(M), "a failed save brings it back");
-  /* 6. the numbers strip: last month's until this month has its own, and nothing at all with none */
+  /* 6. the numbers strip. v391: always the month on screen ("what's the reason for december numbers showing in january") */
   const now = new Date(), tag = (n) => { const d = new Date(now.getFullYear(), now.getMonth() + n, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
   const nums = async (ym, months) => { const e = await boot({ plans: { [ym]: plan(ym) }, rocks: [], months }); await openPlan(e, ym); assert.strictEqual(e.posts.length, 0, "looking writes nothing"); return e.body.innerHTML; };
   const rec = (ym, o) => Object.assign({ ym, recurring: 100, paused: 5, leads: 30, signups: 8, cancellations: 4 }, o);
-  h = await nums(tag(1), [rec(tag(0)), rec(tag(-1), { leads: 21 })]);
-  assert.ok(h.includes(" so far</span>") && h.includes('href="/monthly.html?ym=' + tag(0) + '#kpi"'), "next month is planned beside this one");
+  h = await nums(tag(0), [rec(tag(0)), rec(tag(-1), { leads: 21 })]);
+  assert.ok(h.includes(" so far</span>") && h.includes('href="/monthly.html?ym=' + tag(0) + '#kpi"'), "this month, so far");
   assert.ok(h.includes("<b>30</b>") && h.includes("21 in ") && h.includes("<b>96%</b>") && h.includes("<b>105</b>"), "with the month before beside each");
-  h = await nums(tag(0), [rec(tag(-1))]);
-  assert.ok(h.includes('?ym=' + tag(-1) + '#kpi"') && !h.includes(" so far"), "a month with nothing in yet shows the last one");
+  for (const n of [1, 2]) {
+    h = await nums(tag(n), [rec(tag(0)), rec(tag(-1))]);
+    const strip = h.slice(h.indexOf('class="mp-glance"'), h.indexOf("</a>", h.indexOf('class="mp-glance"')));
+    assert.ok(h.includes('?ym=' + tag(n) + '#kpi"') && !h.includes(" so far"), "a month still to come is its own, never the last one's");
+    assert.deepStrictEqual([...strip.matchAll(/<b>([^<]*)<\/b>/g)].map((m) => m[1]), ["£0", "0", "0", "0", "0", "–"], "and shows noughts");
+  }
   assert.ok(!(await nums(tag(0), [])).includes("mp-glance"), "no numbers, no strip");
   console.log("v381-monthly-thinks-on-claude.test: all assertions passed");
 })().catch((e) => { console.error(e); process.exit(1); });
