@@ -640,11 +640,6 @@
   #mpxMatch:empty{display:none;}
   .mpx-hit-cap{font-size:13.5px;color:var(--ink-dim);}
   .mpx-warn{margin-top:12px;padding:10px 12px;border-radius:var(--r-md);font-size:14px;background:rgba(var(--amber-rgb),.14);color:var(--tint-amber);}
-  .mpx-shelf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);}
-  .mpx-shelf:first-of-type{border-top:0;}
-  .mpx-shelf b{display:block;font-weight:600;overflow-wrap:anywhere;}
-  .mpx-shelf small{font-size:13px;color:var(--ink-dim);}
-  .mpx-shelf .mpx-btn{flex:none;padding:0 16px;}
   .mpx-offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;}
   .mpx-rocks{margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);}
   .mpx-rocks summary{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;cursor:pointer;font-weight:600;}
@@ -2731,7 +2726,7 @@ function drawMonthlyPlan(){
     </div></div>
   </div>`;
 
-  document.getElementById("mpBody").innerHTML = mpRocksFoldHtml(rocksHtml) + focusBox + mpShelfHtml() + prioBox + notesBox + reviewBox;
+  document.getElementById("mpBody").innerHTML = mpRocksFoldHtml(rocksHtml) + focusBox + mpOfflineHtml() + prioBox + notesBox + reviewBox;
 
   if(p.lastUpdated){
     const m = document.getElementById("mpSavedMsg");
@@ -3371,7 +3366,6 @@ function mpShelf(){
   return (mpProjects||[]).filter(p=>p && !p.archived && !on.has(p.id) && !mpProjectFinished(p))
     .sort((a,b)=>(rank[a.status]||0)-(rank[b.status]||0));
 }
-const MP_PROJECT_WORDS = { planned:"Not started", active:"Running", paused:"Parked" };
 
 /* ---- what the month shows ---- */
 function mpMonthName(){ return MONTHS_LONG[ymParts(mpYm).m]; }
@@ -3438,19 +3432,11 @@ function mpMatchInput(el){
     hits.map(p=>`<button type="button" class="mpx-btn mpx-wide" onclick="mpBring('${esc(p.id)}')">Use "${esc(p.name)}"</button>`).join("") +
     `<button type="button" class="mpx-btn mpx-wide${hits.length?"":" mpx-primary"}" onclick="mpAddTyped()">Add "${esc(q)}" as a new project</button>`;
 }
-function mpShelfHtml(){
+function mpOfflineHtml(){
   if(mpProjects === null) return `<div class="mp-box"><div class="mp-box-body mpx-offline">
       <span>Your projects didn't load. Your plan is safe.</span>
       <button type="button" class="mpx-btn" onclick="mpRetryProjects()">Try again</button></div></div>`;
-  const list = mpShelf();
-  if(!list.length) return "";
-  return `<div class="mp-box"><div class="mp-box-h"><span>${mpIco("rocks")}Not in ${esc(mpMonthName())}</span></div>
-    <div class="mp-box-body">
-    ${list.map(p=>{ const pr = mpProgressOf(p); return `<div class="mpx-shelf">
-        <span><b>${esc(p.name)}</b><small>${MP_PROJECT_WORDS[p.status]||"Running"} · ${pr.done} of ${pr.total} steps</small></span>
-        <button type="button" class="mpx-btn" onclick="mpBring('${esc(p.id)}')" aria-label="Add ${esc(p.name)} to ${esc(mpMonthName())}">Add</button>
-      </div>`; }).join("")}
-    </div></div>`;
+  return "";   // v379: the list of projects not in this month is gone; typing a name in "Add a project" finds them
 }
 function mpRocksFoldHtml(rocksHtml){
   if(!mpRocks.length) return "";

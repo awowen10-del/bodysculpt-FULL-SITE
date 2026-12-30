@@ -35,7 +35,9 @@ const plan = () => ({ ym: YM, focus: [Object.assign({}, linked), Object.assign({
     assert.ok(html.includes("New name"), "the tile shows the project's own name");
     assert.ok(html.includes("Make it a project"), "an old typed item can become a project");
     assert.ok(html.includes("Typed in August"), "…and is still there");
-    assert.ok(html.includes("On the shelf"), "a project not on the month waits on the shelf");
+    assert.ok(!html.includes("On the shelf"), "v379: a project not on the month is not listed");
+    env.ctx.mpMatchInput({ value: "shelf" });
+    assert.ok(env.ctx.document.getElementById("mpxMatch").innerHTML.includes('Use "On the shelf"'), "…typing part of its name finds it");
     await env.ctx.mpSaveSection("focus");
     const f = env.posts[0].body.monthlyPlan.focus;
     const it = f.find((x) => x.id === "f1");

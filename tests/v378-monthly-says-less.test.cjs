@@ -13,6 +13,8 @@ const YM = "2027-01";
     "No Rocks set for", "Ideas wait here", "life outside the business.</div>", "Saves as you go", "Just say it however"])
     assert.ok(!HTML.includes(gone), "gone: " + gone);
   assert.ok(!/mpHeroHtml|mpReadinessHtml|class="mp-hero/.test(HTML), "the hero and the progress panel are gone");
+  assert.ok(!/mpx-shelf|>Not in \$/.test(HTML), "v379: no list of the projects that are not in the month");
+  assert.ok(/const hits = mpShelf\(\)\.filter/.test(HTML) && HTML.includes("Your projects didn't load"), "…they are still found by typing, and a failed load still says so");
   assert.ok(/onclick="mpAskStart\(\)">Turn this into a plan</.test(HTML) && /id="mpxTalk" aria-label=/.test(HTML), "the thinking box and its button stay");
 
   const plan = { ym: YM, focus: [{ id: "f1", title: "Retention push", rockRef: "", notes: "n", done: false }],
