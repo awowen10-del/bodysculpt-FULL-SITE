@@ -2897,7 +2897,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
 
   <footer>
     <span class="stage" id="srcPill"><svg class="ic"><use href="#ic-dot"/></svg> Your data</span>
-    <span class="stage" style="margin-left:10px;opacity:.5;">build v401 · click-on-a-day-off</span>
+    <span class="stage" style="margin-left:10px;opacity:.5;">build v402 · the-same-three-days</span>
   </footer>
 </div>
 
@@ -4900,7 +4900,8 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
   if(wpProjects.loaded){ await wpMigrateStepCopies(); wpStepsSync(); }
   // v229: a remembered count of fewer than 7 opens on today (else Monday) on the first load;
   // after that the window is left where the user put it, as before
-  if(!wpDayStartSeeded){ wpDayStart = wpClampDayStart(wpDefaultDayStart(wpDayCount)); wpDayStartSeeded = true; }
+  if(!wpDayStartSeeded){ wpSeedDayStart(); wpDayStartSeeded = true; }
+  wpKeepDayStart();   // v402
   renderWeeklyPlan();
 
   /* v148: then the calendar, on its own and last. It is a different service with a
@@ -6635,8 +6636,9 @@ async function wpCopyWeek(){
 // free text can never be blanked by a re-render — that's what makes this safe.)
 // It survives re-renders and week changes. v229: the COUNT is also remembered on this device
 // (localStorage, never the weekly plan store — it is a per-device preference, not plan data),
-// so a reload opens on the same number of days. The START is not remembered: each load opens
-// on today when today is in the week, else Monday (wpDefaultDayStart), as it always has.
+// so a reload opens on the same number of days. v402: and so are the DAYS, once he has moved to
+// them with the arrows ("is it possible for it to remember what those 3 days are"). Until then,
+// or once those days have gone, or after Today or a new count, it opens on today as it always has.
 const WP_DAY_COUNTS = [1,2,3,5,7];
 const WP_DAYCOUNT_KEY = "wp.dayCount";
 // storage can be missing, blocked or hold junk — any of those is simply "7"
@@ -6649,6 +6651,21 @@ function wpReadDayCount(){
 function wpWriteDayCount(n){ try{ localStorage.setItem(WP_DAYCOUNT_KEY, String(n)); }catch(e){} }
 let wpDayCount = wpReadDayCount();   // how many columns are shown
 let wpDayStart = 0;   // index into WP_DAYS of the leftmost visible column
+const WP_DAYFROM_KEY = "wp.dayFrom";  // v402: the date of the leftmost day he moved to
+let wpDayChosen = false;             // he moved the window himself, so it is worth remembering
+function wpSeedDayStart(){
+  let from = ""; try{ from = String(localStorage.getItem(WP_DAYFROM_KEY) || ""); }catch(e){}
+  const i = /^\d{4}-\d{2}-\d{2}$/.test(from) && wpWeekOfYmd(from) === wpWeekEnding ? WP_DAYS.findIndex(d=>d[0]===wpDayOfYmd(from)) : -1;
+  const at = i < 0 ? -1 : wpClampDayStart(i), ti = wpTodayColIdx();
+  wpDayChosen = at >= 0 && wpDayCount < WP_DAYS.length && !(ti >= 0 && at + wpDayCount - 1 < ti);
+  wpDayStart = wpDayChosen ? at : wpClampDayStart(wpDefaultDayStart(wpDayCount));
+}
+function wpKeepDayStart(){
+  try{
+    if(wpDayChosen && wpDayCount < WP_DAYS.length) localStorage.setItem(WP_DAYFROM_KEY, wpDateOfDay(wpWeekEnding, WP_DAYS[wpClampDayStart(wpDayStart)][0]));
+    else localStorage.removeItem(WP_DAYFROM_KEY);
+  }catch(e){}
+}
 let wpDayStartSeeded = false;        // v229: the first load opens the remembered count on today
 function wpMaxDayStart(){ return Math.max(0, WP_DAYS.length - wpDayCount); }
 function wpClampDayStart(i){ return Math.min(Math.max(0, i|0), wpMaxDayStart()); }
@@ -6676,7 +6693,7 @@ function wpSetDayCount(n){
   wpSyncFromDom();                 // capture on-screen edits before the columns change
   wpDayCount = n;
   wpWriteDayCount(n);              // v229: remembered on this device
-  wpDayStart = wpClampDayStart(wpDefaultDayStart(n));
+  wpDayStart = wpClampDayStart(wpDefaultDayStart(n)); wpDayChosen = false; wpKeepDayStart();
   renderWeeklyPlan();
 }
 // Slide the window one day left/right, clamped at the ends of the week.
@@ -6684,7 +6701,7 @@ function wpSlideDays(dir){
   const next = wpClampDayStart(wpDayStart + (dir > 0 ? 1 : -1));
   if(next === wpDayStart) return;
   wpSyncFromDom();
-  wpDayStart = next;
+  wpDayStart = next; wpDayChosen = true; wpKeepDayStart();
   renderWeeklyPlan();
 }
 // v229: "Mon 19" — the day and its date in the week being viewed. The day number is enough;
@@ -6719,6 +6736,7 @@ function wpStepDays(dir){
   const to = navIdx + (dir > 0 ? 1 : -1);
   if(to < 0 || to >= NAV_WEEKS.length) return;
   wpSyncFromDom();
+  wpDayChosen = true;
   wpDayStart = dir > 0 ? 0 : wpMaxDayStart();   // into the new week on the side we came from
   setWeek(to);
 }
@@ -6730,8 +6748,8 @@ function wpGoToday(){
   const t = wpTodayInfo();
   const ti = WP_DAYS.findIndex(d=>d[0]===t.dayKey);
   const start = Math.min(Math.max(0, ti), Math.max(0, WP_DAYS.length - wpDayCount));
-  wpSyncFromDom();
-  if(t.weekMonday === wpWeekEnding){ wpDayStart = wpClampDayStart(start); renderWeeklyPlan(); return; }
+  wpSyncFromDom(); wpDayChosen = false;
+  if(t.weekMonday === wpWeekEnding){ wpDayStart = wpClampDayStart(start); wpKeepDayStart(); renderWeeklyPlan(); return; }
   const i = NAV_WEEKS.indexOf(t.weekMonday);
   if(i < 0) return;
   wpDayStart = start;
