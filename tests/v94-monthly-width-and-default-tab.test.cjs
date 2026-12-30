@@ -18,12 +18,12 @@ const WEEKLY = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8")
   /* ---------- 1. one width across the two pages ---------- */
   {
     // v360 retired "one width across the two pages": Ash asked for the main page to go to the
-    // edge of the window. Monthly keeps its 1500px, centred.
+    // edge of the window. v387: Monthly too ("Let's go full width as well").
     const wrap = /\.wrap\{([^}]*)\}/.exec(WEEKLY)[1];
     const body = /\n  body\{([^}]*)\}/.exec(MONTHLY)[1];
     assert.ok(/max-width:none/.test(wrap), "the main page uses the whole window (v360)");
-    assert.strictEqual((/max-width:(\d+)px/.exec(body) || [])[1], "1500", "Monthly is still 1500px");
-    assert.ok(/margin:0 auto/.test(body), "…and centred");
+    assert.ok(/max-width:none/.test(body), "and so does Monthly (v387)");
+    assert.ok(/padding:0 24px/.test(wrap) && /padding:0 24px/.test(body), "…with the same space at the sides");
   }
 
   /* ---------- 2. it lands on the Monthly Plan tab ---------- */
