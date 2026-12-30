@@ -15,7 +15,6 @@ const YM = "2027-01";
   assert.ok(!/mpHeroHtml|mpReadinessHtml|class="mp-hero/.test(HTML), "the hero and the progress panel are gone");
   assert.ok(!/mpx-shelf|>Not in \$/.test(HTML), "v379: no list of the projects that are not in the month");
   assert.ok(/const hits = mpShelf\(\)\.filter/.test(HTML) && HTML.includes("Your projects didn't load"), "…they are still found by typing, and a failed load still says so");
-  assert.ok(/onclick="mpAskStart\(\)">Turn this into a plan</.test(HTML) && /id="mpxTalk" aria-label=/.test(HTML), "the thinking box and its button stay");
 
   const plan = { ym: YM, focus: [{ id: "f1", title: "Retention push", rockRef: "", notes: "n", done: false }],
     priorities: [{ id: "p1", title: "Garden", owner: "Ash", status: "Not Started", notes: "" }], notes: "keep me", review: { wins: "w" } };

@@ -2496,6 +2496,8 @@ export default async (req) => {
       // same whitelist treatment — and a business rockRef is no longer one of its fields,
       // so a stale one from before the repurpose is dropped here too.
       if (Array.isArray(incoming.priorities)) incoming.priorities = cleanMonthlyPriorities(incoming.priorities);
+      // v381: the month's Claude chat, held to the same rule as a year's
+      if (incoming.links) incoming.links = { chat: cleanYearLinks(incoming.links).chat };
       const merged = { ...existing, ...incoming, lastUpdated: new Date().toISOString() };
       await store.set(key, JSON.stringify(merged));
       return Response.json({ ok:true, plan: merged });

@@ -597,15 +597,6 @@
      the ONE exception — no .mp-item may take an align-self, or the row goes ragged. */
   .mp-tiles .mp-add{margin-top:0;align-self:start;min-height:44px;}
   .mp-tiles .mp-rock{margin-bottom:0;}
-  /* v270: talk it through with Claude */
-  .mpx-talk{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line);}
-  #mpBody .mpx-talk textarea{min-height:96px;font-size:16px;line-height:1.45;box-sizing:border-box;}
-  .mpx-wait{padding:12px 14px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--line);font-size:14px;}
-  .mpx-prop{display:flex;flex-direction:column;gap:12px;padding:14px;border:2px solid var(--orange);border-radius:var(--r-lg);background:var(--card);}
-  .mpx-prop h3{margin:0;font-family:var(--font-display);font-size:16px;font-weight:700;}
-  .mpx-prop p{margin:0;font-size:14px;color:var(--ink-dim);}
-  .mpx-prop-line{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;}
-  .mpx-prop-line b{flex:none;font-size:12.5px;font-weight:700;color:var(--ink-dim);}
   /* v269: the month and its projects */
   .mpx-tile{gap:10px !important;}
   .mpx-head{display:flex;flex-direction:column;gap:3px;width:100%;min-height:44px;padding:0;border:0;background:none;
@@ -774,7 +765,6 @@
   /* v378: the month bar names the month, so the plan starts straight under it */
   .home-head.mp-head{display:none;}
   #view-plan{margin-top:14px;}
-  .mpx-talk .mpx-btn{align-self:flex-start;padding:0 18px;}
   .mp-hico.t-orange{background:rgba(var(--orange-rgb),.1);color:var(--orange);}
   .mp-hico.t-slate{background:rgba(var(--teal-rgb),.12);color:var(--teal);}
   .mp-hico.t-green{background:rgba(var(--green-rgb),.12);color:var(--green);}
@@ -804,6 +794,68 @@
   .yr-switch button:hover{color:var(--ink);background:var(--navy-2);}
   .yr-switch button[aria-pressed="true"]{background:rgba(var(--teal-rgb),.14);color:var(--ink-strong);font-weight:700;}
   .yr-switch button:focus-visible{outline:none;box-shadow:var(--focus);}
+  /* v375's links, as on Quarterly and Yearly */
+  .yr-links{display:flex;gap:var(--sp-2);margin-left:auto;align-items:center;}
+  .yr-link{display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);}
+  .yr-link:hover{border-color:var(--teal);}
+  .yr-link a,.yr-addlink{display:inline-flex;align-items:center;gap:7px;font-family:inherit;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--ink);text-decoration:none;padding:8px 4px 8px 13px;border-radius:var(--r-md);}
+  .yr-addlink{background:transparent;border:1px dashed var(--line);color:var(--ink-dim);padding:8px 13px;cursor:pointer;}
+  .yr-addlink:hover{border-color:var(--teal);color:var(--ink);}
+  .yr-links .ic{width:16px;height:16px;color:var(--teal);}
+  .yr-link button{display:grid;place-items:center;width:28px;height:32px;background:transparent;border:0;border-radius:var(--r-md);cursor:pointer;opacity:.45;}
+  .yr-link button:hover,.yr-link button:focus-visible{opacity:1;}
+  .yr-link button .ic{width:13px;height:13px;color:var(--ink-dim);}
+  .yr-links input{font-family:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--teal);border-radius:var(--r-md);padding:8px 13px;width:260px;}
+  .yr-link a:focus-visible,.yr-link button:focus-visible,.yr-addlink:focus-visible,.yr-links input:focus-visible{outline:none;box-shadow:var(--focus);}
+
+  /* ===================== v381: THE SAME LOOK AS QUARTERLY AND YEARLY =====================
+     Big month title with its controls beside it, section titles on a hairline, white cards with
+     the side's colour on top (orange business, purple personal), slate buttons. */
+  .periodbar{background:none;border:0;padding:0;margin-top:6px;flex-wrap:wrap;}
+  .pb-label{flex:none;text-align:left;font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-right:6px;}
+  .pb-arrow{width:34px;height:34px;font-size:14px;border-radius:var(--r-md);} .pb-arrow:hover:not(:disabled){border-color:var(--teal);color:var(--teal);}
+  .pb-jump{background:transparent;border:1px dashed var(--line);border-radius:var(--r-md);font-size:13.5px;font-weight:600;padding:8px 13px;line-height:1.3;} .pb-jump:hover{border-color:var(--teal);}
+  #view-plan .mp-box{background:none;border:0;border-radius:0;box-shadow:none;overflow:visible;margin-bottom:0;}
+  #view-plan .mp-box-h{background:none;border:0;padding:0;margin:32px 0 12px;gap:16px;font-size:26px;font-weight:800;letter-spacing:-.025em;}
+  #view-plan .mp-box-h::after{content:"";flex:1;height:1px;background:var(--line);order:1;}
+  #view-plan .mp-sec-save{order:2;} #view-plan .mp-sec-save:not(:has(.need)):has(.mp-ssaved:empty){display:none;}
+  #view-plan .mp-hico{display:none;} #view-plan .mp-hint{font-size:12.5px;font-weight:600;color:var(--ink-dim);letter-spacing:0;}
+  .mp-ssave{display:none;} .mp-ssave.need{display:inline-block;}
+  #view-plan .mp-box-body{padding:0;}
+  #view-plan .mp-tiles{gap:var(--sp-4);}
+  #view-plan .mp-tiles .mp-item{border-top:4px solid var(--orange);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 20px;}
+  #view-plan .mp-personal .mp-tiles .mp-item{border-top-color:var(--blue);}
+  #view-plan .mp-tiles .mp-item.done{border-top-color:var(--green);}
+  #view-plan .mp-personal .mp-note-ico:not(.empty){background:rgba(var(--blue-rgb),.1);border-color:rgba(var(--blue-rgb),.3);color:var(--blue);}
+  #view-plan .mpx-name,#view-plan .mp-tiles .mp-item .mp-title{font-family:inherit;font-size:14.5px;font-weight:700;letter-spacing:-.012em;color:var(--ink-strong);}
+  #mpBody .mp-tiles .mp-item .mp-title{background:transparent;border-color:transparent;padding:4px 0;}
+  #mpBody .mp-tiles .mp-item .mp-title:hover,#mpBody .mp-tiles .mp-item .mp-title:focus{border-color:var(--teal);padding:4px 8px;}
+  .yr-link a:only-child{padding-right:13px;}
+  #view-plan .mpx-head{min-height:0;} #view-plan .mpx-goal,#view-plan .mpx-next{font-size:13px;}
+  #view-plan .mpx-bar{height:3px;background:var(--line);} #view-plan .mpx-bar>div{background:var(--green);}
+  #view-plan .mpx-progress{font-size:12px;}
+  #view-plan .mpx-next{border-color:rgba(var(--orange-rgb),.4);background:rgba(var(--orange-rgb),.035);} #view-plan .mpx-next b{font-weight:700;}
+  #view-plan .mpx-cap{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;}
+  #view-plan .mpx-btn{min-height:36px;font-size:13px;font-weight:700;}
+  .mpx-btn:hover{border-color:var(--teal);} .mpx-primary,.mpx-primary:hover{background:var(--teal);border-color:var(--teal);}
+  #mpBody .mpx-add{margin-top:var(--sp-4);width:calc((100% - 2*var(--sp-4))/3);min-width:min(100%,300px);}
+  #mpBody .mpx-add input{min-height:44px;font-size:13px;font-weight:600;background:var(--card);border:1px dashed var(--line);border-radius:var(--r-md);padding:7px 14px;}
+  #mpBody .mpx-add input:focus{border:1px solid var(--teal);}
+  #view-plan .mp-tiles .mp-add{background:none;border:1px dashed var(--line);border-radius:var(--r-md);color:var(--ink);font-size:13px;}
+  #view-plan .mp-tiles .mp-add:hover{border-color:var(--teal);}
+  #mpBody textarea,#mpBody .mp-f select{background:var(--card);border-radius:var(--r-md);font-size:13px;}
+  #mpBody input:not([type=checkbox]):focus,#mpBody select:focus,#mpBody textarea:focus{border-color:var(--teal);}
+  #view-plan .mp-f label{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink-dim);}
+  #view-plan .mpx-rocks{margin:var(--sp-4) 0 0;box-shadow:var(--shadow);} #view-plan .mpx-rocks summary{font-size:15px;font-family:var(--font-display);font-weight:700;color:var(--ink-strong);padding:4px 20px;}
+  #view-plan .mpx-rocks-body{padding:0 20px 18px;}
+  #view-plan .mpx-offline{margin-top:var(--sp-4);}
+  .mp-glance{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px 0;color:inherit;text-decoration:none;}
+  .mp-glance:hover{border-color:var(--teal);} .mp-glance:focus-visible{outline:none;box-shadow:var(--focus);}
+  .mp-glance>span{padding:0 20px;border-left:1px solid var(--line);} .mp-glance>span:first-child{border-left:0;}
+  .mp-glance b{display:block;font-family:var(--font-display);font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink-strong);margin:8px 0 6px;}
+  .mp-glance small{display:block;font-size:12px;font-weight:500;color:var(--ink-dim);white-space:nowrap;min-height:15px;} .mp-glance small:first-child{font-weight:600;color:var(--ink);}
+  @media(max-width:1000px){.mp-glance{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px;}}
+  #tabBar:not([hidden]) ~ .periodbar #mpLinks{display:none;}
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
@@ -949,11 +1001,12 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <div class="vt-right"><div class="monthpick"><span>Month</span><select id="monthSel"></select></div></div>
   </div>
   <div class="periodbar">
-    <span class="yr-switch" id="yearSwitch" role="group" aria-label="Year" hidden></span>
-    <button class="pb-arrow" id="pbPrev" title="Previous month">←</button>
     <div class="pb-label" id="pbLabel"></div>
+    <button class="pb-arrow" id="pbPrev" title="Previous month">←</button>
     <button class="pb-arrow" id="pbNext" title="Next month">→</button>
+    <span class="yr-switch" id="yearSwitch" role="group" aria-label="Year" hidden></span>
     <button class="pb-jump" id="pbCurrent">Current month</button>
+    <span class="yr-links" id="mpLinks" hidden></span>
   </div>
 </header>
 
@@ -2502,6 +2555,7 @@ async function renderMonthlyPlan(fromSave){
      from the store for the month on screen; nothing saves without it. */
   const seq = ++mpLoadSeq;
   mpLoaded = false;
+  mpDrawLinks();
   const dead = document.getElementById("mpxToast"); if(dead) dead.remove();   // an Undo belongs to the month it was offered on
   document.getElementById("mpMonthLabel").textContent = ymLabel(ym);
   document.getElementById("mpSavedMsg").textContent = "";
@@ -2520,7 +2574,6 @@ async function renderMonthlyPlan(fromSave){
     return;
   }
   await mpLoadProjects();   // v269: never blocks the plan — a failure just leaves mpProjects null
-  await mpAskLoad(ym);      // v270: the same; with no Claude connection the box stays hidden
   if(seq !== mpLoadSeq) return;
   const plan = (data && data.plan) || { ym, focus:[], priorities:[], notes:"", review:{wins:"",notDone:"",carryForward:"",blockers:""}, lastUpdated:"" };
   plan.ym = ym;
@@ -2533,6 +2586,8 @@ async function renderMonthlyPlan(fromSave){
   mpRocks = (data && data.rocks) || [];
   mpQuarterTag = (data && data.quarterTag) || "";
   mpMarkAllSectionsSaved();   // v100: what we just loaded IS the saved state
+  mpPasting = false; mpUnsaved.clear();
+  mpDrawLinks();
   drawMonthlyPlan();
 }
 
@@ -2618,7 +2673,7 @@ function mpSaveHeader(title, sectionKey, hint){
   return `<div class="mp-box-h"><span>${mpIco(sectionKey)}${title}${hint?` <span class="mp-hint">${hint}</span>`:""}</span>
     <span class="mp-sec-save">
       <span class="mp-ssaved" id="mpmsg-${sectionKey}"></span>
-      <button class="mp-ssave" id="mpbtn-${sectionKey}" onclick="mpSaveSection('${sectionKey}')">Save</button>
+      <button class="mp-ssave${mpUnsaved.has(sectionKey)?" need":""}" id="mpbtn-${sectionKey}" onclick="mpSaveSection('${sectionKey}')">Save</button>
     </span></div>`;
 }
 
@@ -2667,7 +2722,7 @@ function drawMonthlyPlan(){
   }).join("");
   const focusBox = `<div class="mp-box">
     ${mpSaveHeader("This Month's Focus","focus",mpReadyHint())}
-    <div class="mp-box-body">${mpAskHtml()}${focusTiles?`<div class="mp-tiles">${focusTiles}</div>`:""}${mpAddHtml()}</div>
+    <div class="mp-box-body">${focusTiles?`<div class="mp-tiles">${focusTiles}</div>`:""}${mpAddHtml()}</div>
   </div>`;
 
   // v103: the personal item now matches the business focus item — a visible done state
@@ -2726,7 +2781,10 @@ function drawMonthlyPlan(){
     </div></div>
   </div>`;
 
-  document.getElementById("mpBody").innerHTML = mpRocksFoldHtml(rocksHtml) + focusBox + mpOfflineHtml() + prioBox + notesBox + reviewBox;
+  document.getElementById("mpBody").innerHTML = mpNumbersHtml() + mpRocksFoldHtml(rocksHtml) + focusBox + mpOfflineHtml() + prioBox +
+    // v381: from 2027 the month's thinking is on Claude. Anything already written still shows.
+    (mpYm < MP_THINKING_FROM || String(p.notes||"").trim() ? notesBox : "") +
+    (mpYm < MP_THINKING_FROM || Object.values(r||{}).some(v=>typeof v === "string" && v.trim()) ? reviewBox : "");
 
   if(p.lastUpdated){
     const m = document.getElementById("mpSavedMsg");
@@ -2734,6 +2792,24 @@ function drawMonthlyPlan(){
   }
 }
 
+/* v381: the numbers, to glance at. The month on screen once it has figures; until then the
+   newest month before it that has, so January is planned beside December. Read only. */
+const MP_GLANCE = [["Banked revenue","banked",gbp],["Total members","totalMembers",num],["Leads","leads",num],["Sign-ups","signups",num],["Cancellations","cancellations",num],["Retention","retention",pct]];
+function mpNumbersYm(){
+  const now = thisYm();
+  let ym = mpYm > now ? now : mpYm;
+  const has = (m)=>!!MONTHREC[m] && MP_GLANCE.some(([,f])=>f !== "totalMembers" && isNum(eff(m,f).value));   // members roll forward, so alone they don't make a month
+  for(let i=0; i<3 && !has(ym); i++) ym = prevYm(ym);
+  return has(ym) ? ym : "";
+}
+function mpNumbersHtml(){
+  const ym = mpNumbersYm(); if(!ym) return "";
+  const was = prevYm(ym), name = MONTHS_LONG[ymParts(ym).m], wasName = MONTHS_LONG[ymParts(was).m].slice(0,3);
+  return `<div class="mp-box"><div class="mp-box-h"><span>${name}${ym === thisYm() ? " so far" : ""}</span></div>
+    <a class="mp-glance" href="/monthly.html?ym=${ym}#kpi" aria-label="Open ${name}'s numbers">${MP_GLANCE.map(([label,f,fmt])=>{
+      const v = eff(ym,f).value, b = MONTHREC[was] ? eff(was,f).value : null;
+      return `<span><small>${label}</small><b>${isNum(v) ? fmt(v) : "–"}</b><small>${isNum(b) ? fmt(b)+" in "+wasName : ""}</small></span>`; }).join("")}</a></div>`;
+}
 function mpAddFocus(){ mpSyncFromDom(); mpPlan.focus.push({id:mpQid(),title:"",rockRef:"",notes:"",done:false}); drawMonthlyPlan(); }
 // v100: a deletion is a commit — it used to revert on the next load unless you also
 // pressed Save. Adding a row deliberately does NOT save: an empty row is not content,
@@ -3196,7 +3272,7 @@ function mpRemovePrio(btn){ mpSyncFromDom(); const rows=[...document.querySelect
 // badge is right, and the save re-reads the DOM exactly as it always did.
 function mpQuickSave(){ mpSyncFromDom(); drawMonthlyPlan(); return mpCommit("focus"); }
 
-const MP_SECTION_FIELDS = { focus:["focus"], priorities:["priorities"], notes:["notes"], review:["review"] };
+const MP_SECTION_FIELDS = { focus:["focus"], priorities:["priorities"], notes:["notes"], review:["review"], links:["links"] };
 
 /* ---- v100: commit-on-interaction ----------------------------------------------------
    This view was built around per-section Save buttons, so a control could change the plan
@@ -3209,6 +3285,7 @@ const MP_SECTION_FIELDS = { focus:["focus"], priorities:["priorities"], notes:["
    edit never posts priorities). mpSaved holds the last value written or loaded per section,
    so tabbing through fields without editing anything writes nothing. The Save buttons still
    work exactly as before — they save unconditionally. */
+const mpUnsaved = new Set();   // v381: sections whose last save failed. Only they show a Save button.
 let mpSaved = {};   // sectionKey -> snapshot of the last value saved (or loaded)
 function mpSectionSnapshot(sectionKey){
   if(!mpPlan) return "";
@@ -3245,7 +3322,8 @@ async function mpSaveSectionNow(sectionKey, plan, patch){
   const failed = (label)=>{
     if(!here()){ mpToast("A change to " + ymLabel(plan.ym) + " was not saved. Go back to that month and make it again."); return false; }
     if(msg){ msg.textContent = label; msg.className = "mp-ssaved"; }
-    mpToast("That change was not saved. It is still on screen: check your connection and press Save to try again.");
+    mpUnsaved.add(sectionKey); if(btn) btn.classList.add("need");
+    mpToast("That change was not saved. It is still on screen: check your connection, then change it again or press Save.");
     return false;
   };
   try{
@@ -3262,6 +3340,7 @@ async function mpSaveSectionNow(sectionKey, plan, patch){
     if(r && r.ok){
       if(r.plan && r.plan.lastUpdated) plan.lastUpdated = r.plan.lastUpdated;
       if(!here()) return true;
+      mpUnsaved.delete(sectionKey); if(btn) btn.classList.remove("need");
       mpSaved[sectionKey] = JSON.stringify((MP_SECTION_FIELDS[sectionKey]||[]).map(f=>patch[f]));   // v100: this section is now clean, as saved
       if(msg){ msg.textContent = "Saved " + mpFmtTime(mpPlan.lastUpdated); msg.className = "mp-ssaved ok"; }
       return true;
@@ -3710,150 +3789,46 @@ function mpSetRock(v){
   return mpCommit("focus");
 }
 
-/* ===================== v270: TALK IT THROUGH =====================
-   Ash can't start from a blank page, so he talks, and his own cloud Claude agent turns that
-   into a proposed month using the monthly-planning skill. The agent never writes to a project
-   or a plan. Its answer waits here until he presses the button, and then the page applies it
-   through the same narrow routes as every other control. Grok joins by calling the same door.
-   The box stays hidden until the connection is switched on. */
-const MP_ASK = "/.netlify/functions/ask-claude";
-const MP_ASK_POLL = 4000;
-let mpAskReady = false;
-let mpAsk = { job:"", status:"", proposal:null, error:"", text:"" };
-let mpAskTimer = null;
-function mpAskKey(ym){ return "bodysculpt:askJob:" + ym; }
-async function mpAskLoad(ym){
-  clearTimeout(mpAskTimer);
-  mpAsk = { job:"", status:"", proposal:null, error:"", text:"" };
-  try{
-    const r = await fetch(MP_ASK + "?status=1").then(x=>x.ok ? x.json() : null);
-    mpAskReady = !!(r && r.configured);
-  }catch(e){ mpAskReady = false; }
-  if(!mpAskReady) return;
-  let saved = "";
-  try{ saved = localStorage.getItem(mpAskKey(ym)) || ""; }catch(e){}
-  if(saved){ mpAsk.job = saved; mpAsk.status = "running"; mpAskPoll(ym); }
+/* ===================== v381: THE THINKING HAPPENS ON CLAUDE =====================
+   One Thinking Time page covers every month: the address says which. Ash answers there, talks
+   it through in a Claude chat, and only the goals and the jobs come back here. The chat's link
+   is pasted in, the same as on Quarterly, and is kept with the month. */
+const MP_THINKING = "https://claude.ai/artifact/BkNcXWh5LMtU8o3wsjdMPf", MP_THINKING_FROM = "2027-01";
+let mpPasting = false;
+function mpAddress(t){
+  t = String(t||"").trim();
+  if(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(t)) return "claude://resume?session=" + t.toLowerCase();   // a chat in the Claude app is copied as a bare id
+  if(/^(www\.)?claude\.ai\//i.test(t)) t = "https://" + t;
+  return t.length <= 600 && /^(https|claude):\/\/[^\s"'<>]+$/i.test(t) ? t : "";
 }
-async function mpAskPoll(ym){
-  clearTimeout(mpAskTimer);
-  if(!mpAsk.job || ym !== mpYm) return;
-  let r = null;
-  try{ r = await fetch(MP_ASK + "?job=" + encodeURIComponent(mpAsk.job)).then(x=>x.ok ? x.json() : null); }catch(e){}
-  if(ym !== mpYm) return;
-  if(r && r.status === "running"){ mpAskTimer = setTimeout(()=>mpAskPoll(ym), MP_ASK_POLL); return; }
-  if(!r){ mpAskForget(); mpRedrawAll(); return; }
-  mpAsk.status = r.status; mpAsk.proposal = r.proposal; mpAsk.error = r.error || "";
-  mpRedrawAll();
+function mpDrawLinks(){
+  const box = document.getElementById("mpLinks"); if(!box) return;
+  box.hidden = !(mpLoaded && mpPlan && mpYm >= MP_THINKING_FROM);
+  if(box.hidden){ box.innerHTML = ""; return; }
+  const ic = (n)=>`<svg class="ic"><use href="#ic-${n}"/></svg>`, chat = mpAddress((mpPlan.links||{}).chat);
+  box.innerHTML = `<span class="yr-link"><a href="${MP_THINKING}#${esc(mpYm)}" target="_blank" rel="noopener">${ic("note")}Thinking Time</a></span>` +
+    (mpPasting ? `<input type="text" id="mpChatIn" placeholder="Paste the Chat link" aria-label="Chat link">`
+      : chat ? `<span class="yr-link"><a href="${esc(chat)}"${/^https/i.test(chat) ? ' target="_blank" rel="noopener"' : ""}>${ic("chat")}Chat</a><button type="button" onclick="mpUnlinkChat()" title="Remove link" aria-label="Remove the Chat link">${ic("close")}</button></span>`
+      : `<button type="button" class="yr-addlink" onclick="mpPasteChat()">${ic("plus")}Chat</button>`);
+  const inp = mpPasting && document.getElementById("mpChatIn"); if(!inp) return;
+  let over = false; const plan = mpPlan;
+  const end = (keep)=>{
+    if(over) return;
+    const t = inp.value.trim(), to = keep ? mpAddress(t) : "";
+    if(keep && t && !to){ mpToast("That isn't a link"); return; }
+    over = true; mpPasting = false;
+    setTimeout(()=>{ if(to && mpPlan === plan) mpSetChat(to); else mpDrawLinks(); }, 0);
+  };
+  inp.onkeydown = (e)=>{ if(e.key === "Enter") end(true); if(e.key === "Escape") end(false); };
+  inp.onblur = ()=>end(true);
+  inp.focus();
 }
-function mpAskForget(){
-  try{ localStorage.removeItem(mpAskKey(mpYm)); }catch(e){}
-  const text = mpAsk.text;
-  mpAsk = { job:"", status:"", proposal:null, error:"", text };
-}
-function mpAskDismiss(){ mpAskForget(); mpRedrawAll(); }
-async function mpAskStart(){
-  const text = String(mpAsk.text||"").trim();
-  if(!text){ mpToast("Say what's on your mind first."); return; }
-  const ym = mpYm;
-  mpAsk.status = "running"; mpAsk.error = "";
-  mpRedrawAll();
-  let r = null;
-  try{
-    const res = await fetch(MP_ASK, { method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ ask:{ text, month:ym } }) });
-    r = await res.json();
-  }catch(e){}
-  if(!r || !r.job){
-    mpAsk.status = "failed"; mpAsk.error = (r && r.error) || "Claude couldn't be reached. Please try again.";
-    mpRedrawAll();
-    return;
-  }
-  mpAsk.job = r.job;
-  try{ localStorage.setItem(mpAskKey(ym), r.job); }catch(e){}
-  mpAskTimer = setTimeout(()=>mpAskPoll(ym), MP_ASK_POLL);
-}
-function mpAskHtml(){
-  if(!mpAskReady) return "";
-  const month = esc(mpMonthName());
-  if(mpAsk.status === "running") return `<div class="mpx-talk"><div class="mpx-wait" role="status">Claude is working on your plan. It usually takes about a minute.</div></div>`;
-  if(mpAsk.status === "done" && mpAsk.proposal){
-    const pr = mpAsk.proposal;
-    const list = pr.projects.map(p=>`<div><h3>${esc(p.name)}</h3><p>${esc(p.goal)}</p>
-      ${p.steps.map(s=>`<div class="mpx-prop-line"><span>${esc(s.title)}</span><b>${s.day?esc(mpYmdLabel(s.day)):"No day yet"}</b></div>`).join("")}</div>`).join("");
-    return `<div class="mpx-talk"><div class="mpx-prop">
-      <div class="mpx-cap">Claude's plan</div>
-      ${pr.summary?`<p>${esc(pr.summary)}</p>`:""}
-      ${list}
-      ${pr.leftOut.length?`<p>Left out: ${esc(pr.leftOut.join("; "))}</p>`:""}
-      ${pr.question?`<p><b>Claude asks:</b> ${esc(pr.question)}</p>`:""}
-      <div class="mpx-days" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-        <button type="button" class="mpx-btn mpx-primary" onclick="mpApplyProposal()">Add to ${month}</button>
-        <button type="button" class="mpx-btn" onclick="mpAskDismiss()">Start again</button>
-      </div></div></div>`;
-  }
-  const err = mpAsk.status === "failed" ? `<div class="mpx-warn" role="alert">${esc(mpAsk.error||"That didn't work. Please try again.")}</div>` : "";
-  return `<div class="mpx-talk">${err}
-    <textarea id="mpxTalk" aria-label="What's on your mind for ${month}?" placeholder="What's on your mind for ${month}?" oninput="mpAsk.text=this.value">${esc(mpAsk.text||"")}</textarea>
-    <button type="button" class="mpx-btn mpx-primary" onclick="mpAskStart()">Turn this into a plan</button>
-  </div>`;
-}
-function mpDayFields(s, ymd){
-  const was = { week:s.week||"", day:s.day||"", slot:s.slot||"" };
-  const fields = { week:mpWeekOf(ymd), day:mpDayOf(ymd), slot:s.slot||"" };
-  if(s.due){ was.due = s.due; fields.due = ymd; }
-  return { was, fields };
-}
-async function mpApplyProposal(given){
-  const plan = given || mpAsk.proposal;
-  if(!plan) return;
-  if(mpProjects === null){ mpToast("Your projects haven't loaded yet. Tap Try again."); return; }
-  mpSyncFromDom();
-  const focusBefore = JSON.parse(JSON.stringify(mpPlan.focus));
-  const undo = [];
-  const today = mpLocalToday();
-  const same = (a, b) => String(a||"").trim().toLowerCase() === String(b||"").trim().toLowerCase();
-  try{
-    for(const x of plan.projects){
-      let p = mpProjectById(x.projectId) || (mpProjects||[]).find(q=>same(q.name, x.name) && !q.archived);
-      if(!p) p = await mpCreateProject(x.name);
-      p.steps = p.steps || [];
-      let it = mpPlan.focus.find(f=>f.projectId === p.id);
-      if(!it){ it = { id:mpQid(), title:p.name, rockRef:"", notes:"", done:false, projectId:p.id }; mpPlan.focus.push(it); }
-      if(x.goal) it.goal = x.goal;
-      for(const s of x.steps){
-        let st = p.steps.find(q=>q.id === s.stepId && !q.del) || p.steps.find(q=>same(q.title, s.title) && !q.del);
-        if(!st){
-          const r = await mpPostProject({ addStep:{ projectId:p.id, title:s.title,
-            id:"s_"+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4) } });
-          if(!r.step) continue;
-          st = r.step; p.steps.push(st);
-          undo.push({ p, id:st.id, fields:{ del:true } });
-        }
-        if(!s.day || s.day < today || st.done || mpStepDate(st) === s.day) continue;
-        const from = mpStepDate(st), d = mpDayFields(st, s.day);
-        const r = await mpPostProject({ stepLink:Object.assign({ projectId:p.id, stepId:st.id }, d.fields) });
-        Object.assign(st, d.fields);
-        if(r.step) mpPutStep(p, r.step);
-        if(from) mpMoveCalendarCopy(p, st, mpWeekOf(from), d.fields.week, (d.fields.slot||MP_ANY)+":"+d.fields.day);
-        undo.unshift({ p, id:st.id, fields:d.was });
-      }
-    }
-  }catch(e){
-    mpToast("Part of that didn't save. Check your projects below.");
-  }
-  mpAskForget();
-  mpAsk.text = "";
-  drawMonthlyPlan();
-  await mpSaveSection("focus");
-  mpToast("Added to " + mpMonthName(), async ()=>{
-    for(const u of undo){
-      try{ await mpPostProject({ stepLink:Object.assign({ projectId:u.p.id, stepId:u.id }, u.fields) }); }catch(e){}
-    }
-    await mpLoadProjects();
-    mpPlan.focus = focusBefore;
-    drawMonthlyPlan();
-    await mpSaveSection("focus");
-  });
+function mpPasteChat(){ mpPasting = true; mpDrawLinks(); }
+function mpSetChat(url){ mpPlan.links = Object.assign({}, mpPlan.links, { chat:url }); mpDrawLinks(); return mpCommit("links"); }
+function mpUnlinkChat(){
+  const plan = mpPlan, was = (plan.links||{}).chat;
+  mpSetChat("");
+  mpToast("Link removed", ()=>{ if(mpPlan === plan) mpSetChat(was); });
 }
 
 /* ---- the way back goes on the confirmation ---- */
