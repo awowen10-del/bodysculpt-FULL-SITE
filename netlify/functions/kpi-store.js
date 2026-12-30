@@ -8,6 +8,8 @@
 // from Ontraport / Meta. The dashboard calls GET.
 
 import { getStore } from "@netlify/blobs";
+import { readFocus, leftAfter } from "../lib/month-carry.js";
+import { readProject } from "../lib/projects.js";
 
 const KEY = "weeks";
 const SETTINGS_KEY = "settings";
@@ -1149,8 +1151,9 @@ export default async (req) => {
   if (req.method === "GET" && url.searchParams.get("monthlyplan")) {
     const ym = url.searchParams.get("monthlyplan");
     if (!validYm(ym)) return new Response("Bad month (expected YYYY-MM)", { status: 400 });
-    const saved = (await store.get(monthlyPlanKeyOf(ym), { type: "json" })) || null;
-    const plan = saved || defaultMonthlyPlan(ym);
+    // v396: with whatever the month before left unfinished
+    const { plan: saved, focus } = await readFocus(ym, async (m) => (await store.get(monthlyPlanKeyOf(m), { type: "json" })) || null, readProject);
+    const plan = { ...(saved || defaultMonthlyPlan(ym)), focus };
     const quarterTag = quarterTagOfYm(ym);
     const qPlanning = (await store.get(planningKeyOf(quarterTag), { type: "json" })) || null;
     const rocks = (qPlanning && Array.isArray(qPlanning.goals)) ? qPlanning.goals : [];
@@ -1161,8 +1164,7 @@ export default async (req) => {
   if (req.method === "GET" && url.searchParams.get("monthfocus")) {
     const ym = url.searchParams.get("monthfocus");
     if (!validYm(ym)) return new Response("Bad month", { status: 400 });
-    const saved = (await store.get(monthlyPlanKeyOf(ym), { type: "json" })) || null;
-    const focus = (saved && Array.isArray(saved.focus)) ? saved.focus : [];
+    const { focus } = await readFocus(ym, async (m) => (await store.get(monthlyPlanKeyOf(m), { type: "json" })) || null, readProject);
     return Response.json({ focus });
   }
 
@@ -2494,6 +2496,7 @@ export default async (req) => {
       // Anything else is dropped server-side. Only touched when focus is actually part of
       // this write, so priorities/notes/review section saves are unaffected.
       if (Array.isArray(incoming.focus)) incoming.focus = cleanMonthlyFocus(incoming.focus);
+      if (incoming.focus || incoming.left) incoming.left = leftAfter(existing.left, incoming.left, incoming.focus || existing.focus);   // v396
       // v97: the priorities list is now the PERSONAL counterpart to focus, so it gets the
       // same whitelist treatment — and a business rockRef is no longer one of its fields,
       // so a stale one from before the repurpose is dropped here too.

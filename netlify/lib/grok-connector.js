@@ -469,7 +469,7 @@ export async function callTool(name, a, api, today) {
       const focus = planFocus(await api.plan(ym));
       if (!focus.some((f) => f.projectId === p.id)) return p.name + " isn't on " + ym + ".";
       if (!a.confirmed) return notYet("take " + p.name + " off " + ym + ", keeping the project and its steps");
-      await api.savePlan(ym, focus.filter((f) => f.projectId !== p.id));
+      await api.savePlan(ym, focus.filter((f) => f.projectId !== p.id), [p.id]);
       await remember(api, p.name + " taken off " + ym, [{ k: "focus", ym, focus }]);
       return "Saved. " + p.name + " is off " + ym + ". Its steps are kept.";
     }

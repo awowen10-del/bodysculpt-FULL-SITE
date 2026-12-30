@@ -22,7 +22,7 @@ function fakeStore(seed) {
   };
 }
 async function loadHandler() {
-  const patched = fs.readFileSync(SRC, "utf8").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = (o) => globalThis.__stores[o.name];");
+  const patched = fs.readFileSync(SRC, "utf8").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = (o) => globalThis.__stores[o.name];").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/");
   const tmp = path.join(os.tmpdir(), "kpi-store-v299-" + process.pid + ".mjs");
   fs.writeFileSync(tmp, patched);
   const mod = await import("file://" + tmp);

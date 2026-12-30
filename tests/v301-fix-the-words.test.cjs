@@ -45,6 +45,7 @@ async function handlers() {
   fs.mkdirSync(path.join(dir, "lib")); fs.mkdirSync(path.join(dir, "functions"));
   const fake = (src) => src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;");
   fs.writeFileSync(path.join(dir, "lib", "projects.js"), fake(read("netlify/lib/projects.js")));
+  fs.writeFileSync(path.join(dir, "lib", "month-carry.js"), read("netlify/lib/month-carry.js"));
   fs.writeFileSync(path.join(dir, "functions", "projects.js"), read("netlify/functions/projects.js"));
   fs.writeFileSync(path.join(dir, "functions", "kpi-store.mjs"), fake(read("netlify/functions/kpi-store.js")));
   const proj = (await import("file://" + path.join(dir, "functions", "projects.js"))).default;

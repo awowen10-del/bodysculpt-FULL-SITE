@@ -16,14 +16,14 @@ const cards = (e) => e.body.innerHTML.slice(0, e.body.innerHTML.indexOf("mpf-res
   let h = e.body.innerHTML;
   assert.strictEqual(e.posts.length, 0, "opening writes nothing");
   assert.ok(cards(e).includes("Reset") && cards(e).includes("Loft") && !cards(e).includes("Sales") && !cards(e).includes("Garden"), "January is January");
-  assert.ok(cards(e).includes("Done by the end of January") && cards(e).includes("Full and running"));
+  assert.ok(!h.includes("Done by the end of"), "v396: the steps say it; no line to fill in");
   assert.ok(h.includes('mpf-rest" ontoggle'), "the fold is shut once something is picked");
   assert.ok(/<b>Sales<\/b>[\s\S]*?aria-pressed="false"[^>]*>Jan<[\s\S]*?aria-pressed="true"[^>]*>Feb</.test(h), "Sales says February");
 
   /* moving: into one month, out of the other, nothing else touched, and Undo */
   await e.ctx.mpMove("a", "2027-02");
   assert.deepStrictEqual([ids(e, YM), ids(e, "2027-02")], [["b", "h"], ["d", "a"]]);
-  assert.strictEqual(e.plans["2027-02"].focus[1].goal, "Full and running", "its line goes with it"); assert.strictEqual(e.plans["2027-02"].notes, "keep");
+  assert.strictEqual(e.plans["2027-02"].focus[1].goal, "Full and running", "what was written on it goes with it"); assert.strictEqual(e.plans["2027-02"].notes, "keep");
   assert.ok(!e.posts.some((p) => p.body.project || p.body.projectLink), "the project itself is not touched");
   await e.toasts.pop().undo();
   assert.deepStrictEqual([ids(e, YM), ids(e, "2027-02")], [["a", "b", "h"], ["d"]], "Undo puts both months back, in order");
@@ -57,9 +57,6 @@ const cards = (e) => e.body.innerHTML.slice(0, e.body.innerHTML.indexOf("mpf-res
   assert.deepStrictEqual(J(e.posts[e.posts.length - 1].body.stepLink), { projectId: "a", stepId: "s2", due: "", week: "", day: "", slot: "" });
   await e.toasts.pop().undo(); assert.ok(!later().includes("Step s2") && e.body.innerHTML.includes('value="2027-01-06"'), "Undo gives the date back");
 
-  /* the line saves when he leaves it, once */
-  n = e.posts.length; e.ctx.mpLine("a", "Reset is full"); await e.ctx.mpLineSave("a"); await e.ctx.mpLineSave("a");
-  assert.strictEqual(e.posts.length, n + 1); assert.strictEqual(e.plans[YM].focus[0].goal, "Reset is full");
   assert.ok(/Array\.isArray\(f\.later\)/.test(fs.readFileSync(path.join(__dirname, "..", "netlify/functions/kpi-store.js"), "utf8")), "the store keeps the later list");
   console.log("v393 a month is its own: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

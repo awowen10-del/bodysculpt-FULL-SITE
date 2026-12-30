@@ -187,7 +187,7 @@ function fakeStore() {
 }
 (async () => {
   const SRC = path.join(__dirname, "..", "netlify", "functions", "kpi-store.js");
-  const code = fs.readFileSync(SRC, "utf8").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;");
+  const code = fs.readFileSync(SRC, "utf8").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/");
   const tmp = path.join(os.tmpdir(), "kpi-store-v265-" + process.pid + ".mjs");
   fs.writeFileSync(tmp, code);
   const h = (await import("file://" + tmp)).default; fs.unlinkSync(tmp);

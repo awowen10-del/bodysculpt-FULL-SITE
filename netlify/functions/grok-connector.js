@@ -54,7 +54,7 @@ function makeApi(base) {
   return {
     projects: async () => (await get("projects?list=1")).projects || [],
     plan: async (ym) => (await get("kpi-store?monthlyplan=" + encodeURIComponent(ym))).plan || { ym, focus: [] },
-    savePlan: (ym, focus) => post("kpi-store", { monthlyPlan: { ym, focus } }),
+    savePlan: (ym, focus, left) => post("kpi-store", { monthlyPlan: { ym, focus, ...(left ? { left } : {}) } }),   // v396: left = taken out, so it isn't carried back in
     saveReview: (ym, review) => post("kpi-store", { monthlyPlan: { ym, review } }),
     savePart: (ym, part) => post("kpi-store", { monthlyPlan: { ym, ...part } }),
     monthNumbers: async (ym) => ((await get("kpi-store?monthly=1")).months || []).find((m) => m && m.ym === ym) || null,

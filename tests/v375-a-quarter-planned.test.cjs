@@ -16,7 +16,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
   fs.mkdirSync(path.join(dir, "functions")); fs.mkdirSync(path.join(dir, "lib"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
   const put = (f) => fs.writeFileSync(path.join(dir, f), read("netlify/" + f).replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = globalThis.__gs;"));
-  ["lib/projects.js", "functions/projects.js", "functions/kpi-store.js"].forEach(put);
+  ["lib/projects.js", "lib/month-carry.js", "functions/projects.js", "functions/kpi-store.js"].forEach(put);
   const P = (await import("file://" + path.join(dir, "functions/projects.js"))).default, K = (await import("file://" + path.join(dir, "functions/kpi-store.js"))).default;
   const post = async (h, b) => { const r = await h(new Request("https://x/f", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })); return { status: r.status, j: await r.json().catch(() => null) }; };
   const proj = async () => (await (await P(new Request("https://x/f?project=p_1"))).json()).project;

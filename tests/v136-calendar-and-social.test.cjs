@@ -55,7 +55,7 @@ async function loadPatched(srcPath, tag) {
   assert.ok(/^import \{ getStore \} from "@netlify\/blobs";$/m.test(src),
     tag + ": the store import is the single line this test swaps");
   const patched = src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m,
-    "const getStore = () => globalThis.__fakeStore;");
+    "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/");
   const tmp = path.join(os.tmpdir(), tag + "-v136-" + process.pid + "-" + Math.random().toString(36).slice(2) + ".mjs");
   fs.writeFileSync(tmp, patched);
   const mod = await import("file://" + tmp);

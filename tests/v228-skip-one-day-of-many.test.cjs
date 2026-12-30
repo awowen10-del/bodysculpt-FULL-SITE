@@ -139,7 +139,7 @@ async function storeRoundTrip(exceptions) {
     async list(o) { const p = (o && o.prefix) || ""; return { blobs: [...m.keys()].filter((k) => k.startsWith(p)).map((key) => ({ key })), directories: [] }; },
   };
   const tmp = path.join(os.tmpdir(), "kpi-store-v228-" + process.pid + "-" + Date.now() + ".mjs");
-  fs.writeFileSync(tmp, src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;"));
+  fs.writeFileSync(tmp, src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/"));
   const h = (await import("file://" + tmp)).default;
   fs.unlinkSync(tmp);
   const r = await h(new Request("https://x/.netlify/functions/kpi-store", { method: "POST",

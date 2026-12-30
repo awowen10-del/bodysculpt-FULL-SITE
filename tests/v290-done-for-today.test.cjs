@@ -57,7 +57,7 @@ async function realStore() {
     async list() { return { blobs: [], directories: [] }; },
   };
   const tmp = path.join(os.tmpdir(), "kpi-store-v290-" + process.pid + "-" + Date.now() + ".mjs");
-  fs.writeFileSync(tmp, read("netlify/functions/kpi-store.js").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;"));
+  fs.writeFileSync(tmp, read("netlify/functions/kpi-store.js").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/"));
   const h = (await import("file://" + tmp)).default;
   fs.unlinkSync(tmp);
   const post = async (body) => {

@@ -88,7 +88,7 @@ async function kpiStore(seed) {
   };
   const src = read("netlify/functions/kpi-store.js");
   const tmp = path.join(os.tmpdir(), "kpi-store-v252-" + process.pid + "-" + Date.now() + Math.random() + ".mjs");
-  fs.writeFileSync(tmp, src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;"));
+  fs.writeFileSync(tmp, src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/"));
   const h = (await import("file://" + tmp)).default;
   fs.unlinkSync(tmp);
   const post = async (body) => {
@@ -102,7 +102,7 @@ let projLib = null;
 async function applyStepLink(project, link) {
   if (!projLib) {
     const tmp = path.join(os.tmpdir(), "projects-lib-v252-" + process.pid + ".mjs");
-    fs.writeFileSync(tmp, read("netlify/lib/projects.js").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => null;"));
+    fs.writeFileSync(tmp, read("netlify/lib/projects.js").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => null;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/"));
     projLib = await import("file://" + tmp);
     fs.unlinkSync(tmp);
   }

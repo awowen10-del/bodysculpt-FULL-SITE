@@ -185,7 +185,7 @@ function bodyOf(js, name) {
     };
     const tmp = path.join(os.tmpdir(), "kpi-store-v216-" + process.pid + ".mjs");
     fs.writeFileSync(tmp, src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m,
-      "const getStore = () => globalThis.__fakeStore;"));
+      "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/"));
     const h = (await import("file://" + tmp)).default;
     fs.unlinkSync(tmp);
     const POST = (body) => h(new Request("https://x/.netlify/functions/kpi-store",

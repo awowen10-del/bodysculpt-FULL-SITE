@@ -44,7 +44,7 @@ function fakeStore(seed) {
 async function loadHandler() {
   const src = fs.readFileSync(STORE_SRC, "utf8");
   const patched = src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m,
-    "const getStore = () => globalThis.__fakeStore;");
+    "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/");
   const tmp = path.join(os.tmpdir(), "kpi-store-v135-" + process.pid + ".mjs");
   fs.writeFileSync(tmp, patched);
   const mod = await import("file://" + tmp);

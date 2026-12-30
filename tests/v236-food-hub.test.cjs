@@ -28,7 +28,7 @@ function fakeStore() {
 async function kpiStore() {
   const src = read("netlify/functions/kpi-store.js");
   const tmp = path.join(os.tmpdir(), "kpi-store-v236-" + process.pid + "-" + Date.now() + ".mjs");
-  fs.writeFileSync(tmp, src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;"));
+  fs.writeFileSync(tmp, src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/"));
   const h = (await import("file://" + tmp)).default;
   fs.unlinkSync(tmp);
   return {

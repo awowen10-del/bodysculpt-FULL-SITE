@@ -47,7 +47,7 @@ async function loadHandler() {
     "the store import is the single line this test swaps");
   const state = { store: null };
   const patched = src.replace(/^import \{ getStore \} from "@netlify\/blobs";$/m,
-    "const getStore = () => globalThis.__fakeStore;");
+    "const getStore = () => globalThis.__fakeStore;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/");
   const tmp = path.join(os.tmpdir(), "kpi-store-isolation-" + process.pid + ".mjs");
   fs.writeFileSync(tmp, patched);
   const mod = await import("file://" + tmp);

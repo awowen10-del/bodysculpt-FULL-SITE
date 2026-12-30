@@ -152,7 +152,7 @@ async function tickDone(env, id, on) {
       "?monthfocus= serves the monthly-plan record");
     const start = STORE_SRC.indexOf('url.searchParams.get("monthfocus")');
     const handler = STORE_SRC.slice(start, start + 400);
-    assert.ok(/saved\.focus/.test(handler) && !/map\(/.test(handler),
+    assert.ok(/await readFocus\(ym,/.test(handler) && !/map\(/.test(handler),   // v396: with what carried on
       "…returning the focus items as stored, done-state included");
     const sandbox = { module: {} };
     vm.createContext(sandbox);

@@ -66,7 +66,7 @@ for (const fn of ["kpi-store.js", "stripe-feed.js", "instagram-feed.js", "google
                   // v180: one door for getting a video file off Instagram
                   "../lib/ig-media.js",
                   // v213: the Projects page's own store — it can reach nothing else
-                  "projects.js", "../lib/projects.js",
+                  "projects.js", "../lib/projects.js", "../lib/month-carry.js",
                   // v315: last week's numbers for Ledger (Grok)
                   "weekly-numbers-background.js", "weekly-numbers-scheduled.js", "weekly-numbers.js", "../lib/weekly-numbers.js",
                   // v330: the Content Board

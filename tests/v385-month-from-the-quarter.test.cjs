@@ -75,7 +75,8 @@ const card = (h, name) => { const at = h.indexOf('mpf-for">' + name); assert.ok(
     const plan = { ym: YM, focus: [pick("f1", "m", { goal: "Off Ontraport by 7 Feb", notes: "n", rockRef: "2" }), { id: "f2", title: "Typed job", rockRef: "1", notes: "keep", done: false }, pick("f3", "gone", { title: "Lost project" })],
       priorities: [{ id: "p1", title: "Garden", owner: "Ash", status: "Not Started", notes: "" }], notes: "words" };
     const e = await open(plan), h = e.body.innerHTML;
-    for (const t of ["No goal yet", "Migrate", "Off Ontraport by 7 Feb", "Take out of January: Migrate", "Which goal is Migrate for?", "Typed job", "Lost project", "Garden", "words"]) assert.ok(h.includes(t), "still here: " + t);
+    for (const t of ["No goal yet", "Migrate", "Take out of January: Migrate", "Which goal is Migrate for?", "Typed job", "Lost project", "Garden", "words"]) assert.ok(h.includes(t), "still here: " + t);
+    assert.ok(!h.includes("Off Ontraport by 7 Feb"), "v396: the line is kept, not shown");
     await e.ctx.mpPick("a");
     const f = saved(e).pop().focus;
     assert.deepStrictEqual(f.map((x) => x.id === "f1" || x.id === "f2" || x.id === "f3" ? x.id : x.projectId), ["f1", "f2", "f3", "a"], "every item is still in the month, in its order");

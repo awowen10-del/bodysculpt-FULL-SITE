@@ -13,7 +13,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
     async list(q) { return { blobs: [...m.keys()].filter((k) => k.startsWith((q && q.prefix) || "")).map((key) => ({ key })) }; } }; };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "v374-"));
   fs.writeFileSync(path.join(dir, "package.json"), '{"type":"module"}');
-  fs.writeFileSync(path.join(dir, "k.js"), read("netlify/functions/kpi-store.js").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = globalThis.__gs;"));
+  fs.writeFileSync(path.join(dir, "k.js"), read("netlify/functions/kpi-store.js").replace(/^import \{ getStore \} from "@netlify\/blobs";$/m, "const getStore = globalThis.__gs;").replace(/"\.\.\/lib\//g, '"file://' + path.join(__dirname, "../netlify/lib") + "/"));
   const h = (await import("file://" + path.join(dir, "k.js"))).default;
   const get = async (y) => { const r = await h(new Request("https://x/f?yearlygoals=" + y)); return r.ok ? (await r.json()).goals : r.status; };
   const post = async (b) => { const r = await h(new Request("https://x/f", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })); return { status: r.status, j: await r.json().catch(() => null) }; };
