@@ -53,9 +53,7 @@ function cards(env) {
     const c = cards(env);
     assert.ok(c.personal.includes("Personal Priorities &amp; Projects"), "the heading names it personal");
     assert.ok(!/>Priorities &amp; Projects</.test(c.html), "the old business-sounding heading is gone");
-    assert.ok(c.personal.includes("life outside the business"), "the header hint frames it as personal");
-    assert.ok(/<div class="mp-intro">Personal projects and priorities for the month — life outside the business\.<\/div>/.test(c.personal),
-      "the intro line says what the section is for");
+    assert.ok(!c.personal.includes("life outside the business"), "v378: no line explaining what the section is for");
     // quiet green accent, mirroring the weekly app's Training / food-notes treatment
     assert.ok(c.personal.startsWith('<div class="mp-box mp-personal">'), "the card takes the personal class");
     assert.ok(/\.mp-personal\{[^}]*border-left:3px solid rgba\(var\(--green-rgb\)/.test(HTML), "…with a green edge");

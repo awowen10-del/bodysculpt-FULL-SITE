@@ -134,10 +134,10 @@ const month = async (plan) => {
       "…and so is the personal one");
     // (v110 sized the add cell to its own content instead of the row — see that test)
     assert.ok(/\.mp-tiles \.mp-add\{/.test(styleOf(HTML)), "…and is styled as a cell of the grid");
-    // the empty-state line stays OUT of the grid, or it renders as a lonely third of a row
+    // v378: an empty month shows the add controls and nothing else
     const empty = await month(Object.assign(PLAN(), { focus: [], priorities: [] }));
-    assert.ok(/mp-rocks-empty">What are the 1–3 things[\s\S]*?<div class="mp-tiles">/.test(empty.body.innerHTML),
-      "with no items, the prompt sits above the grid and the add tile is alone in it");
+    assert.ok(!/What are the 1–3 things|Nothing here yet/.test(empty.body.innerHTML), "no sentences on an empty month");
+    assert.ok(/id="mpxNew"/.test(empty.body.innerHTML) && /<div class="mp-tiles"><button class="mp-add"/.test(empty.body.innerHTML), "both add controls are still there");
   }
 
   /* ================= 3. the note is off the tile face ================= */

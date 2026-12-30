@@ -192,7 +192,7 @@ function notesBodyElement(els) {
     get() { return html; },
     set(v) {
       html = String(v);
-      const m = /<div class="mp-notes-editor" id="mpNotesEd"[^>]*>([\s\S]*)<\/div>\s*<div class="mp-note-hint"/.exec(html);
+      const m = /<div class="mp-notes-editor" id="mpNotesEd"[^>]*>([\s\S]*)<\/div>\s*<\/div>\s*$/.exec(html);
       const ed = els.get("mpNotesEd") || fakeElement("mpNotesEd");
       ed.innerHTML = m ? m[1] : "";
       ed.closest = (sel) => (String(sel) === ".mp-notes-editor" ? ed : null);

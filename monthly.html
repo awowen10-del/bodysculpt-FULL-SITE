@@ -523,8 +523,6 @@
   .mp-rock-body{flex:1;}
   .mp-rock-title{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.4;}
   .mp-rock-meta{font-size:11px;color:var(--ink-faint);margin-top:2px;}
-  .mp-rocks-empty{font-size:12.5px;color:var(--ink-faint);line-height:1.6;}
-  .mp-rocks-empty a{color:var(--orange-soft);cursor:pointer;text-decoration:underline;}
   .mp-item{background:var(--card-2);border:1px solid var(--line);border-radius:10px;padding:11px;margin-bottom:9px;}
   .mp-item input.mp-title{font-weight:600;}
   /* ===== v109: focus / personal items are TILES in a 3-across grid =====
@@ -601,8 +599,6 @@
   .mp-tiles .mp-rock{margin-bottom:0;}
   /* v270: talk it through with Claude */
   .mpx-talk{display:flex;flex-direction:column;gap:8px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line);}
-  .mpx-talk label{font-size:14px;font-weight:600;}
-  .mpx-talk small{font-size:13.5px;color:var(--ink-dim);}
   #mpBody .mpx-talk textarea{min-height:96px;font-size:16px;line-height:1.45;box-sizing:border-box;}
   .mpx-wait{padding:12px 14px;border-radius:var(--r-md);background:var(--card-2);border:1px solid var(--line);font-size:14px;}
   .mpx-prop{display:flex;flex-direction:column;gap:12px;padding:14px;border:2px solid var(--orange);border-radius:var(--r-lg);background:var(--card);}
@@ -625,8 +621,6 @@
   .mpx-progress{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink-dim);}
   .mpx-bar{height:6px;border-radius:var(--r-pill);background:var(--navy-2);overflow:hidden;}
   .mpx-bar>div{height:100%;background:var(--orange);border-radius:inherit;}
-  .mpx-bar-big{height:8px;margin-top:8px;}
-  .mpx-bar-big>div{background:var(--green);}
   .mpx-next{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--ink-dim);}
   .mpx-next b{font-weight:600;color:var(--ink);overflow-wrap:anywhere;}
   .mpx-cap{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-dim);}
@@ -640,25 +634,18 @@
   .mpx-pick input{flex:1 1 150px;min-height:44px;box-sizing:border-box;}
   .mpx-pick .mpx-btn{flex:1 1 110px;}
   .mpx-head:focus-visible,.mpx-btn:focus-visible,.mpx-tick:focus-visible,.mpx-due:focus-visible,.mpx-x:focus-visible,.mpx-link:focus-visible,.mpx-rocks summary:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-md);}
-  div.mpx-ready{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:13px 16px;margin-bottom:12px;}
-  .mpx-ready-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;}
-  .mpx-ready-top span{font-size:13.5px;color:var(--ink-dim);}
   .mpx-add{display:flex;flex-direction:column;gap:7px;margin-top:12px;}
-  .mpx-add label{font-size:14px;font-weight:600;color:var(--ink);}
   #mpBody .mpx-add input{min-height:48px;font-size:16px;box-sizing:border-box;}
   #mpxMatch{display:flex;flex-direction:column;gap:6px;}
   #mpxMatch:empty{display:none;}
   .mpx-hit-cap{font-size:13.5px;color:var(--ink-dim);}
   .mpx-warn{margin-top:12px;padding:10px 12px;border-radius:var(--r-md);font-size:14px;background:rgba(var(--amber-rgb),.14);color:var(--tint-amber);}
-  .mpx-shelf-sub{font-size:13.5px;color:var(--ink-dim);margin-bottom:4px;}
   .mpx-shelf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);}
   .mpx-shelf:first-of-type{border-top:0;}
   .mpx-shelf b{display:block;font-weight:600;overflow-wrap:anywhere;}
   .mpx-shelf small{font-size:13px;color:var(--ink-dim);}
   .mpx-shelf .mpx-btn{flex:none;padding:0 16px;}
   .mpx-offline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;}
-  .mpx-rockline{margin-bottom:12px;padding:11px 14px;border:1px dashed var(--line);border-radius:var(--r-md);font-size:14px;color:var(--ink-dim);}
-  .mpx-rockline a{color:var(--orange-soft);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
   .mpx-rocks{margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);}
   .mpx-rocks summary{display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;cursor:pointer;font-weight:600;}
   .mpx-rocks-body{padding:0 14px 14px;}
@@ -734,7 +721,6 @@
   .mp-personal .mp-item.done{border-left-color:rgba(var(--green-rgb),.6);}
   #mpBody .mp-item.done input.mp-title{background:rgba(var(--green-rgb),.08);
     border-color:rgba(var(--green-rgb),.32);color:var(--ink-faint);text-decoration:line-through;}
-  .mp-intro{font-size:12px;color:var(--ink-dim);line-height:1.5;margin-bottom:11px;}
   .mp-footer{margin-top:26px;padding-bottom:8px;text-align:center;}
   .mp-stage{display:inline-block;background:var(--card);border:1px solid var(--line);
     border-radius:20px;padding:5px 13px;font-size:11px;color:var(--ink-dim);font-weight:600;opacity:.5;}
@@ -784,42 +770,20 @@
      in either place renders the same in both. */
   .wp-note-todo{margin:2px 0;}
   .wp-note-todo:has(input:checked){text-decoration:line-through;opacity:.6;}
-  .mp-note-hint{font-size:10.5px;color:var(--ink-faint);margin-top:7px;}
   @media(max-width:820px){ .mp-fields,.mp-review-grid{grid-template-columns:1fr;} }
 
   /* ===================== v241: THE MONTH AT A GLANCE =====================
      The Health page's language on the Monthly plan: the month as a hero with its focus as a
      ring, four numbers, section headings with a tinted icon, and the focus / personal tiles
      as white cards with a colour on their top edge. Restyle only. */
-  .mp-head .ctitle,.mp-head .rule-pill{display:none;}
-  .mp-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:6px 0 14px;
-    background:linear-gradient(120deg,rgba(var(--info-rgb),.10),rgba(var(--teal-rgb),.05) 50%,var(--card) 85%);
-    border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow);}
-  .mp-hero-eye{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--info);margin-bottom:6px;}
-  .mp-hero-title{font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:var(--ink-strong);}
-  .mp-hero-sub{font-size:13px;color:var(--ink-dim);margin-top:8px;}
-  .mp-hero-sub b{color:var(--ink-strong);}
-  .mp-ring{position:relative;width:84px;height:84px;display:grid;place-items:center;flex:0 0 auto;}
-  .mp-ring svg{position:absolute;inset:0;width:100%;height:100%;}
-  .mp-ring circle{fill:none;stroke-width:7;}
-  .mp-ring .trk{stroke:rgba(var(--green-rgb),.14);}
-  .mp-ring .val{stroke:var(--green);stroke-linecap:round;transition:stroke-dasharray .6s ease;}
-  .mp-ring > span{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1;}
-  .mp-ring b{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--ink-strong);}
-  .mp-ring b i{font-style:normal;font-size:13px;color:var(--ink-faint);}
-  .mp-ring small{font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em;margin-top:3px;}
-  .mp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px;}
-  .mp-stat{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;background:var(--card);
-    border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);}
-  .mp-stat-ic{grid-row:1/3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;}
-  .mp-stat-ic .ic{width:19px;height:19px;}
-  .mp-stat b{font-family:var(--font-display);font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);line-height:1.05;}
-  .mp-stat b i{font-style:normal;font-size:15px;color:var(--ink-faint);}
-  .mp-stat small{font-size:12px;color:var(--ink-faint);}
-  .mp-stat.t-orange .mp-stat-ic,.mp-hico.t-orange{background:rgba(var(--orange-rgb),.1);color:var(--orange);}
-  .mp-stat.t-slate .mp-stat-ic,.mp-hico.t-slate{background:rgba(var(--teal-rgb),.12);color:var(--teal);}
-  .mp-stat.t-green .mp-stat-ic,.mp-hico.t-green{background:rgba(var(--green-rgb),.12);color:var(--green);}
-  .mp-stat.t-info .mp-stat-ic,.mp-hico.t-info{background:rgba(var(--info-rgb),.12);color:var(--info);}
+  /* v378: the month bar names the month, so the plan starts straight under it */
+  .home-head.mp-head{display:none;}
+  #view-plan{margin-top:14px;}
+  .mpx-talk .mpx-btn{align-self:flex-start;padding:0 18px;}
+  .mp-hico.t-orange{background:rgba(var(--orange-rgb),.1);color:var(--orange);}
+  .mp-hico.t-slate{background:rgba(var(--teal-rgb),.12);color:var(--teal);}
+  .mp-hico.t-green{background:rgba(var(--green-rgb),.12);color:var(--green);}
+  .mp-hico.t-info{background:rgba(var(--info-rgb),.12);color:var(--info);}
   .mp-hico.t-blue{background:rgba(var(--blue-rgb),.12);color:var(--blue);}
   /* sections: white headings in the display face, a tinted icon */
   .mp-box{border-radius:16px;box-shadow:var(--shadow);}
@@ -837,10 +801,6 @@
   .mp-tiles .mp-item .mp-title:hover,.mp-tiles .mp-item .mp-title:focus{border-color:var(--line);background:var(--card-2);}
   .mp-rock{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:12px;}
   .mp-rock-num{background:rgba(var(--teal-rgb),.12);color:var(--teal);}
-  @media(prefers-reduced-motion:reduce){ .mp-ring .val{transition:none;} }
-  @media(max-width:1100px){ .mp-stats{grid-template-columns:repeat(2,minmax(0,1fr));} }
-  @media(max-width:640px){ .mp-hero{padding:18px;} .mp-hero-title{font-size:24px;} .mp-ring{width:66px;height:66px;} .mp-ring b{font-size:17px;}
-    .mp-stat{padding:12px;} .mp-stat b{font-size:20px;} .mp-stat-ic{width:34px;height:34px;} }
   /* v369: the year switch, drawn by /plan-year.js. Same block on monthly and yearly. */
   .yr-switch{display:inline-flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;}
   .yr-switch[hidden]{display:none;}
@@ -2670,21 +2630,15 @@ function mpSaveHeader(title, sectionKey, hint){
 function drawMonthlyPlan(){
   const p = mpPlan;
 
-  let rocksHtml;
-  if(mpRocks.length){
-    // v109: the Rocks anchor takes the same 3-across grid as the focus items below it, so
-    // the two lists read as one column of thinking rather than two different shapes.
-    rocksHtml = `<div class="mp-tiles">` + mpRocks.map((r,i)=>`<div class="mp-rock">
+  // v109: the Rocks anchor takes the same 3-across grid as the focus items below it, so
+  // the two lists read as one column of thinking rather than two different shapes.
+  const rocksHtml = `<div class="mp-tiles">` + mpRocks.map((r,i)=>`<div class="mp-rock">
       <div class="mp-rock-num">${i+1}</div>
       <div class="mp-rock-body">
         <div class="mp-rock-title">${esc(r.title||"(untitled rock)")}</div>
         <div class="mp-rock-meta">${r.owner?("Owner: "+esc(r.owner)):""}${r.owner&&r.status?" · ":""}${r.status?esc(r.status):""}${r.successMeasure?" · "+esc(r.successMeasure):""}</div>
       </div>
     </div>`).join("") + `</div>`;
-  } else {
-    rocksHtml = `<div class="mp-rocks-empty">No Rocks set for ${esc(mpQuarterTag||"this quarter")} yet.
-      Set them in the <a onclick="mpGoToQuarterly()">Quarterly plan</a>, and they'll appear here as your anchor.</div>`;
-  }
 
   // v109: one tile per focus item, laid out 3-across by .mp-tiles. Everything the old
   // full-width row carried is still here, stacked down the tile instead of spread across
@@ -2716,12 +2670,9 @@ function drawMonthlyPlan(){
       ${picker}
     </div>`;
   }).join("");
-  // The empty-state line sits ABOVE the grid, full width — inside it, it would render as a
-  // lonely one-third-width cell next to the add tile.
-  const focusEmpty = p.focus.length ? "" : `<div class="mp-rocks-empty">What are the 1–3 things that matter most this month? Pick from your projects below or add a new one.</div>`;
   const focusBox = `<div class="mp-box">
-    ${mpSaveHeader("This Month's Focus","focus","")}
-    <div class="mp-box-body">${mpAskHtml()}${focusEmpty}${focusTiles?`<div class="mp-tiles">${focusTiles}</div>`:""}${mpAddHtml()}</div>
+    ${mpSaveHeader("This Month's Focus","focus",mpReadyHint())}
+    <div class="mp-box-body">${mpAskHtml()}${focusTiles?`<div class="mp-tiles">${focusTiles}</div>`:""}${mpAddHtml()}</div>
   </div>`;
 
   // v103: the personal item now matches the business focus item — a visible done state
@@ -2755,20 +2706,18 @@ function drawMonthlyPlan(){
       ${picker}
     </div>`;
     }).join("");
-  const prEmpty = p.priorities.length ? "" : `<div class="mp-rocks-empty">Nothing here yet — the things outside work you want to move this month.</div>`;
   // v97: the personal half of the month. Same section key, same save path, same items —
   // only the framing and the accent change. No Rock link: personal work doesn't serve a
   // business Rock, and that is the one thing cleared off any pre-existing item.
   const prioBox = `<div class="mp-box mp-personal">
-    ${mpSaveHeader("Personal Priorities &amp; Projects","priorities","life outside the business")}
+    ${mpSaveHeader("Personal Priorities &amp; Projects","priorities","")}
     <div class="mp-box-body">
-      <div class="mp-intro">Personal projects and priorities for the month — life outside the business.</div>
-      ${prEmpty}<div class="mp-tiles">${prTiles}<button class="mp-add" onclick="mpAddPrio()">+ Add priority</button></div></div>
+      <div class="mp-tiles">${prTiles}<button class="mp-add" onclick="mpAddPrio()">+ Add priority</button></div></div>
   </div>`;
 
   const notesBox = `<div class="mp-box">
     ${mpSaveHeader("Notes & Issues","notes","")}
-    <div class="mp-box-body"><textarea data-field="mpnotes" style="min-height:120px" onblur="mpCommit('notes')" placeholder="Observations, issues, things to watch this month…">${esc(p.notes||"")}</textarea></div>
+    <div class="mp-box-body"><textarea data-field="mpnotes" style="min-height:120px" onblur="mpCommit('notes')" aria-label="Notes and issues">${esc(p.notes||"")}</textarea></div>
   </div>`;
 
   const r = p.review;
@@ -2782,7 +2731,7 @@ function drawMonthlyPlan(){
     </div></div>
   </div>`;
 
-  document.getElementById("mpBody").innerHTML = mpHeroHtml() + mpRocksFoldHtml(rocksHtml) + focusBox + mpShelfHtml() + prioBox + notesBox + reviewBox;
+  document.getElementById("mpBody").innerHTML = mpRocksFoldHtml(rocksHtml) + focusBox + mpShelfHtml() + prioBox + notesBox + reviewBox;
 
   if(p.lastUpdated){
     const m = document.getElementById("mpSavedMsg");
@@ -2790,28 +2739,6 @@ function drawMonthlyPlan(){
   }
 }
 
-/* v241: THE MONTH AT A GLANCE — the Health page's shape: the month as a hero with this
-   month's focus as a ring, then four numbers. Display only; counted from the plan as drawn. */
-function mpHeroHtml(){
-  const p = mpPlan || {};
-  const focus = (p.focus||[]).filter(f=>f && String(f.title||"").trim());
-  const fDone = focus.filter(mpFocusDone).length;
-  let eye = "This month", daysLeft = null;
-  try{
-    const [y,m] = String(mpYm).split("-").map(Number), now = new Date();
-    const diff = (y-now.getFullYear())*12 + (m-1-now.getMonth());
-    eye = diff===0 ? "This month" : diff===1 ? "Next month" : diff===-1 ? "Last month" : diff>0 ? "In "+diff+" months" : (-diff)+" months ago";
-    if(diff===0) daysLeft = new Date(y, m, 0).getDate() - now.getDate();
-  }catch(e){}
-  const r = 34, c = 2*Math.PI*r, f = focus.length ? fDone/focus.length : 0;
-  const ring = `<span class="mp-ring" role="img" aria-label="${fDone} of ${focus.length} focus items done"><svg viewBox="0 0 84 84" aria-hidden="true">`+
-    `<circle class="trk" cx="42" cy="42" r="${r}"/><circle class="val" cx="42" cy="42" r="${r}" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`+
-    `<span><b>${fDone}<i>/${focus.length}</i></b><small>focus</small></span></span>`;
-  return `<div class="mp-hero"><div class="mp-hero-main"><div class="mp-hero-eye">${esc(eye)}</div>
-      <div class="mp-hero-title">${esc(ymLabel(mpYm))}</div>
-      <div class="mp-hero-sub">Choose what matters this month, then give each one a next step and a day${daysLeft!=null?` · <b>${daysLeft}</b> day${daysLeft===1?"":"s"} left`:""}</div></div>${ring}</div>${mpReadinessHtml()}`;
-}
-function mpGoToQuarterly(){ location.href = "/quarter.html" + (/^\d{4}-Q[1-4]$/.test(mpQuarterTag || "") ? "?q=" + mpQuarterTag : ""); }
 function mpAddFocus(){ mpSyncFromDom(); mpPlan.focus.push({id:mpQid(),title:"",rockRef:"",notes:"",done:false}); drawMonthlyPlan(); }
 // v100: a deletion is a commit — it used to revert on the next load unless you also
 // pressed Save. Adding a row deliberately does NOT save: an empty row is not content,
@@ -3028,8 +2955,7 @@ function mpOpenNotesFor(kind, id){
   const body = document.getElementById("mpNotesBody");
   if(body) body.innerHTML = `<div class="mp-notes-rich">
       ${mpNotesToolbarHtml("mpNotesEd")}
-      <div class="mp-notes-editor" id="mpNotesEd" contenteditable="true" data-ph="Everything about this focus item — the thinking, the steps, what's blocking it…" onblur="mpSaveNotes()" onkeydown="mpNotesKeydown(event)">${mpNotesToEditorHtml(it.notes)}</div>
-      <div class="mp-note-hint">Saves as you go · Esc to close</div>
+      <div class="mp-notes-editor" id="mpNotesEd" contenteditable="true" data-ph="Notes" onblur="mpSaveNotes()" onkeydown="mpNotesKeydown(event)">${mpNotesToEditorHtml(it.notes)}</div>
     </div>`;
   if(mpNotesCloseTimer){ clearTimeout(mpNotesCloseTimer); mpNotesCloseTimer = null; }
   ov.hidden = false;
@@ -3480,28 +3406,24 @@ function mpLinkedTileHtml(it, fromTag, noteTag){
   return `<div class="mp-item mpx-tile${mpFocusDone(it)?" done":""}" data-focus="${id}" data-linked="1">
     <button type="button" class="mpx-head" onclick="mpOpenSheet('${id}')" aria-label="Open ${esc(name)}">
       <span class="mpx-name">${esc(name)}</span>
-      <span class="mpx-goal">${esc(it.goal || "Tap to say what done looks like")}</span>
+      <span class="mpx-goal">${esc(it.goal || "Set the goal")}</span>
     </button>
     <div class="mpx-tags"><span class="mpx-pill mpx-${st.key}">${st.label}</span>${linked?`<span class="mp-linktag">↳ Rock ${Number(it.rockRef)+1}</span>`:""}${fromTag}${noteTag}</div>
     ${progress}${nextBox}${action}
   </div>`;
 }
-function mpReadinessHtml(){
+// v378: "0 of 1 ready", beside the Focus heading. It was a panel of its own.
+function mpReadyHint(){
   const linked = ((mpPlan&&mpPlan.focus)||[]).filter(f=>f.projectId);
-  const n = linked.length;
-  if(!n || mpProjects===null) return "";
+  if(!linked.length || mpProjects===null) return "";
   const ready = linked.filter(f=>["ready","finished"].includes(mpStateOf(mpProjectOf(f)).key)).length;
-  return `<div class="mpx-ready">
-    <div class="mpx-ready-top"><b>${ready} of ${n} ready to go</b><span>${ready===n?"All set":"Each one needs a next step and a day"}</span></div>
-    <div class="mpx-bar mpx-bar-big" role="img" aria-label="${ready} of ${n} ready"><div style="width:${Math.round(ready/n*100)}%"></div></div>
-  </div>`;
+  return `${ready} of ${linked.length} ready`;
 }
 function mpAddHtml(){
   const count = ((mpPlan&&mpPlan.focus)||[]).filter(f=>f.projectId).length;
   const warn = count > 3 ? `<div class="mpx-warn">That's ${count} projects. Most months go better with three.</div>` : "";
   return `${warn}<div class="mpx-add">
-    <label for="mpxNew">What needs to move in ${esc(mpMonthName())}?</label>
-    <input id="mpxNew" placeholder="Type a project name" autocomplete="off" oninput="mpMatchInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();mpAddTyped();}">
+    <input id="mpxNew" aria-label="Add a project" placeholder="Add a project" autocomplete="off" oninput="mpMatchInput(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();mpAddTyped();}">
     <div id="mpxMatch"></div>
   </div>`;
 }
@@ -3523,7 +3445,7 @@ function mpShelfHtml(){
   const list = mpShelf();
   if(!list.length) return "";
   return `<div class="mp-box"><div class="mp-box-h"><span>${mpIco("rocks")}Not in ${esc(mpMonthName())}</span></div>
-    <div class="mp-box-body"><div class="mpx-shelf-sub">Ideas wait here until you plan. Nothing is lost.</div>
+    <div class="mp-box-body">
     ${list.map(p=>{ const pr = mpProgressOf(p); return `<div class="mpx-shelf">
         <span><b>${esc(p.name)}</b><small>${MP_PROJECT_WORDS[p.status]||"Running"} · ${pr.done} of ${pr.total} steps</small></span>
         <button type="button" class="mpx-btn" onclick="mpBring('${esc(p.id)}')" aria-label="Add ${esc(p.name)} to ${esc(mpMonthName())}">Add</button>
@@ -3531,7 +3453,7 @@ function mpShelfHtml(){
     </div></div>`;
 }
 function mpRocksFoldHtml(rocksHtml){
-  if(!mpRocks.length) return `<div class="mpx-rockline">No Rocks set for ${esc(mpQuarterTag||"this quarter")} yet. <a onclick="mpGoToQuarterly()">Set them in Quarterly</a></div>`;
+  if(!mpRocks.length) return "";
   return `<details class="mpx-rocks"><summary>${mpIco("rocks")}This Quarter's Rocks <span class="mp-hint">${mpRocks.length} · ${esc(mpQuarterTag||"")}</span></summary>
     <div class="mpx-rocks-body">${rocksHtml}</div></details>`;
 }
@@ -3772,7 +3694,6 @@ function mpDrawSheet(){
         <input id="mpxGoal" value="${esc(it.goal||"")}" placeholder="One line is plenty" autocomplete="off" onblur="mpSetGoal('${esc(it.id)}',this.value)"></div>
       ${rocks}
       <div><h3>Steps</h3>
-        ${!open.length && !doneN ? `<p class="mpx-note">What's the first thing that has to happen? Type it, press Add, keep going.</p>` : ""}
         ${shown.map(s=>mpStepRowHtml(p, s)).join("")}
         ${open.length > shown.length ? `<button type="button" class="mpx-link" onclick="mpShowAll=true;mpDrawSheet()">Show all ${open.length} steps</button>` : ""}
         ${doneN ? `<p class="mpx-note">${doneN} step${doneN===1?"":"s"} already done</p>` : ""}
@@ -3886,9 +3807,7 @@ function mpAskHtml(){
   }
   const err = mpAsk.status === "failed" ? `<div class="mpx-warn" role="alert">${esc(mpAsk.error||"That didn't work. Please try again.")}</div>` : "";
   return `<div class="mpx-talk">${err}
-    <label for="mpxTalk">What's on your mind for ${month}?</label>
-    <textarea id="mpxTalk" placeholder="Just say it however it comes out" oninput="mpAsk.text=this.value">${esc(mpAsk.text||"")}</textarea>
-    <small>On a phone, tap the microphone on your keyboard. Nothing saves until you say yes.</small>
+    <textarea id="mpxTalk" aria-label="What's on your mind for ${month}?" placeholder="What's on your mind for ${month}?" oninput="mpAsk.text=this.value">${esc(mpAsk.text||"")}</textarea>
     <button type="button" class="mpx-btn mpx-primary" onclick="mpAskStart()">Turn this into a plan</button>
   </div>`;
 }
