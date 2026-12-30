@@ -403,6 +403,7 @@
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
 <script src="/plan-year.js"></script>
+<script src="/plan-jump.js"></script>
 </head>
 <body>
 <script>
@@ -550,6 +551,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <button type="button" class="mbar-menu" id="mbarMenu" aria-controls="sideNav" aria-expanded="false"><svg class="ic"><use href="#ic-menu"/></svg>Menu</button>
     <span class="mbar-name">Bodysculpt</span>
   </div>
+  <nav class="plan-jump" id="planJump" aria-label="Planning pages"></nav>
 </header>
 <main>
   <div class="yr-head">
@@ -898,11 +900,13 @@ function yrRender() {
   const next = BSYear.calendar() + 1;
   el("yrTitle").textContent = BSYear.get();
   BSYear.draw(el("yearSwitch"), yrRender);
+  BSJump.at("y", BSYear.get());   // v389
   // next year is offered from October, until it has been started
   el("yrGo").hidden = BSYear.started() >= next || new Date().getMonth() < 9;
   el("yrGo").textContent = "Start planning " + next;
   gLoad();
 }
+{ const y = BSJump.asked("y", "y"); if (y) BSYear.look(Number(y)); }   // v389: /yearly.html?y=2026
 el("yrGo").addEventListener("click", () => { BSYear.start(BSYear.calendar() + 1); yrRender(); });
 yrRender();
 </script>

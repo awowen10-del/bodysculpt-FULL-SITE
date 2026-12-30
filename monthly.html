@@ -924,6 +924,7 @@
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
 <script src="/plan-year.js"></script>
+<script src="/plan-jump.js"></script>
 </head>
 <body>
 <script>
@@ -1055,6 +1056,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
     <button type="button" class="mbar-menu" id="mbarMenu" aria-controls="sideNav" aria-expanded="false"><svg class="ic"><use href="#ic-menu"/></svg>Menu</button>
     <span class="mbar-name">Bodysculpt</span>
   </div>
+  <nav class="plan-jump" id="planJump" aria-label="Planning pages"></nav>
   <!-- v166: the numbers side's tabs. The Monthly Plan is the page itself and has no tab —
        the rail's "Monthly" is the way to it — so this row is hidden while the plan shows.
        The month picker rides with it; the plan changes month with the bar below. -->
@@ -2609,6 +2611,7 @@ function mpFmtTime(iso){ if(!iso) return ""; try{ const d=new Date(iso); return 
 
 let mpLoadSeq = 0, mpLoaded = false, mpSaveChain = Promise.resolve();
 async function renderMonthlyPlan(fromSave){
+  if(window.BSJump) window.BSJump.at("m", curYm);   // v389
   const ym = curYm;
   if(!ym){ document.getElementById("mpBody").innerHTML = `<div class="mp-loading">No month selected.</div>`; return; }
   mpYm = ym;
