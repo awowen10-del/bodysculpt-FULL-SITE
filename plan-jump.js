@@ -1,4 +1,4 @@
-/* v389: YEARLY · QUARTERLY · MONTHLY · WEEKLY, one press apart. Ash: "Quick jump to and from so
+/* v389: WEEKLY · MONTHLY · QUARTERLY · YEARLY, one press apart. Ash: "Quick jump to and from so
    if I need to check something I can". Loaded by the planning pages, in the same spot on each.
 
    A jump lands on the period that goes with the one on screen: January opens Q1, Q1 opens
@@ -7,7 +7,7 @@
    (sessionStorage); this file never talks to the store.
      BSJump.at("m", "2027-01")   a page saying what it is showing: y 2027, q 2027-Q1, m 2027-01, w its Monday */
 (function () {
-  var LEVELS = [["y", "Yearly"], ["q", "Quarterly"], ["m", "Monthly"], ["w", "Weekly"]];
+  var LEVELS = [["w", "Weekly"], ["m", "Monthly"], ["q", "Quarterly"], ["y", "Yearly"]];
   var SHAPE = { y: /^\d{4}$/, q: /^\d{4}-Q[1-4]$/, m: /^\d{4}-(0[1-9]|1[0-2])$/, w: /^\d{4}-\d{2}-\d{2}$/ };
   var level = "", key = "";
   function two(n) { return String(n).padStart(2, "0"); }
