@@ -29,11 +29,10 @@ const cards = (e) => e.body.innerHTML.slice(0, e.body.innerHTML.indexOf("mpf-res
   assert.deepStrictEqual([ids(e, YM), ids(e, "2027-02")], [["a", "b", "h"], ["d"]], "Undo puts both months back, in order");
   assert.strictEqual(e.plans[YM].focus[0].id, "fa", "the very same pick");
 
-  /* three business, one personal */
-  await e.ctx.mpMove("c", YM); assert.strictEqual(ids(e, YM).length, 4);
-  let n = e.posts.length; await e.ctx.mpMove("d", YM);
-  assert.ok(e.posts.length === n && /January already has three business projects/.test(e.toasts.pop().m), "a fourth is turned away, and stays in February");
-  await e.ctx.mpMove("k", YM); assert.ok(e.posts.length === n && /one personal project/.test(e.toasts.pop().m));
+  /* v395: three and one is his goals, not his projects, so nothing is turned away */
+  for (const x of ["c", "d", "k"]) await e.ctx.mpMove(x, YM);
+  assert.deepStrictEqual([ids(e, YM), ids(e, "2027-02")], [["a", "b", "h", "c", "d", "k"], []]);
+  let n;
 
   /* v394: all minimised, all the same size; one open and each is its own height again */
   assert.ok(!e.body.innerHTML.includes("mpf-cards same"));

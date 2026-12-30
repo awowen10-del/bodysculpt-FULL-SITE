@@ -3946,12 +3946,11 @@ function mpGoalStepHtml(p, s, later){
 }
 /* ===================== v393: A MONTH IS ITS OWN FEW PROJECTS =====================
    Ash, with Q1 and January side by side: "They're exactly the same! … How do I hide the noise
-   from the whole quarter?" So the page shows only what he picked for this month: three business
-   projects and one personal at most, each with what is done by the end of the month, and only
+   from the whole quarter?" So the page shows only what he picked for this month, each with what is done by the end of the month, and only
    the steps for it. The quarter's other projects are under one fold with a button for each of
    its months. A pick is still a focus item; the line is its `goal`; `later` lists the steps
-   that are not for this month. */
-const MP_MOST = { business:3, personal:1 };
+   that are not for this month. v395: no limit on how many. The three and one are his GOALS,
+   which Quarterly already holds him to; two projects under one goal are not one too many. */
 let mpOther = {};        // the quarter's other months: ym -> its focus list, or null when it didn't load
 let mpRestOpen = null, mpLaterOpen = {}, mpMoving = false;
 const mpShort = (ym)=>MONTHS_LONG[Number(ym.slice(5)) - 1].slice(0,3);
@@ -3970,12 +3969,6 @@ async function mpLoadQuarter(ym){
 const mpFocusOf = (ym)=>ym === mpYm ? mpPlan.focus : mpOther[ym];
 const mpIsIn = (projectId, ym)=>(mpFocusOf(ym)||[]).some(f=>f && f.projectId === projectId);
 const mpSideOf = (p)=>{ const g = mpGoalOf(p); return g ? mpGoalSide(g) : "business"; };
-function mpRoom(p, ym){
-  const side = mpSideOf(p), n = (mpFocusOf(ym)||[]).filter(f=>{ const x = f && f.projectId !== p.id && mpProjectOf(f); return x && x.status !== "done" && mpSideOf(x) === side; }).length;
-  if(n < MP_MOST[side]) return true;
-  mpToast(mpLong(ym) + " already has " + (side === "personal" ? "its one personal project" : "three business projects") + ". Move one out first.");
-  return false;
-}
 function mpIsLater(it, s){
   if(s.done) return false;
   const on = mpStepDate(s);
@@ -4079,7 +4072,6 @@ async function mpMove(projectId, ym){
       if(t) mpToast(p.name + " taken out of " + mpLong(ym), ()=>back(t));
       return;
     }
-    if(!mpRoom(p, ym)) return;
     const from = mpQuarterYms(mpYm).filter(m=>m !== ym && m >= thisYm() && mpIsIn(projectId, m)), src = from.length ? mpFocusOf(from[0]).find(f=>f && f.projectId === projectId) : null;
     const it = Object.assign({ id:mpQid(), title:p.name, rockRef:"", notes:(src && src.notes) || "", done:mpProjectFinished(p), projectId }, src && src.goal ? { goal:src.goal } : {});
     if(!(await mpEditMonth(ym, list=>list.some(f=>f && f.projectId === projectId) ? list : list.concat([it])))) return;
@@ -4100,7 +4092,7 @@ async function mpPick(projectId){
   mpSyncFromDom();
   const plan = mpPlan, i = plan.focus.findIndex(f=>f && f.projectId === projectId), p = mpProjectById(projectId);
   if(i < 0){
-    if(!p || !mpRoom(p, mpYm)) return false;
+    if(!p) return false;
     const it = { id:mpQid(), title:p.name, rockRef:"", notes:"", done:mpProjectFinished(p), projectId };
     delete mpFolded[projectId];   // + always opens it
     plan.focus.push(it); drawMonthlyPlan();
@@ -4202,7 +4194,7 @@ async function mpTyped(stay){
     if(same && !same.goalId) return mpPutUnder(same.id, id);
     if(same && mpGoalOf(same)){ if(!mpPicked(same.id)) return mpPick(same.id); mpToast(same.name + " is already in " + mpMonthName()); return mpRedrawLater(); }
     const p = await mpCreateProject(name, { goalId:id, goalYear:Number(mpYm.slice(0,4)), goalFrom:mpQuarterTag, targetDate:mpQuarterEnd(), accent:mpGoalSide(g) === "personal" ? "blue" : "orange" });
-    if(stay && !mpAdding && mpRoom(p, mpYm)) mpAdding = "s" + p.id;   // straight on to its first step
+    if(stay && !mpAdding) mpAdding = "s" + p.id;   // straight on to its first step
     if((await mpPick(p.id)) === false) mpRedrawAll();
   }catch(e){
     mpAdding = what; mpRedrawAll();
