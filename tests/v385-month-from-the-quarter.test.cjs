@@ -47,6 +47,22 @@ const card = (h, name) => { const at = h.indexOf('q-name">' + name); assert.ok(a
     e.ctx.mpFold("a");
     assert.ok(e.body.innerHTML.includes("Step a1"), "and it opens again");
   }
+  /* ---------- v392: a date comes off with one press, and goes back with Undo ---------- */
+  {
+    const ps = projects(); ps[0].steps[0] = step("a1", { due: "2027-01-06", week: "2027-01-04", day: "wed", slot: "6-9" });
+    const e = await open({ ym: YM, focus: [pick("f1", "a")], priorities: [] }, { projects: ps });
+    assert.strictEqual((e.body.innerHTML.match(/title="Remove date"/g) || []).length, 2, "one on the deadline, one on the dated step, none where there is no date");
+    const last = () => e.posts[e.posts.length - 1].body;
+    await e.ctx.mpDayPicked("a", "a1", "");
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(last().stepLink)), { projectId: "a", stepId: "a1", due: "", week: "", day: "", slot: "" });
+    await e.toasts.pop().undo();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(last().stepLink)), { projectId: "a", stepId: "a1", due: "2027-01-06", week: "2027-01-04", day: "wed", slot: "6-9" }, "Undo puts back the day and the time it had");
+    await e.ctx.mpDeadline("a", "");
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(last().projectLink)), { projectId: "a", targetDate: "" });
+    assert.ok(e.body.innerHTML.includes("No deadline"));
+    await e.toasts.pop().undo();
+    assert.strictEqual(last().projectLink.targetDate, "2027-02-14");
+  }
   /* ---------- a save that fails leaves the page as it was ---------- */
   {
     const e = await open({ ym: YM, focus: [], priorities: [] });
