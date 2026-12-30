@@ -17,6 +17,13 @@ const list = () => [proj("a", [step("a1"), step("a2")]), proj("b", [step("b1")])
   assert.deepStrictEqual(has(e.html()), ["a1"], "January's project, less what is under Later");
   e.ctx.wpProjPullOpen({ only: "c" }); assert.deepStrictEqual(has(e.html()), ["c1"], "a project's own + step still opens that project");
   assert.deepStrictEqual(has((await open("2026-12-28", JAN)).html()), ["a1"], "the week that runs into January offers January's");
+  /* v399: the same project on both months. December has no Later, and must not bring January's back */
+  const DEC = Object.assign({ "2026-12": [pick("a"), pick("c")] }, JAN);
+  assert.deepStrictEqual(has((await open("2026-12-28", DEC)).html()), ["a1"], "January decides, and December's other projects stay out");
+  assert.deepStrictEqual(has((await open("2026-12-21", DEC)).html()), ["a1", "a2", "c1"], "a week wholly in December is December's");
+  const APR = { "2027-03": [pick("a", { later: ["a2"] }), pick("c")], "2027-04": [pick("a"), pick("b")] };
+  assert.deepStrictEqual(has((await open("2027-03-29", APR)).html()), ["a1", "a2", "b1", "c1"], "the week into April: what March put off is due up");
+  assert.deepStrictEqual(has((await open("2027-03-22", APR)).html()), ["a1", "c1"], "and not before");
   assert.deepStrictEqual(has((await open("2027-04-05", JAN)).html()), ["a1", "a2", "b1", "c1"], "a month with nothing picked hides nothing");
 
   /* pulled onto a day: the step has that date, on its board */

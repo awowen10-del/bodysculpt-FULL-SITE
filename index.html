@@ -2894,7 +2894,7 @@ try { if (localStorage.getItem("bodysculpt:nav") === "collapsed") document.docum
 
   <footer>
     <span class="stage" id="srcPill"><svg class="ic"><use href="#ic-dot"/></svg> Your data</span>
-    <span class="stage" style="margin-left:10px;opacity:.5;">build v398 · true-version</span>
+    <span class="stage" style="margin-left:10px;opacity:.5;">build v399 · later-stays-later</span>
   </footer>
 </div>
 
@@ -3655,15 +3655,17 @@ async function wpLoadMonthPicks(wk){
       return ((r && r.focus) || []).filter(f=>f && f.projectId).map(f=>({ projectId:f.projectId, later:Array.isArray(f.later) ? f.later : [] }));
     }catch(e){ return null; }
   }));
-  const all = got.filter(Boolean).flat();
-  return all.length && got.every(Boolean) ? all : null;
+  if(!got.every(Boolean)) return null;
+  // v399: months were not picked this way before 2027, so December never adds to January
+  const use = got.length > 1 && yms[0] < "2027-01" && got[1].length ? [got[1]] : got;
+  return use.flat().length ? use.flat() : null;
 }
 function wpPullSteps(p){
   const steps = wpProjOpenSteps(p);
   if(wpProjPullState.only) return p.id === wpProjPullState.only ? steps : [];
   if(!wpMonthPicks) return steps;
-  const mine = wpMonthPicks.filter(f=>f.projectId === p.id);
-  return steps.filter(st=>mine.some(f=>!f.later.includes(st.id)));
+  const mine = wpMonthPicks.filter(f=>f.projectId === p.id).pop();   // on both months: the later one says what is put off
+  return mine ? steps.filter(st=>!mine.later.includes(st.id)) : [];
 }
 let wpMonthProjects = { ym:"", projects:[] };  // v61: this month's projects, for the weekly picker
 let wpAnchorNotesOpen = false;      // v104: the anchor's read-only monthly-notes viewer
