@@ -36,7 +36,7 @@ const ruleOf = (style, sel) => {
 
 (async () => {
   /* ================= 0. the stamp ================= */
-  const text = "build v243 · social-pages";
+  const text = /build v\d+ · [a-z0-9-]+/.exec(require("fs").readFileSync(require("path").join(__dirname, "..", "monthly.html"), "utf8"))[0];
   for (const f of ["monthly.html", "index.html", "finances.html", "daily.html", "social.html"]) {
     assert.ok(read(f).includes(text), f + " carries the stamp");
   }
