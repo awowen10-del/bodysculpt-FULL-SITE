@@ -1857,10 +1857,17 @@
     font-variant-numeric:tabular-nums;}
   .wp-nnw-head .wp-nnw-cell{background:transparent;border-color:transparent;font-size:9.5px;
     text-transform:uppercase;letter-spacing:.4px;color:var(--ink-faint);}
-  /* v119: the non-negotiables are their own card under the calendar now — the card frame
-     supplies the border and padding, so the tracker inside it drops its own. */
-  .wp-nn-box .wp-nnw{margin-bottom:0;border:none;padding:0;background:transparent;max-width:560px;}
-  .wp-nn-box-hint{margin-top:9px;font-size:11px;color:var(--ink-faint);}
+  /* v383: the daily habits, under the week's dates */
+  .wp-nn-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:1px solid var(--line);
+    border-radius:16px;box-shadow:var(--shadow);padding:14px 0;margin-bottom:16px;}
+  .wp-nn-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;border-left:1px solid var(--line);}
+  .wp-nn-h:first-child{border-left:0;}
+  .wp-nn-h > b{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink-strong);}
+  .wp-nn-days{display:flex;gap:5px;}
+  .wp-nn-days > span{display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .wp-nn-days small{font-size:10px;font-weight:700;color:var(--ink-faint);line-height:1;}
+  .wp-nn-days i{font-style:normal;}
+  @media(max-width:1200px){.wp-nn-box{grid-template-columns:1fr;row-gap:12px;} .wp-nn-h{border-left:0;}}
   /* ===== v119: the End-of-Week Review as a guided flow ===== */
   /* the way in, at the top of the review card */
   .wp-eow-launch{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:12px 14px;
@@ -7448,7 +7455,7 @@ function renderWeeklyPlan(){
   }
 
   // v119: the non-negotiables card sits between the calendar and the review
-  document.getElementById("wpBody").innerHTML = wpHeroHtml(anchorBox) + topRow + gridBox + wpHabitCardHtml() + reviewBox;
+  document.getElementById("wpBody").innerHTML = wpHeroHtml(anchorBox) + wpHabitCardHtml() + topRow + gridBox + reviewBox;
   if(typeof document.querySelectorAll === "function"){ wpSpillLayout(); wpNowLine(); wpSolidJobs(); }   // v306 · v317 the now line · v326
 }
 
@@ -11164,8 +11171,7 @@ function wpHabitWeekStats(){
   return { per, dates, total: per.reduce((n,p)=>n+p.done,0), max: WP_HABITS.length * WP_DAYS.length };
 }
 // The week's grid of habit ticks — a read-only summary of the per-date data. It renders in
-// TWO places, so it carries no header of its own: its own card under the calendar (v119)
-// and the "Reflect on last week" step of the guided review.
+// one place, the "Reflect on last week" step of the guided review.
 function wpHabitTrackerHtml(){
   const st = wpHabitWeekStats();
   const head = `<div class="wp-nnw-row wp-nnw-head"><span class="wp-nnw-name"></span>
@@ -11177,19 +11183,15 @@ function wpHabitTrackerHtml(){
   </div>`).join("");
   return `<div class="wp-nnw">${head}${rows}</div>`;
 }
-// v119: the non-negotiables are their OWN card, sitting directly under the calendar instead
-// of being buried in the End-of-Week Review — they are a daily thing, not a Sunday thing.
-// Still read-only here: the ticks are made in the Today check-in, which is where the day is
-// actually worked. Same stats, same store, no new state.
+// v383: straight under the week's dates, one line of days per habit side by side. Ash: "They're
+// far too hidden where they are" (under the calendar, v119). Read-only: the ticks are made in
+// the Today check-in. No totals (v382); the row of ticks says it.
 function wpHabitCardHtml(){
   const st = wpHabitWeekStats();
-  return `<div class="wp-box wp-nn-box">
-    <div class="wp-box-h"><span>${wpIco("check","green")}Daily non-negotiables</span>
-      <span class="wp-sec-save"><span class="wp-nnw-total">${st.total} of ${st.max} this week</span></span></div>
-    <div class="wp-box-body">${wpHabitTrackerHtml()}
-      <div class="wp-nn-box-hint">Ticked off day by day in the Today check-in.</div>
-    </div>
-  </div>`;
+  return `<section class="wp-nn-box" aria-label="Daily non-negotiables">${st.per.map(p=>`<div class="wp-nn-h">
+    <b title="${wpEsc(p.habit.label)}">${wpEsc(p.habit.short)}</b>
+    <div class="wp-nn-days">${p.cells.map((c,i)=>`<span><small>${WP_DAYS[i][1][0]}</small><i class="wp-nnw-cell${c.done?" on":(c.future?" future":"")}" role="img" aria-label="${wpEsc(WP_DAYS[i][1])}${c.done?", done":", not done"}">${c.done?"✓":""}</i></span>`).join("")}</div>
+  </div>`).join("")}</section>`;
 }
 
 // The block that leads the modal: the questions form (fresh/editing) or the compact summary.

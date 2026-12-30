@@ -46,26 +46,24 @@ const planSaves = (posts, key) => posts.filter((p) => p.body.weeklyPlan && key i
     assert.ok(/--font-display:"Plus Jakarta Sans","Inter",/.test(src), label + " names its display face once, as a token, with Inter behind it");
   }
 
-  /* ================= 2. the non-negotiables card sits under the calendar ================= */
+  /* ================= 2. the habits sit under the week's dates ================= */
   {
     const { ctx } = await boot({ plans: { [WEEK]: { weekEnding: WEEK, placements: {} } } });
     await ctx.loadWeeklyPlan(WEEK);
     const html = ctx.document.getElementById("wpBody").innerHTML;
 
     const grid = html.indexOf('class="wp-box wp-grid-box"');
-    const card = html.indexOf('class="wp-box wp-nn-box"');
+    const card = html.indexOf('class="wp-nn-box"'), lists = html.indexOf('class="wp-top wp-lists');
     const review = html.indexOf("End-of-Week Review");
-    assert.ok(grid !== -1 && card !== -1 && review !== -1, "grid, non-negotiables card and review all render");
-    assert.ok(grid < card, "the non-negotiables card comes after the calendar");
-    assert.ok(card < review, "…and before the End-of-Week Review");
-    assert.ok(html.indexOf('class="wp-nnw"') > card && html.indexOf('class="wp-nnw"') < review,
-      "the tracker itself renders inside that card, not inside the review");
-    assert.ok(html.includes("0 of 21 this week"), "the card header carries the week total");
-    // it is still READ-ONLY: nothing between the card and the review card can be ticked
-    const block = html.slice(card, review);
-    assert.ok(!/<input|onclick|onchange/.test(block), "the non-negotiables card is a read-only summary");
-    // and the review card no longer holds a tracker of its own
-    assert.strictEqual((html.match(/class="wp-nnw"/g) || []).length, 1, "exactly one tracker on the page");
+    assert.ok(grid !== -1 && card !== -1 && lists !== -1 && review !== -1, "grid, habits, lists and review all render");
+    // v383: up from under the calendar to straight under the week's dates
+    assert.ok(html.indexOf("wp-hero-title") < card && card < lists && lists < grid, "the habits sit under the dates, above the lists and the calendar");
+    const block = html.slice(card, html.indexOf("</section>", card));
+    for (const h of ["Read", "Mobility", "House"]) assert.ok(block.includes(">" + h + "</b>"), h + " is there");
+    assert.strictEqual((block.match(/wp-nnw-cell/g) || []).length, 21, "seven days each");
+    assert.ok(!/ of 21|\/7/.test(block), "v382: no totals");
+    assert.ok(!/<input|onclick|onchange/.test(block), "the habits are a read-only summary");
+    assert.ok(!html.includes('class="wp-nnw"'), "and there is no second tracker on the page");
   }
 
   /* ================= 3. the steps are the checklist, plus a closing screen ================= */
