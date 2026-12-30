@@ -107,7 +107,11 @@ async function applyStepLink(project, link) {
     fs.unlinkSync(tmp);
   }
   if ("due" in link) projLib.applyStepDue(project, link.stepId, link.due);
-  if ("week" in link) projLib.applyStepWeek(project, link.stepId, link.week, link.day, link.slot);
+  if ("week" in link) {
+    const wasOn = projLib.placedOn(project.steps.find((x) => x.id === link.stepId));
+    projLib.applyStepWeek(project, link.stepId, link.week, link.day, link.slot);
+    if (!("due" in link)) projLib.applyDayIsDate(project, link.stepId, wasOn);   // v397
+  }
   return project.steps.find((s) => s.id === link.stepId);
 }
 

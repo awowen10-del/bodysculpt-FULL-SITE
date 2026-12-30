@@ -171,10 +171,14 @@ async function boot(opts = {}) {
         }
         // v227: the due date travels too, and a day with no time is the Anytime row
         if ("due" in L) step.due = typeof L.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(L.due) ? L.due : "";
+        // v397: a day is a date (applyDayIsDate)
+        const placed = () => { const i = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(step.day); if (!step.week || i < 0) return ""; const d = new Date(step.week + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10); };
+        const wasOn = placed();
         if ("week" in L) {
           step.week = typeof L.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(L.week) ? L.week : "";
           step.day = step.week ? (L.day || "") : "";
           step.slot = step.day ? (L.slot || "") : "";
+          if (!("due" in L)) { const on = placed(); if (on) step.due = on; else if (step.due && step.due === wasOn) step.due = ""; }
         }
         if (L.check && L.check.id) {
           const c = (step.checklist || []).find((x) => x && x.id === L.check.id);

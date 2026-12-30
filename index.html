@@ -1697,7 +1697,6 @@
      scrolls, so a long list of steps would squash instead of scrolling */
   .wp-pp-body > *{flex:0 0 auto;}
   .wp-pp-proj{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);}
-  .wp-pp-rest summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-dim);padding:6px 2px;} .wp-pp-rest summary:focus-visible{outline:none;box-shadow:var(--focus);} .wp-pp-rest .wp-pp-proj{margin-top:10px;}
   .wp-pp-ph{display:flex;align-items:center;gap:8px;padding:10px 13px;background:var(--navy-2);
     border-bottom:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink-strong);}
   .wp-pp-dot{width:9px;height:9px;border-radius:999px;background:var(--ink-faint);flex:none;}
@@ -3644,6 +3643,28 @@ let wpMonthFocus = null;   // this month's focus items (read-only anchor from Mo
 // list is empty, the picker does not appear, and nothing else on this page notices.
 let wpProjects = { list: [], loaded: false };
 let wpMonthGoals = [];
+/* v397: what "Pull from a project" offers: the month's own projects, less the steps put under
+   Later on Monthly. A week across two months has both, so the last days of December can plan
+   January. null = nothing to go on (no picks, or they didn't load), and every project is offered. */
+let wpMonthPicks = null;
+async function wpLoadMonthPicks(wk){
+  const yms = [...new Set([String(wk).slice(0,7), wpDateOfDay(wk, "sun").slice(0,7)])];
+  const got = await Promise.all(yms.map(async ym=>{
+    try{
+      const r = await fetch(WP_STORE + "?monthfocus=" + encodeURIComponent(ym)).then(x=>x.json());
+      return ((r && r.focus) || []).filter(f=>f && f.projectId).map(f=>({ projectId:f.projectId, later:Array.isArray(f.later) ? f.later : [] }));
+    }catch(e){ return null; }
+  }));
+  const all = got.filter(Boolean).flat();
+  return all.length && got.every(Boolean) ? all : null;
+}
+function wpPullSteps(p){
+  const steps = wpProjOpenSteps(p);
+  if(wpProjPullState.only) return p.id === wpProjPullState.only ? steps : [];
+  if(!wpMonthPicks) return steps;
+  const mine = wpMonthPicks.filter(f=>f.projectId === p.id);
+  return steps.filter(st=>mine.some(f=>!f.later.includes(st.id)));
+}
 let wpMonthProjects = { ym:"", projects:[] };  // v61: this month's projects, for the weekly picker
 let wpAnchorNotesOpen = false;      // v104: the anchor's read-only monthly-notes viewer
 let wpAnchorNotesCloseTimer = null; //       (declared up here so the render path is never in its TDZ)
@@ -4765,6 +4786,7 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
   if(seq !== wpLoadSeq) return;
   if(!plan) plan = { weekEnding:wk, lastUpdated:"" };
 
+  const monthPicks = wpLoadMonthPicks(wk);   // v397
   // Cascade anchor: pull this month's focus (the week key's month) from Monthly.
   wpMonthFocus = null;
   wpMonthProjects = { ym:"", projects:[] };
@@ -4782,6 +4804,7 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
     }catch(e){ wpMonthProjects = { ym, projects:[] }; }
   }catch(e){ wpMonthFocus = null; }
 
+  wpMonthPicks = await monthPicks;
   // v214: the projects, for the Projects box's step picker. Deliberately AFTER the monthly
   // anchor and in its own try — a projects store that is slow, empty or broken must cost
   // this page nothing but the picker.
@@ -8826,6 +8849,9 @@ function wpProjPullOpen(at){
     if(WP_STEP_SLOTS.includes(at.slot)) wpProjPullState.slot = at.slot;
     if(at.only) wpProjPullState.only = String(at.only);
   }
+  // v397: a step put on a day gets that date, so it never starts on a day that has gone
+  const now = wpLocalToday();
+  if(wpWeekOfYmd(now) === wpWeekEnding && wpDateOfDay(wpWeekEnding, wpProjPullState.day) < now) wpProjPullState.day = wpDayOfYmd(now);
   const ov = document.getElementById("wpProjPullOverlay");
   if(!ov) return;
   wpProjPullRender();
@@ -8851,8 +8877,7 @@ function wpProjPullRender(){
   const foot = document.getElementById("wpProjPullFoot");
   if(!body || !foot) return;
   const already = wpProjStepsAlready();
-  const groups = (wpProjects.list||[]).filter(p=>!wpProjPullState.only || p.id===wpProjPullState.only)
-    .map(p=>({ p, steps: wpProjOpenSteps(p) })).filter(g=>g.steps.length);
+  const groups = (wpProjects.list||[]).map(p=>({ p, steps: wpPullSteps(p) })).filter(g=>g.steps.length);
   const groupHtml = ({p,steps})=>{
     const acc = wpProjAccent(p);
     return `<div class="wp-pp-proj wp-pp-${acc}">
@@ -8876,12 +8901,7 @@ function wpProjPullRender(){
       }).join("")}
     </div>`;
   };
-  // v385: this month's projects first, everything else behind one fold
-  const inMonth = new Set(wpAnchorFocus().map(f=>f.projectId).filter(Boolean));
-  const now = groups.filter(g=>inMonth.has(g.p.id)), rest = groups.filter(g=>!inMonth.has(g.p.id));
-  const split = now.length && rest.length && !wpProjPullState.only;
-  body.innerHTML = groups.length ? (split ? now.map(groupHtml).join("") + `<details class="wp-pp-rest"${wpProjPullState.rest?" open":""} ontoggle="wpProjPullState.rest=this.open"><summary>Other projects</summary>${rest.map(groupHtml).join("")}</details>`
-    : groups.map(groupHtml).join("")) : `<div class="wp-empty">No open steps in any project. Everything is either done or waiting on a project that is finished.</div>`;
+  body.innerHTML = groups.length ? groups.map(groupHtml).join("") : `<div class="wp-empty">No steps left to give a day${wpMonthPicks && !wpProjPullState.only ? " in this month's projects" : ""}.</div>`;
 
   const n = Object.keys(wpProjPullState.picked).length;
   const dayLabel = (WP_DAYS.find(d=>d[0]===wpProjPullState.day)||["","Monday"])[1];
@@ -9330,8 +9350,8 @@ async function wpStepTakeOff(item){
    tomorrow, and then a calendar to select the date. And again that should move everywhere."
 
    It is the drag (wpStepMoveTo) with a date instead of a cell, so it can cross weeks: the
-   step's own day and week are written through stepLink, and its date too if it has one — the
-   v252 rule, an undated step is not handed a deadline. It keeps its time block. The board,
+   step's own day and week are written through stepLink, and its date with it. Since v397
+   the store gives an undated step the date of the day it is put on. It keeps its time block. The board,
    the daily page and this grid all read the step, so that one write moves it everywhere. The
    only copy is the daily calendar's display cache: this week's is rewritten by the render, and
    a move into another week takes its row there through the store's weeklyCancel, the same

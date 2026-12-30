@@ -2506,7 +2506,11 @@ function setStepWeek(step, day, slot, week) {
   if (!p || !step) return;
   // v321: no day but a week = in that week's list, a day still to pick
   const target = day ? (week || weekKeyNow()) : (week || "");
-  const before = { week: step.week || "", day: step.day || "", slot: step.slot || "" };
+  const before = { week: step.week || "", day: step.day || "", slot: step.slot || "", due: step.due || "" };
+  // v397: a day is a date, the same rule the store keeps for every other page
+  const dateOf = (w, d) => { const i = WEEK_DAYS.findIndex((x) => x[0] === d); if (!w || i < 0) return ""; const x = new Date(w + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + i); return x.toISOString().slice(0, 10); };
+  const wasOn = dateOf(step.week, step.day), on = dateOf(target, day);
+  if (on) step.due = on; else if (step.due && step.due === wasOn) step.due = "";
   step.week = target; step.day = target ? day : ""; step.slot = target && day ? (slot || "6-9") : "";
   step.updatedAt = new Date().toISOString();
   pCommit();

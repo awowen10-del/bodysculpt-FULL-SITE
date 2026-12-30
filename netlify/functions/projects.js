@@ -30,7 +30,7 @@
 //
 // There is no delete route. Archiving a project and flagging a step are ordinary saves.
 import { cleanProject, listProjects, readProject, writeProject, readFile, writeFile, applyStepTitle,
-         applyStepDone, applyStepDue, applyStepWeek, applyStepDel, applyStepCheck, applyAddStep, applyStepAddCheck, applyStepDelCheck, applyProjectLink,
+         applyStepDone, applyStepDue, applyStepWeek, applyDayIsDate, placedOn, applyStepDel, applyStepCheck, applyAddStep, applyStepAddCheck, applyStepDelCheck, applyProjectLink,
          newId, clip, json, CAP, MIMES } from "../lib/projects.js";
 
 export default async (req) => {
@@ -108,7 +108,11 @@ export default async (req) => {
       // v301: the step's wording, fixed from the weekly planner or the daily page
       if ("title" in body.stepLink) changed = !!applyStepTitle(project, sid, body.stepLink.title) || changed;
       if ("due" in body.stepLink) changed = !!applyStepDue(project, sid, body.stepLink.due) || changed;
-      if ("week" in body.stepLink) changed = !!applyStepWeek(project, sid, body.stepLink.week, body.stepLink.day, body.stepLink.slot) || changed;
+      if ("week" in body.stepLink) {
+        const wasOn = placedOn((project.steps || []).find((x) => x.id === sid));
+        changed = !!applyStepWeek(project, sid, body.stepLink.week, body.stepLink.day, body.stepLink.slot) || changed;
+        if (!("due" in body.stepLink)) changed = !!applyDayIsDate(project, sid, wasOn) || changed;   // v397
+      }
       // v218: { check: { id, done } } — one checklist item, ticked from the weekly plan
       if (body.stepLink.check && body.stepLink.check.id) {
         changed = !!applyStepCheck(project, sid, clip(body.stepLink.check.id, 40), body.stepLink.check.done) || changed;

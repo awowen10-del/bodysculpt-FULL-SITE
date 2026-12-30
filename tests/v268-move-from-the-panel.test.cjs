@@ -90,7 +90,7 @@ const cancels = (posts) => posts.filter((p) => p.body && p.body.weeklyCancel).ma
     assert.strictEqual(st.slot, "10-12", "…and the time block");
   }
 
-  /* 3. A PICKED DATE IN ANOTHER WEEK — an undated step is not handed a deadline */
+  /* 3. A PICKED DATE IN ANOTHER WEEK — an undated step gets that date (v397) */
   {
     const { ctx, posts, projects, settle } = await boot({ projects: [PROJECT()], plans: { [THIS]: emptyWeek(THIS) } });
     await ctx.loadWeeklyPlan(THIS);
@@ -100,7 +100,7 @@ const cancels = (posts) => posts.filter((p) => p.body && p.body.weeklyCancel).ma
     await ctx.wpStepMoveToDate("ps-s_bare", NEXT_WED);
     await settle();
     const st = projects[0].steps.find((x) => x.id === "s_bare");
-    assert.strictEqual(st.due, "", "an undated step stays undated");
+    assert.strictEqual(st.due, NEXT_WED, "v397: put on a day, it has that date");
     assert.strictEqual(st.week, addDays(THIS, 7), "…and is planned into next week");
     assert.strictEqual(st.day, "wed", "…on Wednesday");
     assert.strictEqual(st.slot, "1-3", "…at the same time");

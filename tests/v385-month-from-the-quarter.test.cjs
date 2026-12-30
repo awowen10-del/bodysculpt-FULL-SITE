@@ -127,8 +127,8 @@ const card = (h, name) => { const at = h.indexOf('mpf-for">' + name); assert.ok(
     assert.deepStrictEqual([...ctx.wpAnchorItems("personal")].map((x) => x.title), ["Spare room"], "a personal goal's project is under personal");
     assert.deepStrictEqual([...ctx.wpAnchorItems("focus")].map((x) => ctx.wpAnchorDone("focus", x)), [false, true], "every step ticked crosses it off, without opening Monthly");
     ctx.wpProjPullOpen();
-    const b = ctx.document.getElementById("wpProjPullBody").innerHTML, cut = b.indexOf("Other projects");
-    assert.ok(b.indexOf("January Reset") < cut && b.indexOf("Spare room") < cut && b.indexOf("Migrate") > cut && b.indexOf("Later one") > cut, "this month's projects first, the rest under one fold");
+    const b = ctx.document.getElementById("wpProjPullBody").innerHTML;
+    assert.ok(b.includes("January Reset") && b.includes("Spare room") && !b.includes("Migrate") && !b.includes("Later one") && !b.includes("Other projects"), "v397: this month's projects and nothing else");
   }
   // Quarterly shows a day given on Monthly or Weekly
   assert.ok(/const on = dayOf\(s\)/.test(read("quarter.html")), "a step's day is the same on both");

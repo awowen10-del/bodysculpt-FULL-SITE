@@ -422,6 +422,25 @@ export function applyStepWeek(project, stepId, week, day, slot) {
   return s;
 }
 
+/* v397: A DAY IS A DATE. Ash: "if they haven't got a date, if I move it to a day in that week
+   it updates the date everywhere." Putting a step on a day gives it that date; taking it off
+   that day takes the same date away. A caller that says the date itself is left alone, and a
+   date that was never this day's is never touched. */
+export function placedOn(s) {
+  if (!s || !s.week || !DAYS.includes(s.day)) return "";
+  const d = new Date(s.week + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + DAYS.indexOf(s.day));
+  return d.toISOString().slice(0, 10);
+}
+export function applyDayIsDate(project, stepId, wasOn) {
+  const s = (project.steps || []).find((x) => x.id === stepId && !x.del);
+  if (!s) return null;
+  const on = placedOn(s);
+  if (on ? s.due === on : !(s.due && s.due === wasOn)) return null;
+  s.due = on;
+  s.updatedAt = nowIso();
+  return s;
+}
+
 /* ---------- reading and writing ---------- */
 export function projKeyOf(pid) { return PROJ_PREFIX + pid; }
 export function fileKeyOf(fid) { return FILE_PREFIX + fid; }

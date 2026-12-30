@@ -336,7 +336,7 @@ const stepOf = (projects, id) => projects[0].steps.find((s) => s.id === id);
     st = await link({ week: "2026-10-26", day: "thu", slot: "" });
     assert.deepStrictEqual([st.day, st.slot], ["thu", ""], "a day with no time is kept as Anytime, not guessed as 6–9");
     const stored = JSON.parse(m.get("proj-p1")).steps.find((s) => s.id === "s_ads");
-    assert.deepStrictEqual([stored.done, stored.due, stored.week, stored.day, stored.slot], [true, "2026-10-28", "2026-10-26", "thu", ""],
+    assert.deepStrictEqual([stored.done, stored.due, stored.week, stored.day, stored.slot], [true, "2026-10-29", "2026-10-26", "thu", ""],   // v397: moved to Thursday, so dated Thursday
       "cleanStep keeps every one of them through the save");
 
     // the boundary: still not the notes, urgency or stage (v301: the title is reachable now; tests/v301)
