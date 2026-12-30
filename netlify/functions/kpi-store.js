@@ -647,6 +647,8 @@ function cleanMonthlyFocus(list) {
         if (typeof f[k] === "string" && f[k]) d[k] = f[k].slice(0, MONTHLY_FOCUS_STRINGS[k]);
       }
       if (f.priorityRef !== undefined) d.priorityRef = ref(f.priorityRef);
+      // v393: the project's steps that are not for this month
+      if (Array.isArray(f.later)) { const l = f.later.filter((x) => typeof x === "string" && x).slice(0, 200).map((x) => x.slice(0, 60)); if (l.length) d.later = l; }
       if (typeof f.pushedFrom === "string" && validYm(f.pushedFrom)) {
         d.pushedFrom = f.pushedFrom;
         d.pushedFromId = typeof f.pushedFromId === "string" ? f.pushedFromId.slice(0, 40) : "";

@@ -14,15 +14,15 @@ const projects = () => [proj("a", "January Reset", "g1"), proj("b", "Welcome", "
 const pick = (id, projectId, o) => Object.assign({ id, title: "x", rockRef: "", notes: "", done: false, projectId }, o);
 const open = async (plan, o) => { const e = await M.boot(Object.assign({ plans: { [YM]: plan }, rocks: goals(), projects: projects(), quarterTag: Q }, o)); e.toasts = []; e.ctx.mpToast = (m, undo) => e.toasts.push({ m, undo }); await M.openPlan(e, YM); return e; };
 const saved = (e) => e.posts.filter((p) => p.body.monthlyPlan).map((p) => p.body.monthlyPlan);
-const card = (h, name) => { const at = h.indexOf('q-name">' + name); assert.ok(at > 0, name + " is on the page"); return h.slice(at, h.indexOf("</section>", at)); };
+const card = (h, name) => { const at = h.indexOf('mpf-for">' + name); assert.ok(at > 0, name + " is on the page"); return h.slice(at, h.indexOf("</section>", at)); };
 
 (async () => {
   /* ---------- the quarter is already there ---------- */
   {
     const e = await open({ ym: YM, focus: [], priorities: [] }), h = e.body.innerHTML;
     assert.strictEqual(e.posts.length, 0, "opening the month writes nothing");
-    assert.ok(card(h, "Grow").includes("January Reset") && card(h, "Keep members").includes("Welcome") && card(h, "House").includes("Spare room"), "each project is under its own goal, by the goal's id");
-    assert.ok(h.indexOf(">Business</h2>") < h.indexOf("Keep members") && h.indexOf("Keep members") < h.indexOf(">Personal</h2>") && h.indexOf(">Personal</h2>") < h.indexOf('q-name">House'), "business goals together, then personal");
+    for (const [n, g] of [["January Reset", "Grow"], ["Welcome", "Keep members"], ["Spare room", "House"]]) assert.ok(h.includes("<b>" + n + '</b><span class="g">' + g + "</span>"), n + " waits under the fold with its own goal, by the goal's id");
+    assert.ok(/mpf-rest" open/.test(h), "nothing picked yet: the fold is open, ready to pick from");
     for (const no of ["Supports which Rock", "This Quarter's Rocks", "Add priority", "Weekly action", "Later one", "Finished before", "Migrate"]) assert.ok(!h.includes(no), "not here: " + no);
 
     /* ---------- in and out ---------- */
@@ -75,7 +75,7 @@ const card = (h, name) => { const at = h.indexOf('q-name">' + name); assert.ok(a
     const plan = { ym: YM, focus: [pick("f1", "m", { goal: "Off Ontraport by 7 Feb", notes: "n", rockRef: "2" }), { id: "f2", title: "Typed job", rockRef: "1", notes: "keep", done: false }, pick("f3", "gone", { title: "Lost project" })],
       priorities: [{ id: "p1", title: "Garden", owner: "Ash", status: "Not Started", notes: "" }], notes: "words" };
     const e = await open(plan), h = e.body.innerHTML;
-    for (const t of ["No goal yet", "Migrate", "Off Ontraport by 7 Feb", "Take out of January: Migrate", "Which goal is it for?", "Typed job", "Lost project", "Garden", "words"]) assert.ok(h.includes(t), "still here: " + t);
+    for (const t of ["No goal yet", "Migrate", "Off Ontraport by 7 Feb", "Take out of January: Migrate", "Which goal is Migrate for?", "Typed job", "Lost project", "Garden", "words"]) assert.ok(h.includes(t), "still here: " + t);
     await e.ctx.mpPick("a");
     const f = saved(e).pop().focus;
     assert.deepStrictEqual(f.map((x) => x.id === "f1" || x.id === "f2" || x.id === "f3" ? x.id : x.projectId), ["f1", "f2", "f3", "a"], "every item is still in the month, in its order");
@@ -106,7 +106,7 @@ const card = (h, name) => { const at = h.indexOf('q-name">' + name); assert.ok(a
   {
     const e = await M.boot({ plans: { "2026-12": { ym: "2026-12", focus: [], priorities: [] } }, rocks: goals(), projects: projects(), quarterTag: "2026-Q4" });
     await M.openPlan(e, "2026-12");
-    assert.ok(e.body.innerHTML.includes("This Month's Focus") && e.body.innerHTML.includes("This Quarter's Rocks") && !e.body.innerHTML.includes("q-goals"), "are drawn as they were");
+    assert.ok(e.body.innerHTML.includes("This Month's Focus") && e.body.innerHTML.includes("This Quarter's Rocks") && !e.body.innerHTML.includes("mpf-cards"), "are drawn as they were");
   }
   /* ---------- "-> Weekly action": any date goes to the week it is in ---------- */
   {
