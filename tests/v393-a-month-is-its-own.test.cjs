@@ -35,6 +35,11 @@ const cards = (e) => e.body.innerHTML.slice(0, e.body.innerHTML.indexOf("mpf-res
   assert.ok(e.posts.length === n && /January already has three business projects/.test(e.toasts.pop().m), "a fourth is turned away, and stays in February");
   await e.ctx.mpMove("k", YM); assert.ok(e.posts.length === n && /one personal project/.test(e.toasts.pop().m));
 
+  /* v394: all minimised, all the same size; one open and each is its own height again */
+  assert.ok(!e.body.innerHTML.includes("mpf-cards same"));
+  ids(e, YM).forEach((x) => e.ctx.mpFold(x)); assert.ok(e.body.innerHTML.includes("mpf-cards same"));
+  e.ctx.mpFold("a"); assert.ok(!e.body.innerHTML.includes("mpf-cards same"));
+
   /* a month that did not load is never written to */
   e = await open({ [YM]: { ym: YM, focus: [pick("a")] } }, P());
   const real = e.ctx.fetch; e.ctx.fetch = (u, o) => (String(u).includes("monthlyplan=2027-02") ? Promise.resolve({ ok: false, status: 500, json: async () => ({}) }) : real(u, o));

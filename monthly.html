@@ -912,6 +912,8 @@
   .q-ph>.q-act{grid-column:2;grid-row:1/3;display:flex;gap:2px;margin-right:-5px;} .q-act .q-ib{color:var(--ink-dim);} .q-act [aria-expanded="true"] .ic{transform:rotate(180deg);} .q-ph>button.n:hover{color:var(--gc);}
   /* v393: a month is its own few projects */
   .mpf-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-4);align-items:start;} @media(max-width:1000px){.mpf-cards{grid-template-columns:minmax(0,1fr);}}
+  .mpf-cards>.mpf{margin:0;}
+  .mpf-cards.same{grid-auto-rows:1fr;align-items:stretch;} .same>.mpf{display:flex;flex-direction:column;align-items:flex-start;} .same .q-ph,.same .q-bar{width:100%;} .same .q-bar{margin-top:auto;}   /* v394: all minimised, all one size */
   .mpf-for{font-size:12px;font-weight:600;line-height:1.4;color:var(--gc);} #mpBody select.mpf-for{font-family:inherit;font-size:12px;font-weight:600;line-height:17px;width:auto;max-width:100%;border:0;background:none;box-shadow:none;padding:0;margin:0 0 0 -3px;min-height:0;color:var(--gc);cursor:pointer;} #mpBody select.mpf-for:focus-visible{box-shadow:var(--focus);}
   .mpf .q-ph{grid-template-columns:minmax(0,1fr) auto;row-gap:1px;padding:4px 0 9px;} .mpf .q-ph>.n{font-family:var(--font-display);font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--ink-strong);}
   .mpf.won .q-ph>.n,.mpf.won .q-date{color:var(--green);}
@@ -4008,7 +4010,7 @@ function mpFocusHtml(){
   if(mpProjects === null) return "";   // mpOfflineHtml says so, and nothing is unpicked
   const picks = (mpPlan.focus||[]).filter(f=>f && f.projectId), side = (f)=>mpSideOf(mpProjectOf(f)) === "personal" ? 1 : 0;
   const cards = picks.filter(f=>!side(f)).concat(picks.filter(side));
-  return `<h2 class="q-sec">${esc(mpMonthName())}’s focus</h2>${cards.length ? `<div class="mpf-cards">${cards.map(mpFocusCardHtml).join("")}</div>` : ""}${mpRestHtml(!picks.length)}`;
+  return `<h2 class="q-sec">${esc(mpMonthName())}’s focus</h2>${cards.length ? `<div class="mpf-cards${cards.every(f=>{ const p = mpProjectOf(f); return !p || p.status === "done" || mpFolded[p.id]; }) ? " same" : ""}">${cards.map(mpFocusCardHtml).join("")}</div>` : ""}${mpRestHtml(!picks.length)}`;
 }
 function mpRestHtml(empty){
   const goals = mpGoals();
