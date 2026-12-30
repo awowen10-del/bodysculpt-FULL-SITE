@@ -856,6 +856,69 @@
   .mp-glance small{display:block;font-size:12px;font-weight:500;color:var(--ink-dim);white-space:nowrap;min-height:15px;} .mp-glance small:first-child{font-weight:600;color:var(--ink);}
   @media(max-width:1000px){.mp-glance{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:16px;}}
   #tabBar:not([hidden]) ~ .periodbar #mpLinks{display:none;}
+
+  /* ===================== v385: THE MONTH IS PICKED FROM THE QUARTER =====================
+     The goals, projects and steps are drawn as they are on Quarterly, so these are its rules. */
+  h2.q-sec{font-family:var(--font-display);font-size:26px;font-weight:800;letter-spacing:-.025em;color:var(--ink-strong);display:flex;align-items:center;gap:16px;margin:32px 0 12px;}
+  h2.q-sec::after{content:"";flex:1;height:1px;background:var(--line);}
+  .q-goals{display:grid;grid-template-columns:var(--cols);column-gap:var(--sp-4);align-items:stretch;}
+  .q-goals>*{min-width:0;grid-row:2;} .q-goals>h2.q-sec{grid-row:1;grid-column:var(--at);}
+  .q-box{--gc:var(--teal);--gc-rgb:var(--teal-rgb);background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 20px;}
+  .q-box h3{font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink-strong);margin:0;}
+  .q-goal{--gc:var(--orange);--gc-rgb:var(--orange-rgb);border-top:4px solid var(--gc);}
+  .q-goal.personal{--gc:var(--blue);--gc-rgb:var(--blue-rgb);}
+  .q-top{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;}
+  .q-num{width:22px;height:22px;border-radius:var(--r-pill);background:var(--gc);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:12px;}
+  .q-date{position:relative;font-size:12.5px;font-weight:600;color:var(--ink-dim);white-space:nowrap;justify-self:start;line-height:18px;}
+  .q-date input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;}
+  .q-date:focus-within{box-shadow:var(--focus);border-radius:var(--r-sm);}
+  .q-ib{width:24px;height:24px;padding:0;border:0;background:none;color:var(--ink-dim);cursor:pointer;display:grid;place-items:center;border-radius:var(--r-sm);}
+  .q-ib:hover,.q-ib[aria-pressed="true"]{color:var(--gc,var(--ink));background:rgba(var(--gc-rgb,var(--teal-rgb)),.1);}
+  .q-name{font-size:14.5px;font-weight:700;letter-spacing:-.012em;color:var(--ink-strong);line-height:1.35;padding:9px 0 3px;overflow-wrap:anywhere;}
+  .q-proj{position:relative;border:1px solid var(--line);border-radius:var(--r-md);margin-top:8px;padding:0 10px;}
+  .q-proj.open{border-color:rgba(var(--gc-rgb),.4);background:rgba(var(--gc-rgb),.035);}
+  .q-ph{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 0 8px;}
+  .q-ph button{font-family:inherit;font-size:13px;font-weight:700;letter-spacing:-.008em;line-height:18px;color:var(--ink-strong);text-align:left;background:none;border:0;padding:0;cursor:pointer;overflow-wrap:anywhere;}
+  .q-ph .q-date{color:var(--gc);font-size:12px;}
+  .q-proj.won .q-ph button,.q-proj.won .q-date{color:var(--green);}
+  .q-bar{height:3px;border-radius:var(--r-pill);background:var(--line);margin-bottom:9px;overflow:hidden;} .q-bar i{display:block;height:100%;background:var(--green);}
+  .q-steps{list-style:none;margin:0;padding:0;} .q-proj .q-steps{border-top:1px solid var(--line);}
+  .q-step{position:relative;display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:19px;color:var(--ink);}
+  .q-step .t{width:19px;height:19px;padding:0;background:none;border:1.5px solid var(--line);border-radius:var(--r-pill);display:grid;place-items:center;color:transparent;cursor:pointer;}
+  .q-step .t .ic{width:11px;height:11px;} .q-step .t:hover{border-color:var(--green);color:var(--green);}
+  .q-step.done .t{background:var(--green);border-color:var(--green);color:var(--on-accent);}
+  .q-step .w{font-family:inherit;font-size:13px;line-height:19px;letter-spacing:-.008em;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:text;overflow-wrap:anywhere;}
+  .q-step.done .w{color:var(--ink-dim);text-decoration:line-through;}
+  .q-step .q-date{color:var(--gc);font-size:12px;} .q-step .q-date.none{color:var(--ink-dim);opacity:.6;} .q-date .ic{width:14px;height:14px;display:block;}
+  .q-step.late .q-date{color:var(--red);}
+  .q-ib.hov{position:absolute;right:-9px;top:-9px;width:19px;height:19px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);opacity:0;}
+  .q-ib.hov .ic{width:9px;height:9px;} .q-step .q-ib.hov{right:-19px;top:50%;margin-top:-9px;border:0;background:none;}
+  .q-proj:hover>.q-ib.hov,.q-step:hover>.q-ib.hov,.q-ib.hov:focus-visible{opacity:1;}
+  .q-add{display:flex;align-items:center;gap:10px;font-family:inherit;font-size:13px;font-weight:700;color:var(--gc);background:none;border:0;padding:9px 0 9px 2px;cursor:pointer;}
+  .q-add .ic{width:16px;height:16px;} .q-add:hover{text-decoration:underline;text-underline-offset:3px;} .q-goal>.q-add{padding:12px 0 0 12px;}
+  .q-in{font-family:inherit;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--gc,var(--teal));border-radius:var(--r-md);padding:7px 10px;width:100%;margin:8px 0;}
+  .q-step .q-in{margin:-5px 0;padding:4px 8px;}
+  .q-have{display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto;}
+  .q-have button{font-family:inherit;font-size:13px;text-align:left;color:var(--ink);background:none;border:1px solid var(--line);border-radius:var(--r-md);padding:7px 10px;cursor:pointer;} .q-have button:hover{border-color:var(--gc);}
+  .q-win{font-family:inherit;font-size:13px;font-weight:700;width:100%;background:var(--green);color:var(--on-accent);border:0;border-radius:var(--r-md);padding:8px;margin:1px 0 10px;cursor:pointer;display:flex;justify-content:center;gap:7px;align-items:center;} .q-win .ic{width:15px;height:15px;}
+  .q-pick{min-height:130px;border:2px dashed var(--line);border-radius:var(--r-lg);background:none;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+  .q-pick:hover{border-color:var(--teal);} .q-pick .ic{width:17px;height:17px;}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:390;overflow:hidden;}
+  .confetti i{--dx:0px;--dy:0px;--rot:0deg;position:absolute;width:10px;height:15px;border-radius:2px;animation:confetti 1.9s cubic-bezier(.15,.6,.4,1) forwards;}
+  @keyframes confetti{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0;}}
+  .q-ib .ic{width:13px;height:13px;} #mpBody h2.q-sec{margin-bottom:0;}
+  .q-proj .q-ph{grid-template-columns:minmax(0,1fr) auto;row-gap:1px;} .q-ph>b,.q-ph>button.n{font-size:13px;font-weight:700;line-height:18px;color:var(--ink-strong);overflow-wrap:break-word;}
+  .q-ph>.q-date{grid-column:1;} .q-ph>.q-ib{grid-column:2;grid-row:1/3;margin-right:-5px;color:var(--ink-dim);}
+  .q-proj.off{border-style:dashed;} .q-proj.off .q-ph{grid-template-columns:22px minmax(0,1fr);} .q-proj.off .q-ph>.n,.q-proj.off .q-ph>.q-date{grid-column:2;}
+  .q-proj.off .q-ph>.n{color:var(--ink-dim);font-weight:600;} .q-proj.off .q-date{color:var(--ink-dim);font-weight:500;}
+  .q-ph>.in{grid-row:1/3;width:22px;height:22px;border:1.5px solid var(--gc);border-radius:var(--r-pill);color:var(--gc);display:grid;place-items:center;} .q-ph>.in .ic{width:12px;height:12px;}
+  .q-proj.off:hover{border-color:var(--gc);}
+  .q-say{font-size:12.5px;line-height:1.45;color:var(--ink-dim);margin:0 0 9px;}
+  .q-loose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);align-items:start;}
+  .q-under{font-family:inherit;font-size:13px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;width:100%;margin-top:12px;}
+  a.q-pick{text-decoration:none;}
+  @media(max-width:1000px){.q-goals,.q-loose{grid-template-columns:minmax(0,1fr);} .q-goals>*,.q-goals>h2.q-sec{grid-row:auto;grid-column:auto;} .q-goals>*+.q-goal{margin-top:var(--sp-4);} .q-goals>h2+.q-goal{margin-top:0;}}
+  .q-ib:focus-visible,.q-ph button:focus-visible,.q-step button:focus-visible,.q-add:focus-visible,.q-win:focus-visible,.q-pick:focus-visible,.q-have button:focus-visible,.q-under:focus-visible{outline:none;box-shadow:var(--focus);}
 </style>
 <!-- v230: the focus timer, shared by every page so a block follows you between them -->
 <script src="/focus-timer.js"></script>
@@ -2573,7 +2636,7 @@ async function renderMonthlyPlan(fromSave){
       <div style="margin-top:12px"><button type="button" class="mpx-btn" onclick="renderMonthlyPlan()">Try again</button></div></div>`;
     return;
   }
-  await mpLoadProjects();   // v269: never blocks the plan — a failure just leaves mpProjects null
+  await Promise.all([mpLoadProjects(), mpLoadGoalNames()]);   // v269: never blocks the plan — a failure just leaves mpProjects null
   if(seq !== mpLoadSeq) return;
   const plan = (data && data.plan) || { ym, focus:[], priorities:[], notes:"", review:{wins:"",notDone:"",carryForward:"",blockers:""}, lastUpdated:"" };
   plan.ym = ym;
@@ -2586,7 +2649,7 @@ async function renderMonthlyPlan(fromSave){
   mpRocks = (data && data.rocks) || [];
   mpQuarterTag = (data && data.quarterTag) || "";
   mpMarkAllSectionsSaved();   // v100: what we just loaded IS the saved state
-  mpPasting = false; mpUnsaved.clear();
+  mpPasting = false; mpUnsaved.clear(); mpAdding = "";
   mpDrawLinks();
   drawMonthlyPlan();
 }
@@ -2635,7 +2698,7 @@ function mpSyncFromDom(){
       done: (el.querySelector('[data-ff="done"]')||{}).checked || false
     }));
   });
-  mpPlan.focus = focus;
+  mpPlan.focus = mpByGoal() ? mpKeepFocus(focus) : focus;
   const pr = [];
   // v103: same discipline as focus above — the push-forward provenance has no input of its
   // own, so carry it across the DOM round-trip by id or a sync would silently drop it.
@@ -2651,7 +2714,7 @@ function mpSyncFromDom(){
       notes: (el.querySelector('[data-pf="notes"]')||{}).value || ""
     }));
   });
-  mpPlan.priorities = pr;
+  if(!mpByGoal() || pr.length) mpPlan.priorities = pr;   // v385: the box is only drawn when it holds something
   const notesEl = body.querySelector('[data-field="mpnotes"]');
   if(notesEl) mpPlan.notes = notesEl.value;
   ["wins","notDone","carryForward","blockers"].forEach(f=>{
@@ -2694,7 +2757,8 @@ function drawMonthlyPlan(){
   // full-width row carried is still here, stacked down the tile instead of spread across
   // it: title, the Rock link, then the controls and any provenance tags pinned to the
   // bottom edge. The only thing that left is the resting notes preview — see mpNoteButtonHtml.
-  const focusTiles = p.focus.map(it=>{
+  const byGoal = mpByGoal();
+  const focusTiles = p.focus.filter(it=>!byGoal || (!it.projectId && String(it.title||"").trim())).map(it=>{
     if(!it.id) it.id = mpQid();
     const id = it.id;
     const linked = (it.rockRef!==""&&it.rockRef!=null&&mpRocks[Number(it.rockRef)]);
@@ -2705,7 +2769,7 @@ function drawMonthlyPlan(){
     if(it.projectId) return mpLinkedTileHtml(it, from, note);
     return `<div class="mp-item${it.done?" done":""}" data-focus="${esc(id)}">
       <input class="mp-title" data-ff="title" value="${esc(it.title||"")}" placeholder="This month's focus…" onblur="mpCommit('focus')">
-      <div class="mp-f"><label>Supports which Rock?</label><select data-ff="rockRef" onchange="mpQuickSave()">${mpRockOptions(it.rockRef)}</select></div>
+      ${byGoal?"":`<div class="mp-f"><label>Supports which Rock?</label><select data-ff="rockRef" onchange="mpQuickSave()">${mpRockOptions(it.rockRef)}</select></div>`}
       <input type="hidden" data-ff="notes" value="${esc(it.notes||"")}">
       <div class="mp-tile-foot">
         <div class="mp-tile-ctl">
@@ -2715,7 +2779,7 @@ function drawMonthlyPlan(){
           ${mpNoteButtonHtml("focus", id, mpHasNote(it))}
           <button class="mp-del" onclick="mpRemoveFocus(this)"><svg class="ic"><use href="#ic-close"/></svg></button>
         </div>
-        <div class="mp-tile-tags">${linked?`<span class="mp-linktag">↳ Rock ${Number(it.rockRef)+1}</span>`:""}${from}${note}</div>
+        <div class="mp-tile-tags">${linked&&!byGoal?`<span class="mp-linktag">↳ Rock ${Number(it.rockRef)+1}</span>`:""}${from}${note}</div>
       </div>
       ${picker}
     </div>`;
@@ -2781,10 +2845,20 @@ function drawMonthlyPlan(){
     </div></div>
   </div>`;
 
-  document.getElementById("mpBody").innerHTML = mpNumbersHtml() + mpRocksFoldHtml(rocksHtml) + focusBox + mpOfflineHtml() + prioBox +
+  // v385: from 2027 the month is the quarter's goals with their projects. Anything typed the
+  // old way still shows, under them, until it is done with.
+  const typing = mpAdding ? String((document.getElementById("mpTypeIn")||{}).value || "") : "";
+  mpDrawing = true;   // taking a focused box off the page fires its blur; that is not him leaving it
+  document.getElementById("mpBody").innerHTML = mpNumbersHtml() +
+    (byGoal ? mpGoalsHtml() + mpLooseHtml() + mpOfflineHtml() +
+        (focusTiles ? `<div class="mp-box">${mpSaveHeader("Also this month","focus","")}<div class="mp-box-body"><div class="mp-tiles">${focusTiles}</div></div></div>` : "") +
+        (p.priorities.some(x=>x && String(x.title||"").trim()) ? prioBox : "")
+      : mpRocksFoldHtml(rocksHtml) + focusBox + mpOfflineHtml() + prioBox) +
     // v381: from 2027 the month's thinking is on Claude. Anything already written still shows.
     (mpYm < MP_THINKING_FROM || String(p.notes||"").trim() ? notesBox : "") +
     (mpYm < MP_THINKING_FROM || Object.values(r||{}).some(v=>typeof v === "string" && v.trim()) ? reviewBox : "");
+  mpDrawing = false;
+  if(mpAdding){ const inp = document.getElementById("mpTypeIn"); if(inp){ if(typing) inp.value = typing; inp.focus(); } }
 
   if(p.lastUpdated){
     const m = document.getElementById("mpSavedMsg");
@@ -3245,9 +3319,10 @@ async function mpPushProjectToWeek(projectId){
   const proj = (mpPlan.priorities||[]).find(p=>p.id===projectId);
   if(!proj){ window.alert("Save the project first, then push it to a week."); return; }
   if(!proj.title || !proj.title.trim()){ window.alert("Give the project a title before pushing it to a week."); return; }
-  const week = window.prompt("Push this project into a week as a Project task.\nEnter the week-ending date (YYYY-MM-DD):", (mpYm||"")+"-07");
-  if(!week) return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(week)){ window.alert("Please use YYYY-MM-DD."); return; }
+  const typed = window.prompt("Push this project into a week as a Project task.\nEnter any date in that week (YYYY-MM-DD):", mpLocalToday().slice(0,7) === mpYm ? mpLocalToday() : (mpYm||"")+"-07");
+  if(!typed) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(typed) || isNaN(Date.parse(typed+"T00:00:00Z"))){ window.alert("Please use a real date, YYYY-MM-DD."); return; }
+  const week = mpWeekOf(typed);   // v385: weeks are kept under their Monday; any other day saved it where no page looks
   const linkId = "monthly:"+(mpYm||"")+":"+projectId+":"+week;
   try{
     const r = await fetch(STORE + "?weeklyplan=" + encodeURIComponent(week)).then(x=>x.json());
@@ -3259,7 +3334,7 @@ async function mpPushProjectToWeek(projectId){
       owner: proj.owner||"", status:"Not Started" });
     const w = await fetch(STORE, { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ weeklyPlan: { weekEnding:week, projectItems: plan.projectItems } }) }).then(x=>x.json());
-    if(w && w.ok) window.alert("Added to week ending "+week+" as a Project task.");
+    if(w && w.ok) window.alert("Added to the week of "+week+" as a Project task.");
     else window.alert("Save failed — please retry.");
   }catch(e){ window.alert("Save failed: "+e.message); }
 }
@@ -3548,13 +3623,14 @@ async function mpBring(projectId, keepOpen){
   });
   if(!mpOpenSteps(p).length || keepOpen) mpOpenSheet(it.id);
 }
-async function mpCreateProject(name){
+async function mpCreateProject(name, extra){
   const n = new Date().toISOString();
   const p = { id: "p_" + Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-4),
     name, summary:"", status:"active", accent:"orange", startDate:"", targetDate:"",
     columns:[ {id:"todo",name:"To do",done:false}, {id:"doing",name:"Doing",done:false},
               {id:"waiting",name:"Waiting on",done:false}, {id:"done",name:"Done",done:true} ],
     steps:[], canvas:[], archived:false, createdAt:n, lastUpdated:n };
+  Object.assign(p, extra || {});
   const r = await mpPostProject({ project:p });
   const saved = r.project || p;
   mpProjects.unshift(saved);
@@ -3747,7 +3823,7 @@ function mpDrawSheet(){
   const open = p ? mpOpenSteps(p) : [];
   const shown = mpShowAll ? open : open.slice(0,5);
   const doneN = p ? mpLiveSteps(p).filter(s=>s.done).length : 0;
-  const rocks = mpRocks.length ? `<div class="mpx-field"><label for="mpxRock">Supports which Rock?</label>
+  const rocks = mpRocks.length && !mpByGoal() ? `<div class="mpx-field"><label for="mpxRock">Supports which Rock?</label>
       <select id="mpxRock" onchange="mpSetRock(this.value)">${mpRockOptions(it.rockRef)}</select></div>` : "";
   el.innerHTML = `<div class="mpx-sheet-top">
       <div><div class="mpx-cap">Project</div><h2>${esc(p ? p.name : (it.title||"Project"))}</h2></div>
@@ -3788,6 +3864,224 @@ function mpSetRock(v){
   drawMonthlyPlan();
   return mpCommit("focus");
 }
+
+/* ===================== v385: THE MONTH IS PICKED FROM THE QUARTER =====================
+   Ash: Monthly was the weak link, because the quarter's projects had to be typed in again. From
+   2027 the page is the quarter's goals with their projects under them, and he picks the ones he
+   is doing this month. What is saved has not changed: a pick is a focus item with a projectId,
+   so Weekly and Grok read the month as they always have. A goal is known by its id, never by
+   its place in the list. Months before 2027 are drawn exactly as they were. */
+let mpGoalNames = {};    // yearly goal id -> its name today
+let mpAdding = "";       // the one open typing box: "p<goalKey>", "s<projectId>" or "e<projectId>|<stepId>"
+let mpDrawing = false, mpAllSteps = {};
+function mpByGoal(){ return mpYm >= MP_THINKING_FROM; }
+async function mpLoadGoalNames(){
+  mpGoalNames = {};
+  if(!mpByGoal()) return;
+  try{
+    const r = await fetch(STORE + "?yearlygoals=" + mpYm.slice(0,4)), j = r.ok ? await r.json() : null, names = {};
+    ["business","personal"].forEach(k=>((j && j.goals && j.goals[k]) || []).forEach(g=>{ if(g && g.id) names[g.id] = g.title; }));
+    mpGoalNames = names;
+  }catch(e){ /* the name saved with the quarter is shown instead */ }
+}
+const mpGoalKey = (g)=>(g && (g.goalId || g.id)) || "";
+const mpGoalTitle = (g)=>mpGoalNames[mpGoalKey(g)] || g.title || "";
+const mpGoalSide = (g)=>g.kind === "personal" ? "personal" : "business";
+const mpGoals = ()=>mpRocks.filter(g=>g && mpGoalKey(g) && mpGoalTitle(g));
+const mpGoalOf = (p)=>p && p.goalId ? mpGoals().find(g=>mpGoalKey(g) === p.goalId) || null : null;
+const mpPicked = (projectId)=>((mpPlan && mpPlan.focus) || []).find(f=>f && f.projectId === projectId) || null;
+const mpQuarterEnd = ()=>mpQuarterTag.slice(0,4) + ["-03-31","-06-30","-09-30","-12-31"][Number(mpQuarterTag.slice(6)) - 1];
+const mpDayMonth = (d)=>{ const x = String(d||"").split("-"); return x.length === 3 ? Number(x[2]) + " " + MONTHS_LONG[Number(x[1]) - 1] : ""; };
+const mpIc = (n)=>`<svg class="ic" aria-hidden="true"><use href="#ic-${n}"/></svg>`;
+// what was read off the page, put back over the whole list: a pick has no inputs of its own
+function mpKeepFocus(read){
+  return (mpPlan.focus||[]).map(f=>{
+    if(!f) return f;
+    if(f.projectId){ const p = mpProjectOf(f); return p && p.name !== f.title ? Object.assign({}, f, { title:p.name }) : f; }
+    const seen = read.find(x=>x.id === f.id);
+    return seen ? Object.assign({}, seen, { rockRef:f.rockRef }) : f;
+  });
+}
+function mpUnderGoal(g){
+  const mine = (mpProjects||[]).filter(p=>p && !p.archived && mpGoalOf(p) === g && (!p.goalFrom || p.goalFrom <= mpQuarterTag || mpPicked(p.id)) && (p.status !== "done" || mpPicked(p.id)));
+  return mine.filter(p=>mpPicked(p.id)).concat(mine.filter(p=>!mpPicked(p.id)));
+}
+function mpDateHtml(cls, text, value, label, call){
+  return `<label class="q-date${cls}" title="${label}">${text}<input type="date" value="${esc(value||"")}" aria-label="${label}" onclick="try{this.showPicker()}catch(e){}" onchange="${call}"></label>`;
+}
+function mpTypeHtml(label, value){
+  return `<input class="q-in" id="mpTypeIn" maxlength="240" value="${esc(value||"")}" placeholder="${label}" aria-label="${label}" autocomplete="off" onkeydown="mpTypeKey(event)" onblur="mpTypeLeft()">`;
+}
+function mpGoalStepHtml(p, s){
+  const on = mpStepDate(s), ids = `'${esc(p.id)}','${esc(s.id)}'`;
+  if(mpAdding === "e" + p.id + "|" + s.id) return `<li class="q-step"><span></span>${mpTypeHtml("Step", s.title)}<span></span></li>`;
+  return `<li class="q-step${s.done ? " done" : on && on < mpLocalToday() ? " late" : ""}"><button type="button" class="t" onclick="mpTick(${ids})" title="Done" aria-pressed="${!!s.done}" aria-label="Done: ${esc(s.title)}">${mpIc("check")}</button>
+    <button type="button" class="w" onclick="mpType('e${esc(p.id)}|${esc(s.id)}')">${esc(s.title)}</button>${s.done ? "<span></span>" : mpDateHtml(on ? "" : " none", on ? esc(mpYmdLabel(on)) : mpIc("calendar"), on, "Pick a day", `mpDayPicked(${ids},this.value)`)}
+    <button type="button" class="q-ib hov" onclick="mpDropStep(${ids})" title="Delete" aria-label="Delete: ${esc(s.title)}">${mpIc("close")}</button></li>`;
+}
+function mpGoalProjectHtml(p, it){
+  const id = esc(p.id), name = esc(p.name), won = p.status === "done", when = mpDayMonth(p.targetDate);
+  if(!it) return `<div class="q-proj off"><div class="q-ph"><button type="button" class="in" onclick="mpPick('${id}')" title="Do it in ${esc(mpMonthName())}" aria-label="Do it in ${esc(mpMonthName())}: ${name}">${mpIc("plus")}</button>
+    <button type="button" class="n" tabindex="-1" onclick="mpPick('${id}')">${name}</button>${when ? `<span class="q-date">${when}</span>` : ""}</div></div>`;
+  const all = mpLiveSteps(p).slice().sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)), dn = all.filter(s=>s.done).length;
+  // a short list shows whole, ticks and all; a long one shows what is next
+  const open = all.length > 8 ? mpOpenSteps(p) : all, shown = all.length > 8 && !mpAllSteps[p.id] ? open.slice(0,6) : open;
+  return `<div class="q-proj open${won ? " won" : ""}" data-p="${id}"><div class="q-ph"><b>${name}</b>${won ? `<span class="q-date">Completed</span>` : mpDateHtml(when ? "" : " none", when || "No deadline", p.targetDate, "Change the deadline", `mpDeadline('${id}',this.value)`)}
+      <button type="button" class="q-ib" onclick="mpPick('${id}')" title="Take out of ${esc(mpMonthName())}" aria-label="Take out of ${esc(mpMonthName())}: ${name}">${mpIc("close")}</button></div>
+    ${it.goal ? `<p class="q-say">${esc(it.goal)}</p>` : ""}<div class="q-bar"><i style="width:${all.length ? dn/all.length*100 : 0}%"></i></div>
+    ${all.length && dn === all.length && !won ? `<button type="button" class="q-win" onclick="mpComplete('${id}')">${mpIc("check")}Complete this project</button>` : ""}
+    ${won ? "" : `<ul class="q-steps">${shown.map(s=>mpGoalStepHtml(p, s)).join("")}</ul>
+      ${open.length > shown.length ? `<button type="button" class="q-add" onclick="mpAllSteps['${id}']=true;mpRedrawAll()">${mpIc("chevron")}Show all</button>` : ""}
+      ${mpAdding === "s" + p.id ? mpTypeHtml("New step") : `<button type="button" class="q-add" onclick="mpType('s${id}')">${mpIc("plus")}Add a step</button>`}`}
+  </div>`;
+}
+function mpGoalsHtml(){
+  const goals = mpGoals();
+  if(!goals.length) return `<h2 class="q-sec">Goals</h2><a class="q-pick" href="/quarter.html">${mpIc("target")}Pick your goals on Quarterly</a>`;
+  const cols = []; let html = "";
+  [["business","Business"],["personal","Personal"]].forEach(([k,name])=>{
+    const mine = goals.filter(g=>mpGoalSide(g) === k), at = cols.length + 1;
+    if(!mine.length) return;
+    mine.forEach(()=>cols.push("minmax(0,1fr)"));
+    html += `<h2 class="q-sec" style="--at:${at} / span ${mine.length}">${name}</h2>` + mine.map((g,n)=>{
+      const key = esc(mpGoalKey(g)), free = (mpProjects||[]).filter(p=>p && !p.archived && p.status !== "done" && !p.goalId);
+      return `<section class="q-box q-goal${k === "personal" ? " personal" : ""}"><div class="q-top"><span class="q-num">${n+1}</span><span class="q-date">By ${mpDayMonth(g.deadline || mpYm.slice(0,4) + "-12-31")}</span></div>
+        <div class="q-name">${esc(mpGoalTitle(g))}</div>${mpUnderGoal(g).map(p=>mpGoalProjectHtml(p, mpPicked(p.id))).join("")}
+        ${mpProjects === null ? "" : mpAdding === "p" + mpGoalKey(g) ? mpTypeHtml("New project") + `<div class="q-have">${free.map(p=>`<button type="button" onmousedown="event.preventDefault()" onclick="mpPutUnder('${esc(p.id)}','${key}')">${esc(p.name)}</button>`).join("")}</div>`
+          : `<button type="button" class="q-add" onclick="mpType('p${key}')">${mpIc("plus")}Add a project</button>`}</section>`; }).join("");
+  });
+  while(cols.length < 3) cols.push("minmax(0,1fr)");
+  return `<div class="q-goals" style="--cols:${cols.join(" ")}">${html}</div>`;
+}
+// picked for the month, but its project is under none of this quarter's goals
+function mpLooseHtml(){
+  if(mpProjects === null) return "";
+  const loose = (mpPlan.focus||[]).filter(f=>f && f.projectId && !mpGoalOf(mpProjectOf(f)));
+  if(!loose.length) return "";
+  return `<h2 class="q-sec">No goal yet</h2><div class="q-loose">${loose.map(f=>{
+    const p = mpProjectOf(f);
+    if(!p) return `<section class="q-box"><div class="q-ph"><b>${esc(f.title||"Project")}</b><button type="button" class="q-ib" onclick="mpPick('${esc(f.projectId)}')" title="Take out of ${esc(mpMonthName())}" aria-label="Take out of ${esc(mpMonthName())}: ${esc(f.title||"Project")}">${mpIc("close")}</button></div></section>`;
+    return `<section class="q-box">${mpGoalProjectHtml(p, f)}${mpGoals().length ? `<select class="q-under" aria-label="Which goal is ${esc(p.name)} for?" onchange="mpPutUnder('${esc(p.id)}',this.value)"><option value="">Which goal is it for?</option>${mpGoals().map(g=>`<option value="${esc(mpGoalKey(g))}">${esc(mpGoalTitle(g))}</option>`).join("")}</select>` : ""}</section>`; }).join("")}</div>`;
+}
+
+/* ---- picking ---- */
+async function mpSaveFocusOr(back){
+  if(await mpSaveSection("focus")) return true;
+  back(); mpUnsaved.delete("focus"); mpRedrawAll();
+  mpToast("That didn't save. Please try again.");
+  return false;
+}
+async function mpPick(projectId){
+  mpSyncFromDom();
+  const plan = mpPlan, i = plan.focus.findIndex(f=>f && f.projectId === projectId), p = mpProjectById(projectId);
+  if(i < 0){
+    if(!p) return false;
+    const it = { id:mpQid(), title:p.name, rockRef:"", notes:"", done:mpProjectFinished(p), projectId };
+    plan.focus.push(it); drawMonthlyPlan();
+    return mpSaveFocusOr(()=>{ plan.focus = plan.focus.filter(f=>f.id !== it.id); });
+  }
+  const it = plan.focus[i], put = ()=>{ plan.focus.splice(Math.min(i, plan.focus.length), 0, it); };
+  plan.focus.splice(i, 1); drawMonthlyPlan();
+  if(!(await mpSaveFocusOr(put))) return false;
+  mpToast((p ? p.name : it.title || "Project") + " taken out of " + mpMonthName(), ()=>{
+    if(mpPlan !== plan || mpPicked(projectId)) return;
+    mpSyncFromDom(); put(); drawMonthlyPlan(); return mpSaveFocusOr(()=>{ plan.focus = plan.focus.filter(f=>f !== it); });
+  });
+  return true;
+}
+async function mpPutUnder(projectId, key){
+  const p = mpProjectById(projectId), g = mpGoals().find(x=>mpGoalKey(x) === key);
+  if(!p || !g) return;
+  const was = { goalId:p.goalId, goalYear:p.goalYear, goalFrom:p.goalFrom }, goal = { id:key, year:Number(mpYm.slice(0,4)), from:mpQuarterTag };
+  mpAdding = "";
+  Object.assign(p, { goalId:goal.id, goalYear:goal.year, goalFrom:goal.from }); mpRedrawAll();
+  try{ await mpPostProject({ projectLink:{ projectId, goal } }); }
+  catch(e){ Object.assign(p, was); mpRedrawAll(); mpToast("That didn't save. Please try again."); return; }
+  if(!mpPicked(projectId)) await mpPick(projectId);
+}
+async function mpDeadline(projectId, ymd){
+  const p = mpProjectById(projectId); if(!p) return;
+  const was = p.targetDate; p.targetDate = ymd; mpRedrawAll();
+  try{ await mpPostProject({ projectLink:{ projectId, targetDate:ymd } }); }
+  catch(e){ p.targetDate = was; mpRedrawAll(); mpToast("That didn't save. Please try again."); }
+}
+async function mpComplete(projectId){
+  const p = mpProjectById(projectId); if(!p) return;
+  const set = async (on)=>{
+    const was = [p.status, p.completedAt];
+    p.status = on ? "done" : "active"; p.completedAt = on ? new Date().toISOString() : ""; mpRedrawAll();
+    try{ await mpPostProject({ projectLink:{ projectId, done:on } }); return true; }
+    catch(e){ [p.status, p.completedAt] = was; mpRedrawAll(); mpToast("That didn't save. Please try again."); return false; }
+  };
+  if(!(await set(true))) return;
+  const card = document.querySelector('[data-p="' + projectId + '"]'); if(card) mpConfetti(card);
+  mpToast("\u201c" + p.name + "\u201d completed", ()=>set(false));
+}
+function mpConfetti(from) {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = from.getBoundingClientRect(), box = document.createElement("div"), cols = ["--green", "--orange", "--amber", "--blue", "--red", "--info"];
+  box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 340, c = document.createElement("i");
+    c.style.cssText = "left:" + (r.left + r.width / 2) + "px;top:" + (r.top + r.height / 2) + "px;background:var(" + cols[i % cols.length] + ");--dx:" + Math.round(Math.cos(a) * d) + "px;--dy:" + Math.round(Math.sin(a) * d + 100) + "px;--rot:" + Math.round(Math.random() * 900 - 450) + "deg;";
+    box.appendChild(c);
+  }
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2100);
+}
+function mpDayPicked(projectId, stepId, ymd){
+  if(ymd) return mpSetDay(projectId, stepId, ymd);
+  const p = mpProjectById(projectId), s = p && (p.steps||[]).find(x=>x.id === stepId);
+  return s && mpLinkStep(p, s, { due:"", week:"", day:"", slot:"" });   // the date box was cleared
+}
+async function mpDropStep(projectId, stepId){
+  const p = mpProjectById(projectId), s = p && (p.steps||[]).find(x=>x.id === stepId); if(!s) return;
+  if(!(await mpLinkStep(p, s, { del:true }))) return;
+  await mpFollowDone(p);
+  mpToast("Step deleted", async ()=>{ const x = (p.steps||[]).find(y=>y.id === stepId) || s; await mpLinkStep(p, x, { del:false }); await mpFollowDone(p); });
+}
+
+/* ---- the one typing box: Enter adds and stays ready, Escape or an empty Enter closes it ---- */
+function mpType(what){ mpAdding = what; const old = document.getElementById("mpTypeIn"); if(old) old.value = ""; mpRedrawAll(); }
+function mpTypeKey(e){
+  if(e.key === "Enter"){ e.preventDefault(); return mpTyped(true); }
+  if(e.key === "Escape"){ e.stopPropagation(); mpAdding = ""; mpRedrawAll(); }
+}
+function mpTypeLeft(){ if(!mpDrawing && mpAdding) return mpTyped(false); }
+async function mpTyped(stay){
+  const what = mpAdding, box = document.getElementById("mpTypeIn"), text = String((box && box.value) || "").trim().slice(0,240), id = what.slice(1);
+  if(!what) return;
+  if(box) box.value = "";
+  if(what[0] === "e"){
+    const [pid, sid] = id.split("|"), p = mpProjectById(pid), s = p && (p.steps||[]).find(x=>x.id === sid);
+    mpAdding = "";
+    if(s && text && text !== s.title) await mpLinkStep(p, s, { title:text }); else mpRedrawLater();
+    return;
+  }
+  mpAdding = stay && text && what[0] === "s" ? what : "";
+  if(!text) return mpRedrawLater();
+  try{
+    if(what[0] === "s"){
+      const p = mpProjectById(id); if(!p) return mpRedrawLater();
+      const r = await mpPostProject({ addStep:{ projectId:p.id, title:text, id:"s_"+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4) } });
+      if(r.step){ if(r.step.order == null) r.step.order = 1 + Math.max(0, ...(p.steps||[]).map(x=>Number(x.order)||0)); p.steps = (p.steps||[]).concat([r.step]); mpAllSteps[p.id] = true; }
+      mpRedrawAll(); await mpFollowDone(p);
+      return;
+    }
+    const g = mpGoals().find(x=>mpGoalKey(x) === id); if(!g) return mpRedrawLater();
+    const name = text.slice(0,160), same = (mpProjects||[]).find(p=>p && !p.archived && p.status !== "done" && p.name.trim().toLowerCase() === name.toLowerCase());
+    if(same && !same.goalId) return mpPutUnder(same.id, id);
+    if(same && mpGoalOf(same)){ if(!mpPicked(same.id)) return mpPick(same.id); mpToast(same.name + " is already in " + mpMonthName()); return mpRedrawLater(); }
+    const p = await mpCreateProject(name, { goalId:id, goalYear:Number(mpYm.slice(0,4)), goalFrom:mpQuarterTag, targetDate:mpQuarterEnd(), accent:mpGoalSide(g) === "personal" ? "blue" : "orange" });
+    if(stay && !mpAdding) mpAdding = "s" + p.id;   // straight on to its first step
+    await mpPick(p.id);
+  }catch(e){
+    mpAdding = what; mpRedrawAll();
+    const again = document.getElementById("mpTypeIn"); if(again) again.value = text;   // his words stay in the box
+    mpToast("That didn't save. Please try again.");
+  }
+}
+// after the click that took the focus has landed on whatever it was aimed at
+function mpRedrawLater(){ setTimeout(()=>{ if(!mpAdding) mpRedrawAll(); }, 180); }
 
 /* ===================== v381: THE THINKING HAPPENS ON CLAUDE =====================
    One Thinking Time page covers every month: the address says which. Ash answers there, talks

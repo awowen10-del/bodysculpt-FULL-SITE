@@ -926,9 +926,12 @@ const stepsOf = (p) => (p.steps || []).filter((s) => !s.del).sort((a, b) => (a.o
 const findP = (id) => PROJ.find((p) => p.id === id);
 const date = (attr, value, text, title, none) => '<label class="q-date' + (none ? " none" : "") + '" title="' + title + '">' + text + '<input type="date" ' + attr + ' value="' + esc(value) + '" aria-label="' + title + '"></label>';
 
+// v385: a day given on Monthly or Weekly is a week and a weekday, not a deadline; it still shows here
+const dayOf = (s) => { if (s.due || !s.week || !s.day) return s.due || ""; const d = new Date(s.week + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + ["mon", "tue", "wed", "thu", "fri", "sat", "sun"].indexOf(s.day)); return d.toISOString().slice(0, 10); };
 function stepHtml(s) {
-  return '<li class="q-step' + (s.done ? " done" : s.due && s.due < todayYmd() ? " late" : "") + '" data-s="' + esc(s.id) + '"><button type="button" class="t" title="Done" aria-label="Done: ' + esc(s.title) + '">' + icon("check") + "</button>" +
-    '<button type="button" class="w">' + esc(s.title) + "</button>" + date("data-due", s.due, s.due ? dStep(s.due) : icon("calendar"), "Pick a day", !s.due) +
+  const on = dayOf(s);
+  return '<li class="q-step' + (s.done ? " done" : on && on < todayYmd() ? " late" : "") + '" data-s="' + esc(s.id) + '"><button type="button" class="t" title="Done" aria-label="Done: ' + esc(s.title) + '">' + icon("check") + "</button>" +
+    '<button type="button" class="w">' + esc(s.title) + "</button>" + date("data-due", on, on ? dStep(on) : icon("calendar"), "Pick a day", !on) +
     '<button type="button" class="q-ib hov" data-del title="Delete" aria-label="Delete: ' + esc(s.title) + '">' + icon("close") + "</button></li>";
 }
 function projHtml(p, open, eye) {
@@ -1084,7 +1087,7 @@ function wireProject(box, p) {
     const s = p.steps.find((x) => x.id === row.dataset.s); if (!s) return;
     row.querySelector(".t").onclick = () => { s.done = !s.done; link({ stepId: s.id, done: s.done }); draw(); };
     row.querySelector(".w").onclick = (e) => editText(e.currentTarget, s.title, (t) => { if (t) { s.title = t; link({ stepId: s.id, title: t }); } draw(); });
-    wireDate(row.querySelector("[data-due]"), (v) => { s.due = v; link({ stepId: s.id, due: v }); });
+    wireDate(row.querySelector("[data-due]"), (v) => { s.due = v; if (v) return link({ stepId: s.id, due: v }); s.week = s.day = s.slot = ""; link({ stepId: s.id, due: "", week: "", day: "", slot: "" }); });
     row.querySelector("[data-del]").onclick = () => { s.del = true; link({ stepId: s.id, del: true }); draw(); toast("Step deleted", "Undo", () => { s.del = false; link({ stepId: s.id, del: false }); draw(); }); };
   });
 }

@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const { boot, openPlan } = require("./lib/monthly-env.cjs");
 const HTML = fs.readFileSync(path.join(__dirname, "..", "monthly.html"), "utf8");
-const YM = "2027-01";
+const YM = "2026-12";   // v385: 2027 is drawn from the quarter; this is the page every month before it keeps
 
 (async () => {
   for (const gone of ["On a phone, tap", "Nothing saves until", "Choose what matters this month", "Each one needs a next step",

@@ -223,7 +223,7 @@ async function boot(opts = {}) {
     if (u.includes("monthlyplan=")) {
       const ym = decodeURIComponent(u.split("monthlyplan=")[1]);
       const rec = monthly[ym];
-      return reply({ plan: { ym, focus: cloneList(rec && rec.focus), priorities: cloneList(rec && rec.priorities) } });
+      return reply({ plan: { ym, focus: cloneList(rec && rec.focus), priorities: cloneList(rec && rec.priorities) }, rocks: opts.rocks || [] });
     }
     if (u.includes("settings=1")) return reply({ settings: null });
     if (u.includes("reset=YES")) return reply({ ok: true });

@@ -110,6 +110,7 @@ function stripComments(src) {
     // Comments are stripped first, so a note that MENTIONS var(--something) isn't read as a use.
     const bare = style.replace(/\/\*[\s\S]*?\*\//g, "");
     const defined = new Set([...Object.keys(P), ...Object.keys(tokensOf(metricsOf(style))), ...[...bare.matchAll(/[{;](--sc(?:-rgb)?|--gc(?:-rgb)?):/g)].map((m) => m[1])]);   // v371: a menu row's own colour
+    ["--cols", "--at", "--dx", "--dy", "--rot"].forEach((v) => defined.add(v));   // v385: laid down on the element by the page itself, as on Quarterly: columns and confetti, never a colour
     const used = new Set([...bare.matchAll(/var\((--[a-z0-9-]+)[,)]/g)].map((m) => m[1]));
     [...used].forEach((v) => assert.ok(defined.has(v), label + v + " is used and defined"));
     assert.ok(used.size >= 25, label + "the stylesheet really is driven by the tokens");

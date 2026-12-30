@@ -1697,6 +1697,7 @@
      scrolls, so a long list of steps would squash instead of scrolling */
   .wp-pp-body > *{flex:0 0 auto;}
   .wp-pp-proj{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);}
+  .wp-pp-rest summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-dim);padding:6px 2px;} .wp-pp-rest summary:focus-visible{outline:none;box-shadow:var(--focus);} .wp-pp-rest .wp-pp-proj{margin-top:10px;}
   .wp-pp-ph{display:flex;align-items:center;gap:8px;padding:10px 13px;background:var(--navy-2);
     border-bottom:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink-strong);}
   .wp-pp-dot{width:9px;height:9px;border-radius:999px;background:var(--ink-faint);flex:none;}
@@ -3640,6 +3641,7 @@ let wpMonthFocus = null;   // this month's focus items (read-only anchor from Mo
 // their open steps. Read-only here apart from the stepLink route; if the fetch fails the
 // list is empty, the picker does not appear, and nothing else on this page notices.
 let wpProjects = { list: [], loaded: false };
+let wpMonthGoals = [];
 let wpMonthProjects = { ym:"", projects:[] };  // v61: this month's projects, for the weekly picker
 let wpAnchorNotesOpen = false;      // v104: the anchor's read-only monthly-notes viewer
 let wpAnchorNotesCloseTimer = null; //       (declared up here so the render path is never in its TDZ)
@@ -4763,6 +4765,7 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
   // Cascade anchor: pull this month's focus (the week key's month) from Monthly.
   wpMonthFocus = null;
   wpMonthProjects = { ym:"", projects:[] };
+  wpMonthGoals = [];
   try{
     const ym = String(wk).slice(0,7); // YYYY-MM
     const mf = await fetch(WP_STORE + "?monthfocus=" + encodeURIComponent(ym)).then(x=>x.json());
@@ -4771,6 +4774,7 @@ async function loadWeeklyPlan(explicitWeek, preloadedPlan){
     try{
       const mp = await fetch(WP_STORE + "?monthlyplan=" + encodeURIComponent(ym)).then(x=>x.json());
       const list = (mp && mp.plan && Array.isArray(mp.plan.priorities)) ? mp.plan.priorities : [];
+      wpMonthGoals = (mp && Array.isArray(mp.rocks)) ? mp.rocks : [];   // v385: the quarter's goals, to tell a personal project from a business one
       wpMonthProjects = { ym, projects: list.filter(p=>p && p.id && p.title && p.title.trim()) };
     }catch(e){ wpMonthProjects = { ym, projects:[] }; }
   }catch(e){ wpMonthFocus = null; }
@@ -7558,13 +7562,21 @@ function wpHeroHtml(anchorBox){
 // v104: the two anchor lists, derived from the SAME monthly-plan record the anchor renders
 // from. One helper for both the render pass and the notes viewer, so the notes that open are
 // always the notes of the item that was clicked — and still no copy stored anywhere.
+// v385: a month's project is the project itself: its name, its side and whether it is finished
+// are read from the board, so nothing here waits for Monthly to be opened.
+function wpMonthProjOf(it){ return it && it.projectId && wpProjects.loaded ? wpProjects.list.find(p=>p.id === it.projectId) || null : null; }
+function wpIsPersonalPick(it){
+  const p = wpMonthProjOf(it), g = p && p.goalId ? wpMonthGoals.find(x=>x && (x.goalId || x.id) === p.goalId) : null;
+  return !!(g && g.kind === "personal");
+}
 function wpAnchorItems(kind){
   if(!wpMonthFocus || !wpMonthFocus.ym) return [];
   if(kind === "personal"){
     return ((wpMonthProjects && wpMonthProjects.ym === wpMonthFocus.ym && wpMonthProjects.projects) || [])
-      .filter(p=>p && p.title && p.title.trim());
+      .filter(p=>p && p.title && p.title.trim())
+      .concat(wpAnchorFocus().filter(wpIsPersonalPick));
   }
-  return (wpMonthFocus.focus||[]).filter(f=>f && f.title && f.title.trim());
+  return wpAnchorFocus().filter(f=>!wpIsPersonalPick(f));
 }
 // Does this item actually carry note content? Reuses the plain-text projection, so both
 // stored formats (legacy plain, v70 rich) are judged on real content — an empty string,
@@ -7583,7 +7595,15 @@ const WP_ANCHOR_KINDS = {
   focus:    { noun:"Monthly focus",    done:it=>!!(it && it.done) },
   personal: { noun:"Monthly personal", done:it=>String((it && it.status) || "")==="Done" }
 };
+function wpAnchorFocus(){
+  return ((wpMonthFocus && wpMonthFocus.focus)||[]).filter(f=>f && f.title && f.title.trim())
+    .map(f=>{ const p = wpMonthProjOf(f); return p && p.name !== f.title ? Object.assign({}, f, { title:p.name }) : f; });
+}
 function wpAnchorDone(kind, it){
+  if(it && it.projectId){
+    const p = wpMonthProjOf(it), live = ((p && p.steps)||[]).filter(st=>st && !st.del);
+    return p ? !!p.completed || (live.length > 0 && live.every(st=>st.done)) : !!it.done;
+  }
   return !!(WP_ANCHOR_KINDS[kind] || WP_ANCHOR_KINDS.focus).done(it);
 }
 
@@ -8830,7 +8850,7 @@ function wpProjPullRender(){
   const already = wpProjStepsAlready();
   const groups = (wpProjects.list||[]).filter(p=>!wpProjPullState.only || p.id===wpProjPullState.only)
     .map(p=>({ p, steps: wpProjOpenSteps(p) })).filter(g=>g.steps.length);
-  body.innerHTML = groups.length ? groups.map(({p,steps})=>{
+  const groupHtml = ({p,steps})=>{
     const acc = wpProjAccent(p);
     return `<div class="wp-pp-proj wp-pp-${acc}">
       <div class="wp-pp-ph"><span class="wp-pp-dot"></span>${wpEsc(p.name)}
@@ -8852,7 +8872,13 @@ function wpProjPullRender(){
         </label>`;
       }).join("")}
     </div>`;
-  }).join("") : `<div class="wp-empty">No open steps in any project. Everything is either done or waiting on a project that is finished.</div>`;
+  };
+  // v385: this month's projects first, everything else behind one fold
+  const inMonth = new Set(wpAnchorFocus().map(f=>f.projectId).filter(Boolean));
+  const now = groups.filter(g=>inMonth.has(g.p.id)), rest = groups.filter(g=>!inMonth.has(g.p.id));
+  const split = now.length && rest.length && !wpProjPullState.only;
+  body.innerHTML = groups.length ? (split ? now.map(groupHtml).join("") + `<details class="wp-pp-rest"${wpProjPullState.rest?" open":""} ontoggle="wpProjPullState.rest=this.open"><summary>Other projects</summary>${rest.map(groupHtml).join("")}</details>`
+    : groups.map(groupHtml).join("")) : `<div class="wp-empty">No open steps in any project. Everything is either done or waiting on a project that is finished.</div>`;
 
   const n = Object.keys(wpProjPullState.picked).length;
   const dayLabel = (WP_DAYS.find(d=>d[0]===wpProjPullState.day)||["","Monday"])[1];
