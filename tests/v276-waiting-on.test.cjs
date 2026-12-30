@@ -198,7 +198,7 @@ function daily({ items, queue, projects, agenda, today }) {
     const src = read("index.html");
     assert.ok(/wpWaitBtnHtml\(ref,dk,held\)/.test(src), "a grid chip has the hourglass");
     assert.ok(/wpWaitBtnHtml\(ref,"",held\)/.test(src), "and so does a row in the task lists");
-    assert.ok(/wpWaitBoxHtml\(\) \+ wpOverdueHtml\(\)/.test(src), "the Waiting box is at the top of the week");
+    assert.ok(!/wpWaitBoxHtml|wp-wt-box/.test(src), "v382: the list itself is only on Today");
     assert.ok(/if\(checked\)\{ const held = wpWaitRecOf\(ref, day\); if\(held\) wpWaitClear\(held\); \}/.test(src), "ticking a job on the grid clears its hold");
     assert.strictEqual(typeof ctx.wpWaitTargetOf, "function");
     const t = ctx.wpDoneTarget("buffer", fix);

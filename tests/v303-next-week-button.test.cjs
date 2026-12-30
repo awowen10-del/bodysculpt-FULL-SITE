@@ -75,7 +75,6 @@ assert.ok(/WP_DAY_OF/.test(consts), "WP_DAY_OF found");
 
   // the page wires it in
   assert.ok(/\$\{done\?"":wpNextWeekBtnHtml\(source, it\)\}/.test(HTML), "on undone Project/Buffer rows");
-  assert.ok(/wpNextWeekBtnHtml\("project", it\)/.test(fn("wpOverdueHtml")), "on Overdue rows");
   assert.ok(/await wpCarryItem\(source, id\)/.test(fn("wpCarryDrop")), "the drag and the button share one move");
   console.log("v303 next week button: ok");
 })().catch((e) => { console.error(e); process.exit(1); });

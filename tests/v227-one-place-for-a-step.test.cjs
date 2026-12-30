@@ -171,16 +171,14 @@ const stepOf = (projects, id) => projects[0].steps.find((s) => s.id === id);
     assert.ok(!b.ctx.wpProjItemById("ps-s_lateDone") || !b.ctx.wpProjItemById("ps-s_lateDone").overdue,
       "…a done one is not");
     const html = b.ctx.document.getElementById("wpBody").innerHTML;
-    assert.ok(/wp-overdue[\s\S]*Reply to the leads from last week[\s\S]*Ads back on &amp; leads worked[\s\S]*2 days late/.test(html),
-      "the Overdue strip names it, its project, and how late it is");
-    assert.ok(html.indexOf("wp-overdue") < html.indexOf("wpAddItem('project')"), "…above the Project box");
+    assert.ok(!/wp-overdue|>Overdue</.test(html), "v382: Weekly has no Overdue box; Today lists it");
     assert.ok(!Object.values(b.ctx.__wpState.plan.placements).some((r) => r.includes("project:ps-s_late")),
-      "…and it is in the strip, not also on the grid");
+      "…and it is not on the grid");
 
     // tick it there: the step is done
     await b.ctx.wpToggleDoneRef("project:ps-s_late", true);
     await b.settle();
-    assert.strictEqual(stepOf(b.projects, "s_late").done, true, "ticking it in the strip marks the step done");
+    assert.strictEqual(stepOf(b.projects, "s_late").done, true, "ticking it marks the step done");
 
     // drag the other one onto Monday: its due date moves
     await b.ctx.wpPlaceRefAt("project:ps-s_late2", "6-9", "mon");

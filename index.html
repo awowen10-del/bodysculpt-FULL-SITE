@@ -1200,25 +1200,6 @@
   /* v292: struck through as well as grey. Ash: "we've done what we can for that day" — it reads
      as handled, and the grey italic still says it is with someone else, not finished */
   .wp-cellchip.wp-waiting .wp-chip-title,.wp-drag-row.wp-waiting .wp-drag-name{color:var(--ink-dim);font-style:italic;text-decoration:line-through;}
-  .wp-wt-row{display:flex;align-items:flex-start;gap:9px;padding:7px 0;border-top:1px solid var(--line);}
-  .wp-wt-row:first-child{border-top:0;}
-  .wp-wt-main{flex:1;min-width:0;font-size:13.5px;color:var(--ink);line-height:1.35;}
-  .wp-wt-main small{display:block;font-size:12px;color:var(--ink-faint);margin-top:1px;}
-  .wp-wt-row.due .wp-wt-main small{color:var(--amber-2);font-weight:700;}
-  .wp-wt-hint{font-size:12.5px;color:var(--ink-faint);margin:0 0 6px;}
-  /* v322: the Waiting on box folds like the lists bar; the whole header is the switch */
-  .wp-wt-box .wp-box-h{width:100%;font-family:inherit;text-align:left;cursor:pointer;border:0;justify-content:flex-start;}
-  .wp-wt-box.open .wp-box-h{border-bottom:1px solid var(--line);}
-  .wp-wt-box .wp-box-h:hover{background:var(--navy-2);}
-  .wp-wt-box .wp-box-h:focus-visible{outline:none;box-shadow:inset var(--focus);}
-  .wp-wt-cta{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-dim);flex:none;}
-  .wp-wt-cta .ic{width:16px;height:16px;transform:rotate(-90deg);transition:transform .18s ease;}
-  .wp-wt-box.open .wp-wt-cta .ic{transform:none;}
-  .wp-wt-box:not(.open) .wp-box-body{display:none;}
-  .wp-wt-chase{font-size:12px;font-weight:600;color:var(--amber);margin-left:10px;}
-  .wp-wt-a{flex:0 0 auto;font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:var(--r-pill);
-    background:transparent;border:1px solid transparent;color:var(--ink-faint);padding:3px 8px;}
-  .wp-wt-a:hover{color:var(--ink);border-color:var(--line);}
   .wp-wt-form{padding:4px 2px 8px;}
   .wp-wt-form label{display:block;font-size:13px;font-weight:700;color:var(--ink);margin:0 0 6px;}
   .wp-wt-in{width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:var(--ink);background:var(--card);
@@ -1758,17 +1739,6 @@
   /* the tag on a pulled row, in the brand — it is a link to the board it came from */
   .wp-from-project{color:var(--orange-soft);background:rgba(var(--orange-rgb),.1);text-decoration:none;}
   .wp-from-project:hover{background:rgba(var(--orange-rgb),.18);}
-  /* v227: the Overdue strip — project steps past their date. Red, because late is late; the
-     rows are the same draggable rows as the Project box, so dragging one onto a day is the
-     same gesture as placing anything else. */
-  .wp-overdue{border-color:rgba(var(--red-rgb),.45);background:rgba(var(--red-rgb),.05);}
-  .wp-overdue .wp-box-h{color:var(--red);}
-  .wp-od-count{font-size:11px;font-weight:700;color:var(--red);background:rgba(var(--red-rgb),.12);
-    border-radius:999px;padding:1px 8px;margin-left:8px;}
-  .wp-od-row{flex-wrap:wrap;}
-  .wp-od-tick{accent-color:var(--red);flex:none;}
-  .wp-od-t{flex:1 1 140px;min-width:0;font-size:13px;}
-  .wp-od-late{font-size:10px;font-weight:700;color:var(--red);white-space:nowrap;}
   /* v227: the Anytime row — a step with a day and no time yet. No free text lives here. */
   table.wp-grid tr.wp-grid-any td.wp-rowlabel{font-size:11px;}
   table.wp-grid tr.wp-grid-any td.wp-daycell{min-height:0;}
@@ -2031,36 +2001,15 @@
     border:1px solid rgba(var(--teal-rgb),.18);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow);}
   .wp-hero-eye{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--teal);margin-bottom:6px;}
   .wp-hero-title{font-family:var(--font-display);font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.05;color:var(--ink-strong);}
-  .wp-hero-sub{font-size:13px;color:var(--ink-dim);margin-top:8px;}
-  .wp-ring{position:relative;width:84px;height:84px;display:grid;place-items:center;flex:0 0 auto;}
-  .wp-ring svg{position:absolute;inset:0;width:100%;height:100%;}
-  .wp-ring circle{fill:none;stroke-width:7;}
-  .wp-ring .trk{stroke:rgba(var(--green-rgb),.14);}
-  .wp-ring .val{stroke:var(--green);stroke-linecap:round;transition:stroke-dasharray .6s ease;}
-  .wp-ring > span{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1;}
-  .wp-ring b{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--ink-strong);letter-spacing:-.02em;}
-  .wp-ring b i{font-style:normal;font-size:13px;color:var(--ink-faint);}
-  .wp-ring small{font-size:10px;font-weight:700;color:var(--ink-faint);text-transform:uppercase;letter-spacing:.08em;margin-top:3px;}
   /* the month, beside the week: a clean card, the business half and the personal half */
   .wp-hero-row .wp-anchor{margin:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:var(--shadow);}
   .wp-anchor-h{font-size:11px;letter-spacing:.1em;color:var(--orange);}
   .wp-anchor-col + .wp-anchor-col{border-left-color:var(--line);}
   .wp-anchor-item{font-size:14px;}
-  /* four numbers */
-  .wp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px;}
-  .wp-stat{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);
-    border-radius:16px;padding:14px 16px 12px;box-shadow:var(--shadow);}
-  .wp-stat-ic{grid-row:1/3;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;}
-  .wp-stat-ic .ic{width:19px;height:19px;}
-  .wp-stat b{font-family:var(--font-display);font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);line-height:1.05;}
-  .wp-stat b i{font-style:normal;font-size:15px;color:var(--ink-faint);font-weight:700;}
-  .wp-stat small{font-size:12px;color:var(--ink-faint);}
-  .wp-stat-bar{grid-column:1/-1;height:4px;border-radius:4px;background:var(--navy-2);margin-top:10px;overflow:hidden;}
-  .wp-stat-bar i{display:block;height:100%;border-radius:4px;background:var(--green);}
-  .wp-stat.t-slate .wp-stat-ic,.wp-hico.t-slate{background:rgba(var(--teal-rgb),.12);color:var(--teal);}
-  .wp-stat.t-blue .wp-stat-ic,.wp-hico.t-blue{background:rgba(var(--blue-rgb),.12);color:var(--blue);}
-  .wp-stat.t-info .wp-stat-ic,.wp-hico.t-info{background:rgba(var(--info-rgb),.12);color:var(--info);}
-  .wp-stat.t-green .wp-stat-ic,.wp-hico.t-green{background:rgba(var(--green-rgb),.12);color:var(--green);}
+  .wp-hico.t-slate{background:rgba(var(--teal-rgb),.12);color:var(--teal);}
+  .wp-hico.t-blue{background:rgba(var(--blue-rgb),.12);color:var(--blue);}
+  .wp-hico.t-info{background:rgba(var(--info-rgb),.12);color:var(--info);}
+  .wp-hico.t-green{background:rgba(var(--green-rgb),.12);color:var(--green);}
   .wp-hico.t-orange{background:rgba(var(--orange-rgb),.1);color:var(--orange);}
   /* box headings: white, the display face, a tinted icon */
   .wp-box{border-radius:16px;box-shadow:var(--shadow);}
@@ -2121,12 +2070,9 @@
   .wp-nnw-cell{width:26px;height:26px;border-radius:50%;}
   .wp-nnw-cell.on{background:var(--green);border-color:var(--green);color:var(--on-accent);}
   .wp-nnw-name{font-size:13px;}
-  @media(prefers-reduced-motion:reduce){ .wp-ring .val{transition:none;} }
-  @media(max-width:1100px){ .wp-hero-row{grid-template-columns:1fr;} .wp-stats{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  @media(max-width:1100px){ .wp-hero-row{grid-template-columns:1fr;} }
   @media(max-width:640px){
     .wp-hero{padding:18px;} .wp-hero-title{font-size:24px;}
-    .wp-ring{width:66px;height:66px;} .wp-ring b{font-size:17px;}
-    .wp-stat{padding:12px;} .wp-stat b{font-size:20px;} .wp-stat-ic{width:34px;height:34px;}
   }
 
   /* ===================== v317: TIME BLOCKS — THE CALENDAR PASS =====================
@@ -5385,7 +5331,6 @@ function wpRecurSwitchTab(tab){
 const WP_LISTS_OPEN_KEY = "bodysculpt:weeklyListsOpen";
 let wpListsOpen = (()=>{ try { return localStorage.getItem(WP_LISTS_OPEN_KEY) === "1"; } catch(e){ return false; } })();
 function wpListsFoldHtml(inner){
-  // v319.1: the counts are already in the tiles above, so the bar just names what is inside
   return `<div class="wp-top wp-lists${wpListsOpen ? " open" : ""}">
     <button type="button" class="wp-lists-h" aria-expanded="${wpListsOpen}" onclick="wpToggleLists()">
       <span class="wp-hico t-slate"><svg class="ic"><use href="#ic-grid"/></svg></span>
@@ -7233,7 +7178,6 @@ function renderWeeklyPlan(){
   const p = wpPlan;
 
   const projectBox = wpListBox(wpIco("kanban","slate")+"Project","project","project", p.projectItems, "wpAddItem('project')", "+ Add project task");
-  const overdueBox = wpWaitBoxHtml() + wpOverdueHtml();   // v227: late project steps, above the Project box. v276: what is being waited on, above those
   const recurringBox = wpRecurringBox();   // v75: tabbed (Daily/Weekly/Monthly/Quarterly) filter over wpDefaults
   const bufferBox = wpListBox(wpIco("note","info")+"Buffer","buffer","buffer", p.bufferItems, "wpAddItem('buffer')", "+ Add buffer task");
   // v71: personal Training — its own collection and card, never mixed into Recurring
@@ -7268,9 +7212,9 @@ function renderWeeklyPlan(){
   // buffer and training underneath that — all under one toggle, so the page isn't so long."
   // The four lists stack full width inside one fold. The fold only HIDES them with CSS — every
   // row stays in the page, so wpSyncFromDom and every save find each list exactly as before
-  // (the v302 Hide-done rule). Late and waiting jobs stay outside it: nothing that needs him
-  // is ever folded away. Then Notes, full width, then the quick add, then the calendar.
-  const topRow = `${overdueBox}${wpListsFoldHtml(projectBox + recurringBox + bufferTrainRow)}
+  // (the v302 Hide-done rule). v382: the late and waiting boxes that sat above it
+  // are gone; both are on Today. Then Notes, full width, then the quick add, then the calendar.
+  const topRow = `${wpListsFoldHtml(projectBox + recurringBox + bufferTrainRow)}
   <div class="wp-notes-row">${notesPanel}</div>
   ${wpQuickAddHtml()}`;
 
@@ -7517,35 +7461,7 @@ function renderWeeklyPlan(){
 function wpIco(name, tone){
   return `<span class="wp-hico t-${tone}" aria-hidden="true"><svg class="ic"><use href="#ic-${name}"/></svg></span>`;
 }
-function wpWeekStats(){
-  const by = { project:{d:0,t:0}, recurring:{d:0,t:0}, buffer:{d:0,t:0}, training:{d:0,t:0} };
-  let P = {};
-  try{ P = wpEffectivePlacements() || {}; }catch(e){ P = {}; }
-  Object.keys(P).forEach(key=>{
-    const day = key.split(":")[1];
-    (P[key]||[]).forEach(ref=>{
-      const src = ref.split(":")[0], it = wpResolveRef(ref);
-      if(!it || !by[src]) return;
-      if(src === "project" || src === "buffer") return;   // v254: counted from their lists below
-      by[src].t++;
-      if(wpIsDone(src, it, day)) by[src].d++;
-    });
-  });
-  // v254: a project or buffer job counts whether or not it has a slot in the grid. Ash moved
-  // ten jobs into next week's Buffer and the tile said 0/1, because only the one booked into a
-  // slot was counted. Every job on the list, once, ticked or not.
-  [["project", wpPlan && wpPlan.projectItems], ["buffer", wpPlan && wpPlan.bufferItems]].forEach(([src, list])=>{
-    (list||[]).forEach(it=>{
-      if(!it || !String(it.title||"").trim()) return;
-      by[src].t++;
-      if(wpIsDone(src, it)) by[src].d++;
-    });
-  });
-  return by;
-}
 function wpHeroHtml(anchorBox){
-  const st = wpWeekStats();
-  const all = Object.values(st).reduce((a,x)=>({d:a.d+x.d,t:a.t+x.t}),{d:0,t:0});
   const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
   let title = "This week", eye = "Your week";
   try{
@@ -7556,31 +7472,11 @@ function wpHeroHtml(anchorBox){
     const diff = Math.round((new Date(wpWeekEnding+"T00:00:00") - mon)/(7*864e5));
     eye = diff===0 ? "This week" : diff===1 ? "Next week" : diff===-1 ? "Last week" : diff>0 ? "In "+diff+" weeks" : (-diff)+" weeks ago";
   }catch(e){}
-  const r = 34, c = 2*Math.PI*r, f = all.t ? all.d/all.t : 0;
-  const ring = `<span class="wp-ring" role="img" aria-label="${all.d} of ${all.t} planned jobs done this week"><svg viewBox="0 0 84 84" aria-hidden="true">`+
-    `<circle class="trk" cx="42" cy="42" r="${r}"/><circle class="val" cx="42" cy="42" r="${r}" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`+
-    `<span><b>${all.d}<i>/${all.t}</i></b><small>done</small></span></span>`;
-  const waitN = wpWaitInGrid();
-  const left = Math.max(0, all.t - all.d - waitN);
-  const tile = (key, icon, tone, label)=>{
-    const x = st[key];
-    return `<div class="wp-stat t-${tone}"><span class="wp-stat-ic"><svg class="ic"><use href="#ic-${icon}"/></svg></span>`+
-      `<b>${x.d}<i>/${x.t}</i></b><small>${label}</small>`+
-      `<span class="wp-stat-bar"><i style="width:${x.t?Math.round(x.d/x.t*100):0}%"></i></span></div>`;
-  };
   return `<div class="wp-hero-row${anchorBox?"":" solo"}">
       <div class="wp-hero">
-        <div class="wp-hero-main"><div class="wp-hero-eye">${wpEsc(eye)}</div><div class="wp-hero-title">${wpEsc(title)}</div>
-          <div class="wp-hero-sub">${all.t ? (left ? left+" planned job"+(left===1?"":"s")+" still to do" : (waitN ? "Nothing left for you to do" : "Everything planned is done"))+(waitN ? ", "+waitN+" waiting" : "") : "Nothing planned in the grid yet"}</div></div>
-        ${ring}
+        <div class="wp-hero-main"><div class="wp-hero-eye">${wpEsc(eye)}</div><div class="wp-hero-title">${wpEsc(title)}</div></div>
       </div>
       ${anchorBox}
-    </div>
-    <div class="wp-stats">
-      ${tile("project","kanban","slate","project jobs")}
-      ${tile("recurring","refresh","blue","recurring")}
-      ${tile("buffer","note","info","buffer jobs")}
-      ${tile("training","lift","green","training sessions")}
     </div>`;
 }
 
@@ -9168,7 +9064,7 @@ async function wpPropagateProjectDone(item, done){
      • a step with a due date sits on that date's day, whether or not anybody pulled it;
      • a step with no date sits where it was pulled to (its own week/day/slot);
      • a step with a day but no time sits in the Anytime row;
-     • a step past its date and not done sits in the Overdue strip instead.
+     • a step past its date and not done is not laid out here; it is on Today and its board.
    The items that put them on screen are marked `derived`, rebuilt on every change, and
    stripped from every save (wpPersistable) — so nothing about a step can ever be written
    into a week again. Ticking, moving and taking one off all write to the step (stepLink).
@@ -9205,7 +9101,7 @@ function wpStepCell(st, week){
   if(st.week === week) return { day: "", slot: "" };
   return null;
 }
-let wpOverdueItems = [];     // the Overdue strip's steps — derived, like the week's
+let wpOverdueItems = [];     // late steps — derived, like the week's; not drawn here (v382)
 function wpProjItemById(id){
   return (wpPlan && wpPlan.projectItems || []).find(x=>x && x.id===id) || wpOverdueItems.find(x=>x.id===id) || null;
 }
@@ -9446,32 +9342,6 @@ async function wpMigrateStepCopies(){
   }
   console.info("[v227] week " + week + ": " + copies.length + " project-step cop" + (copies.length === 1 ? "y" : "ies") + " found", log);
   if(changed) await wpSaveSection("project");
-}
-// the Overdue strip: past their date, not done. Tick = done; drag onto a day = new date.
-function wpOverdueHtml(){
-  // v276: late, but with someone else. It is in the Waiting box, not here
-  const lateNow = wpOverdueItems.filter(it=>!wpWaitRecOf(wpItemRef("project", it.id)));
-  if(!lateNow.length) return "";
-  const today = Date.parse(wpLocalToday() + "T12:00:00Z");
-  const rows = lateNow.map(it=>{
-    const late = Math.round((today - Date.parse(it.due + "T12:00:00Z")) / 86400000);
-    const ref = wpItemRef("project", it.id);
-    return `<div class="wp-drag-row wp-od-row" draggable="true"
-        ondragstart="wpDragStart(event,'project','${wpEsc(it.id)}')" ondragend="wpDragEnd(event)">
-      <span class="wp-drag-handle" title="Drag onto a day to move its date">⠿</span>
-      <input type="checkbox" class="wp-od-tick" onchange="wpToggleDoneRef('${wpEsc(ref)}',this.checked)" aria-label="Mark ${wpEsc(it.title)} done">
-      <span class="wp-od-t">${wpEsc(it.title)}</span>
-      <a class="wp-txt-tag wp-from-project" href="/projects.html#board">↳ ${wpEsc(it.sourceProjectName||"Project")}</a>
-      <span class="wp-od-late">${wpEsc(wpProjDueLabel(it.due).text)} · ${late} day${late===1?"":"s"} late</span>
-      ${wpWaitBtnHtml(ref,"",null)}
-      ${wpNextWeekBtnHtml("project", it)}
-      ${wpStepNoteBtnHtml(it, false)}
-    </div>`;
-  }).join("");
-  return `<div class="wp-box wp-overdue">
-    <div class="wp-box-h"><span>Overdue</span><span class="wp-od-count">${wpOverdueItems.length}</span></div>
-    <div class="wp-box-body">${rows}</div>
-  </div>`;
 }
 // Buffer → project: the task becomes a To do step on the chosen board, then leaves the buffer
 function wpToProjectHtml(it){
@@ -10863,9 +10733,8 @@ async function wpWorkedUntick(it){
 
 /* ===================== v276: WAITING ON =====================
    The same list as the Daily Dashboard's (see the note there, and WAITING_KEY in kpi-store).
-   The hourglass on a chip or row asks what he is waiting on and when to check back. The Waiting
-   box at the top is the same list in any week he is looking at, so nothing being waited on
-   disappears by turning the page. A job is matched by the tick address the agenda already
+   The hourglass on a chip or row asks what he is waiting on and when to check back. The list
+   itself is on Today (v382: the box that repeated it here is gone). A job is matched by the tick address the agenda already
    uses (wpDoneTarget), so a mark made here is the same mark on the daily page. */
 let wpWaiting = [];
 let wpWaitDraft = null;
@@ -10876,11 +10745,6 @@ const wpWaitShort = (s) => { const [y,m,d] = s.split("-").map(Number);
   return new Date(y,m-1,d).toLocaleDateString("en-GB",{weekday:"short",day:"numeric"}); };
 function wpWaitKeyOf(t){ return t.p ? "step:"+t.p+":"+t.s : "plan:"+(t.l||t.m||"")+":"+t.k; }
 const wpWaitSame = (a,key,week) => a.key===key && (a.week||"")===(week||"");
-// a step ticked off on its board has nothing left to wait for, whatever the list still says
-const wpWaitStepDone = (r) => { const t = r.tgt; const p = t && t.p ? (wpProjects.list||[]).find(x=>x.id===t.p) : null;
-  const st = p && (p.steps||[]).find(x=>x.id===t.s); return !!(st && (st.done || st.del)); };
-const wpWaitOpen = () => wpWaiting.filter(r=>!r.ready && !wpWaitStepDone(r)).sort((a,b)=>
-  String(a.check||"9").localeCompare(String(b.check||"9")) || String(a.since).localeCompare(String(b.since)));
 async function wpWaitLoad(){
   try{
     const r = await fetch(WP_STORE+"?waiting=1");
@@ -10898,61 +10762,10 @@ function wpWaitRecOf(ref, day){
   const j = wpWaitTargetOf(ref, day);
   return j ? wpWaiting.find(r=>!r.ready && wpWaitSame(r,j.key,j.week)) || null : null;
 }
-// how many of the jobs counted in this week's grid are held up, so the hero's sum stays honest
-function wpWaitInGrid(){
-  if(!wpWaitOpen().length) return 0;
-  const seen = new Set();
-  const note = (ref,day)=>{ const r = wpWaitRecOf(ref,day); if(r) seen.add(r.key+"|"+(r.week||"")); };
-  let P = {};
-  try{ P = wpEffectivePlacements() || {}; }catch(e){ P = {}; }
-  Object.keys(P).forEach(k=>{ const day = k.split(":")[1]; (P[k]||[]).forEach(ref=>note(ref,day)); });
-  [["project", wpPlan && wpPlan.projectItems], ["buffer", wpPlan && wpPlan.bufferItems]].forEach(([src,list])=>
-    (list||[]).forEach(it=>{ if(it && it.id) note(wpItemRef(src,it.id)); }));
-  return seen.size;
-}
 function wpWaitBtnHtml(ref, day, held){
   const label = held ? "Waiting on "+(held.on||"something")+". Press to change it" : "Waiting on someone? Put it on hold here";
   return `<button type="button" class="wp-chip-wait${held?" on":""}" title="${wpEsc(label)}" aria-label="${wpEsc(label)}"
     onclick="wpWaitOpenFor(event,'${wpEsc(ref)}','${wpEsc(day||"")}')"><svg class="ic"><use href="#ic-hourglass"/></svg></button>`;
-}
-function wpWaitSays(r){
-  const today = wpWaitToday();
-  const bits = [];
-  if(r.on) bits.push(r.on);
-  if(r.check && r.check <= today) bits.push(r.check===today ? "check back today" : "check back, it was "+wpWaitShort(r.check));
-  else if(r.since && r.since < today) bits.push("since "+wpWaitShort(r.since));
-  if(r.check && r.check > today) bits.push("check back "+wpWaitShort(r.check));
-  return bits.join(" · ");
-}
-const WP_WAIT_OPEN_KEY = "bodysculpt:weeklyWaitOpen";
-let wpWaitBoxOpen = true;
-try { wpWaitBoxOpen = localStorage.getItem(WP_WAIT_OPEN_KEY) !== "0"; } catch(e){}
-function wpToggleWaitBox(){
-  wpWaitBoxOpen = !wpWaitBoxOpen;
-  try { localStorage.setItem(WP_WAIT_OPEN_KEY, wpWaitBoxOpen ? "1" : "0"); } catch(e){}
-  document.querySelectorAll(".wp-wt-box").forEach(el=>{
-    el.classList.toggle("open", wpWaitBoxOpen);
-    const h = el.querySelector(".wp-box-h"), tx = el.querySelector(".wp-wt-cta-t");
-    if(h) h.setAttribute("aria-expanded", String(wpWaitBoxOpen));
-    if(tx) tx.textContent = wpWaitBoxOpen ? "Hide" : "Show";
-  });
-}
-function wpWaitBoxHtml(){
-  const list = wpWaitOpen();
-  if(!list.length) return "";
-  const today = wpWaitToday();
-  const rows = list.map((r,i)=>`<div class="wp-wt-row${r.check && r.check<=today?" due":""}">
-      <input type="checkbox" onchange="wpWaitFinish(${i})" aria-label="Finished: ${wpEsc(r.title)}">
-      <span class="wp-wt-main">${wpEsc(r.title)}<small>${wpEsc(wpWaitSays(r))}</small></span>
-      <button type="button" class="wp-wt-a" title="The answer is in. Put it back on my list" onclick="wpWaitGotIt(${i})">got it</button>
-      <button type="button" class="wp-wt-a" onclick="wpWaitEdit(${i})">${r.check && r.check<=today?"still waiting":"change"}</button>
-    </div>`).join("");
-  // v322: folds shut like the lists bar. Shut, the header still says how many are due a chase
-  const chase = list.filter(r=>r.check && r.check<=today).length;
-  return `<div class="wp-box wp-wt-box${wpWaitBoxOpen ? " open" : ""}"><button type="button" class="wp-box-h" aria-expanded="${wpWaitBoxOpen}" onclick="wpToggleWaitBox()">
-      <span>${wpIco("hourglass","slate")}Waiting on (${list.length})</span>${chase ? `<span class="wp-wt-chase">${chase} to check back on</span>` : ""}
-      <span class="wp-wt-cta"><span class="wp-wt-cta-t">${wpWaitBoxOpen ? "Hide" : "Show"}</span><svg class="ic" aria-hidden="true"><use href="#ic-chevron"/></svg></span></button>
-    <div class="wp-box-body"><div class="wp-wt-hint">Your part is done. These stay here until the answer comes.</div>${rows}</div></div>`;
 }
 function wpWaitShow(rec, held){
   wpWaitDraft = Object.assign({}, rec, { check: rec.check && rec.check > wpWaitToday() ? rec.check : wpWaitAdd(1), held });
@@ -10970,7 +10783,6 @@ function wpWaitOpenFor(ev, ref, day){
   const held = wpWaitRecOf(ref, day||undefined);
   wpWaitShow(held || { key:j.key, week:j.week, title:String(j.it.title), on:"", since:wpWaitToday(), check:"", ready:"", tgt:j.tgt }, !!held);
 }
-function wpWaitEdit(i){ const r = wpWaitOpen()[i]; if(r) wpWaitShow(r, true); }
 function wpWaitClose(){
   wpWaitDraft = null;
   const ov = document.getElementById("wpWaitOverlay");
@@ -11038,7 +10850,6 @@ async function wpWaitGot(r){
   const was = wpWaitPlain(r);
   if(await wpWaitSet(wpWaitPlain(Object.assign({}, r, { ready:wpWaitToday() })))) wpToastUndo("Back on your list.", ()=>wpWaitSet(was));
 }
-function wpWaitGotIt(i){ const r = wpWaitOpen()[i]; if(r) wpWaitGot(r); }
 function wpWaitGotDraft(){
   const c = wpWaitDraft;
   if(!c) return;
@@ -11046,36 +10857,6 @@ function wpWaitGotDraft(){
   const r = wpWaiting.find(x=>wpWaitSame(x,c.key,c.week));
   if(r) wpWaitGot(r);
 }
-/* The tick in the Waiting box finishes the job where it lives. A job in the week on screen goes
-   through the page's own tick, or a later save of that week would put the old state back. One
-   in another week is written by the same narrow route the daily page uses. */
-async function wpWaitTick(r, val){
-  const t = r.tgt;
-  if(!t) return true;
-  const f = t.p ? (wpProjects.list||[]).find(x=>x.id===t.p) : null;
-  const st = f && (f.steps||[]).find(x=>x.id===t.s);
-  if(st) return !!(await wpStepLinkWrite(f, st, { done:val }));
-  if(t.p) return true;                      // the step has gone from the board
-  if(r.week === wpWeekEnding){
-    if(t.l) await wpToggleDoneRef(wpItemRef(t.l.replace("Items",""), t.k), val);
-    else { const [id, day] = t.k.split(":"); await wpToggleDoneRef(wpItemRef(t.m==="trainingDone"?"training":"recurring", id), val, day); }
-    return true;
-  }
-  try{
-    const res = await fetch(WP_STORE, { method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({ weeklyTick:{ weekEnding:r.week, tgt:t, done:val } }) });
-    return res.ok || res.status === 404;    // a 404 is a job since deleted: nothing left to wait for
-  }catch(e){ return false; }
-}
-async function wpWaitFinish(i){
-  const r = wpWaitOpen()[i];
-  if(!r) return;
-  const was = wpWaitPlain(r);
-  if(!await wpWaitTick(r, true)){ renderWeeklyPlan(); wpToastUndo("That did not save. Check your connection.", ()=>{}); return; }
-  if(wpWaiting.some(x=>wpWaitSame(x,r.key,r.week))) await wpWaitClear(r);
-  wpToastUndo("Done. Off the waiting list.", async ()=>{ await wpWaitTick(was, false); await wpWaitSet(was); });
-}
-
 /* ---- v82: the "this one / all" question ---- */
 // A small navy/orange modal (never a browser confirm) that resolves to an option key, or
 // null if it was cancelled / dismissed. Only one can be on screen at a time.
