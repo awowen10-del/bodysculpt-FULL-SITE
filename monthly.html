@@ -909,6 +909,7 @@
   .q-ib .ic{width:13px;height:13px;} #mpBody h2.q-sec{margin-bottom:0;}
   .q-proj .q-ph{grid-template-columns:minmax(0,1fr) auto;row-gap:1px;} .q-ph>b,.q-ph>button.n{font-size:13px;font-weight:700;line-height:18px;color:var(--ink-strong);overflow-wrap:break-word;}
   .q-ph>.q-date{grid-column:1;} .q-ph>.q-ib{grid-column:2;grid-row:1/3;margin-right:-5px;color:var(--ink-dim);}
+  .q-ph>.q-act{grid-column:2;grid-row:1/3;display:flex;gap:2px;margin-right:-5px;} .q-act .q-ib{color:var(--ink-dim);} .q-act [aria-expanded="true"] .ic{transform:rotate(180deg);} .q-ph>button.n:hover{color:var(--gc);}
   .q-proj.off{border-style:dashed;} .q-proj.off .q-ph{grid-template-columns:22px minmax(0,1fr);} .q-proj.off .q-ph>.n,.q-proj.off .q-ph>.q-date{grid-column:2;}
   .q-proj.off .q-ph>.n{color:var(--ink-dim);font-weight:600;} .q-proj.off .q-date{color:var(--ink-dim);font-weight:500;}
   .q-ph>.in{grid-row:1/3;width:22px;height:22px;border:1.5px solid var(--gc);border-radius:var(--r-pill);color:var(--gc);display:grid;place-items:center;} .q-ph>.in .ic{width:12px;height:12px;}
@@ -3874,6 +3875,14 @@ function mpSetRock(v){
 let mpGoalNames = {};    // yearly goal id -> its name today
 let mpAdding = "";       // the one open typing box: "p<goalKey>", "s<projectId>" or "e<projectId>|<stepId>"
 let mpDrawing = false, mpAllSteps = {};
+// v386: a project folds down to its name and progress, and stays folded on this computer
+let mpFolded = {}; try{ mpFolded = JSON.parse(localStorage.getItem("mp-folded")) || {}; }catch(e){}
+function mpFold(projectId){
+  if(mpFolded[projectId]) delete mpFolded[projectId]; else mpFolded[projectId] = 1;
+  try{ localStorage.setItem("mp-folded", JSON.stringify(mpFolded)); }catch(e){}
+  mpRedrawAll();
+  const b = document.getElementById("mpFold-" + projectId); if(b) b.focus();
+}
 function mpByGoal(){ return mpYm >= MP_THINKING_FROM; }
 async function mpLoadGoalNames(){
   mpGoalNames = {};
@@ -3924,13 +3933,14 @@ function mpGoalProjectHtml(p, it){
   if(!it) return `<div class="q-proj off"><div class="q-ph"><button type="button" class="in" onclick="mpPick('${id}')" title="Do it in ${esc(mpMonthName())}" aria-label="Do it in ${esc(mpMonthName())}: ${name}">${mpIc("plus")}</button>
     <button type="button" class="n" tabindex="-1" onclick="mpPick('${id}')">${name}</button>${when ? `<span class="q-date">${when}</span>` : ""}</div></div>`;
   const all = mpLiveSteps(p).slice().sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0)), dn = all.filter(s=>s.done).length;
+  const shut = !!mpFolded[p.id];
   // a short list shows whole, ticks and all; a long one shows what is next
   const open = all.length > 8 ? mpOpenSteps(p) : all, shown = all.length > 8 && !mpAllSteps[p.id] ? open.slice(0,6) : open;
-  return `<div class="q-proj open${won ? " won" : ""}" data-p="${id}"><div class="q-ph"><b>${name}</b>${won ? `<span class="q-date">Completed</span>` : mpDateHtml(when ? "" : " none", when || "No deadline", p.targetDate, "Change the deadline", `mpDeadline('${id}',this.value)`)}
-      <button type="button" class="q-ib" onclick="mpPick('${id}')" title="Take out of ${esc(mpMonthName())}" aria-label="Take out of ${esc(mpMonthName())}: ${name}">${mpIc("close")}</button></div>
-    ${it.goal ? `<p class="q-say">${esc(it.goal)}</p>` : ""}<div class="q-bar"><i style="width:${all.length ? dn/all.length*100 : 0}%"></i></div>
+  return `<div class="q-proj open${won ? " won" : ""}" data-p="${id}"><div class="q-ph">${won ? `<b>${name}</b>` : `<button type="button" class="n" tabindex="-1" onclick="mpFold('${id}')">${name}</button>`}${won ? `<span class="q-date">Completed</span>` : mpDateHtml(when ? "" : " none", when || "No deadline", p.targetDate, "Change the deadline", `mpDeadline('${id}',this.value)`)}
+      <span class="q-act">${won ? "" : `<button type="button" class="q-ib" id="mpFold-${id}" onclick="mpFold('${id}')" aria-expanded="${!shut}" title="${shut ? "Open" : "Minimise"}" aria-label="${shut ? "Open" : "Minimise"}: ${name}">${mpIc("chevron")}</button>`}<button type="button" class="q-ib" onclick="mpPick('${id}')" title="Take out of ${esc(mpMonthName())}" aria-label="Take out of ${esc(mpMonthName())}: ${name}">${mpIc("close")}</button></span></div>
+    ${it.goal && !shut ? `<p class="q-say">${esc(it.goal)}</p>` : ""}<div class="q-bar"><i style="width:${all.length ? dn/all.length*100 : 0}%"></i></div>
     ${all.length && dn === all.length && !won ? `<button type="button" class="q-win" onclick="mpComplete('${id}')">${mpIc("check")}Complete this project</button>` : ""}
-    ${won ? "" : `<ul class="q-steps">${shown.map(s=>mpGoalStepHtml(p, s)).join("")}</ul>
+    ${won || shut ? "" : `<ul class="q-steps">${shown.map(s=>mpGoalStepHtml(p, s)).join("")}</ul>
       ${open.length > shown.length ? `<button type="button" class="q-add" onclick="mpAllSteps['${id}']=true;mpRedrawAll()">${mpIc("chevron")}Show all</button>` : ""}
       ${mpAdding === "s" + p.id ? mpTypeHtml("New step") : `<button type="button" class="q-add" onclick="mpType('s${id}')">${mpIc("plus")}Add a step</button>`}`}
   </div>`;
@@ -3977,6 +3987,7 @@ async function mpPick(projectId){
   if(i < 0){
     if(!p) return false;
     const it = { id:mpQid(), title:p.name, rockRef:"", notes:"", done:mpProjectFinished(p), projectId };
+    delete mpFolded[projectId];   // + always opens it
     plan.focus.push(it); drawMonthlyPlan();
     return mpSaveFocusOr(()=>{ plan.focus = plan.focus.filter(f=>f.id !== it.id); });
   }

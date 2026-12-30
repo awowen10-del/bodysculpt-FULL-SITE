@@ -36,6 +36,17 @@ const card = (h, name) => { const at = h.indexOf('q-name">' + name); assert.ok(a
     assert.strictEqual(saved(e).pop().focus[0].projectId, "c", "Undo puts it back");
     assert.ok(!e.posts.some((p) => p.body.project || p.body.projectLink), "and the project itself is never touched");
   }
+  /* ---------- v386: "there's no way to minimise again" ---------- */
+  {
+    const e = await open({ ym: YM, focus: [pick("f1", "a")], priorities: [] });
+    assert.ok(e.body.innerHTML.includes("Step a1") && e.body.innerHTML.includes('aria-label="Minimise: January Reset"'), "an open project can be minimised");
+    e.ctx.mpFold("a");
+    const h = e.body.innerHTML;
+    assert.ok(!h.includes("Step a1") && h.includes("January Reset") && h.includes('aria-label="Open: January Reset"'), "minimised: name and progress, no steps");
+    assert.strictEqual(saved(e).length, 0, "folding changes nothing in the plan");
+    e.ctx.mpFold("a");
+    assert.ok(e.body.innerHTML.includes("Step a1"), "and it opens again");
+  }
   /* ---------- a save that fails leaves the page as it was ---------- */
   {
     const e = await open({ ym: YM, focus: [], priorities: [] });
